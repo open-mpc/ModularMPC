@@ -8,6 +8,9 @@
 #include <vector>
 
 #include "cm/m110.h"
+#include "cm/m112.h"
+#include "cm/m121.h"
+#include "cm/m130.h"
 #include "cm/m140.h"
 #include "cm/rack.h"
 
@@ -326,6 +329,101 @@ int main()
 		midi->noteOff(57);
 		play(1.0);
 		check("released", play(0.5).rms, 0, 0.003);
+	}
+	// a test source wired straight into a module's jack
+	static Jack srcA{"a", true, 0, true, {}}, srcB{"b", true, 0, true, {}};
+	auto wire = [](Module &m, int j, Jack &src) {
+		m.jacks[size_t(j)].plugged = true;
+		m.jacks[size_t(j)].net = {&src};
+	};
+	std::printf("-- 112\n");
+	{
+		Module112 m;
+		auto go = [&](int sync, double masterHz, int range) {
+			m.prepare(kFs);
+			wire(m, Module112::jackB(Module112::kSyncIn), srcA);
+			m.set("B SYNC", sync);
+			m.set("B RANGE", range);
+			std::vector<double> x;
+			double p = 0;
+			for (int i = 0; i < int(1.2 * kFs); ++i) {
+				p += masterHz / kFs;
+				p -= std::floor(p);
+				srcA.out = p < 0.5 ? 9.4 : -0.6;
+				m.tick(Bus{1, 0, 0});
+				if (i > int(0.2 * kFs))
+					x.push_back(m.jacks[size_t(Module112::jackB(Module112::kOut1))].out);
+			}
+			return x;
+		};
+		m.prepare(kFs);
+		std::vector<double> x;
+		for (int i = 0; i < int(kFs); ++i) {
+			m.tick(Bus{1, 0, 0});
+			x.push_back(m.jacks[Module112::kOut1].out);
+		}
+		check("A at 8', 1 V, Hz", measure(x, kFs).hz, 130.4, 131.2);
+		// slave at 4' (261.6 Hz) against a 200 Hz master: the period must be the master's
+		auto period = [&](const std::vector<double> &y, double hz) {
+			const int n = int(std::lround(kFs / hz));
+			double e = 0, p = 0;
+			for (size_t i = 0; i + size_t(n) < y.size(); ++i) {
+				e += (y[i + size_t(n)] - y[i]) * (y[i + size_t(n)] - y[i]);
+				p += y[i] * y[i];
+			}
+			return std::sqrt(e / p);
+		};
+		check("STRONG sync: repeats at the master's 200 Hz", period(go(1, 200, 3), 200), 0, 0.05);
+		check("WEAK sync, same pitches: not locked to every pulse", period(go(0, 200, 3), 200), 0.3, 3);
+		// near a harmonic the weak sync still pulls: master 270 Hz, slave 261.6 Hz
+		check("WEAK sync pulls a close pitch up to the master", measure(go(0, 270, 3), kFs).hz, 269, 271);
+	}
+	std::printf("-- 121\n");
+	{
+		auto gain = [&](int hpf, double hz) {
+			Module121 m;
+			m.prepare(kFs);
+			wire(m, Module121::kSig1, srcA);
+			m.set("A SIG 1", 1);
+			m.set("A CUTOFF", 1);
+			m.set("A MOD 1", 0);
+			m.set("A HPF", hpf);
+			std::vector<double> x;
+			for (int i = 0; i < int(0.6 * kFs); ++i) {
+				srcA.out = 0.1 * std::sin(2 * M_PI * hz * i / kFs);
+				m.tick(Bus());
+				if (i > int(0.3 * kFs))
+					x.push_back(m.jacks[Module121::kOut1].out);
+			}
+			return measure(x, kFs).rms;
+		};
+		check("HPF 1 at 1 kHz, dB (-3)", 20 * std::log10(gain(1, 1010) / gain(0, 1010)), -3.6, -2.4);
+		check("HPF 2 at 2.16 kHz, dB", 20 * std::log10(gain(2, 2160) / gain(0, 2160)), -3.6, -2.4);
+		check("HPF 3 at 4.74 kHz, dB", 20 * std::log10(gain(3, 4740) / gain(0, 4740)), -3.6, -2.4);
+	}
+	std::printf("-- 130\n");
+	{
+		auto gain = [&](int curve, double volts) {
+			Module130 m;
+			m.prepare(kFs);
+			wire(m, Module130::kSig1, srcA);
+			wire(m, Module130::kMod1, srcB);
+			m.set("A SIG 1", 1);
+			m.set("A MOD 1", 1);
+			m.set("A CURVE", curve);
+			std::vector<double> x;
+			for (int i = 0; i < int(1.5 * kFs); ++i) {
+				srcA.out = 0.5 * std::sin(2 * M_PI * 1000 * i / kFs);
+				srcB.out = volts;
+				m.tick(Bus());
+				if (i > int(kFs))
+					x.push_back(m.jacks[Module130::kHigh].out);
+			}
+			return 20 * std::log10(measure(x, kFs).rms / (0.5 / std::sqrt(2)) + 1e-12);
+		};
+		check("linear, half the CV: -6 dB", gain(0, 5) - gain(0, 10), -6.4, -5.7);
+		check("exponential at 10 V equals linear at 10 V, dB", gain(1, 10) - gain(0, 10), -0.3, 0.3);
+		check("exponential, dB per volt (spec 10)", (gain(1, 9) - gain(1, 5)) / 4, 9, 11);
 	}
 	std::printf("-- cost (this PC)\n");
 	{
