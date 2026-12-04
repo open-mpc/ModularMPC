@@ -611,6 +611,7 @@ int main()
 		check("GATE TIME 5: half of each step", gf, 0.45, 0.55);
 		m.set("TEMPO", 0);
 		press(); // stop
+		runFor(0.02);
 		m.set("MODE", Module182::kStep);
 		m.set("CH-1 RANGE", 1);
 		std::vector<double> cv;
