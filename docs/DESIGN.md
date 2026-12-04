@@ -178,3 +178,22 @@ offline host test, Live III), then the remaining modules in the order 140, 121, 
   plus a `requestDisplayUpdate()` deadlocked MPC (main thread and the plugin's worker both waiting, MPC at 1 % CPU; restart needed).
   3,000 a second ran for minutes. So jack frames change only on patch events, and the bead-chain cable (96 values per finger
   move) is likely out.
+- Aiming (second round): touch-down always found the right jack, but drops missed. The plug was drawn 40 px above the pointer
+  and the drop target was the plug, so a mouse aimed at the jack hit the one above. The 250 ms "no movement" release also fired
+  while the pointer rested on the target. Now the target is the finger point, with the plug snapping into the nearest jack
+  (LIFT is an option, for fingers), and only `ResetOnGestureEnd` ends a gesture (a jump of more than 220 px counts as a new touch).
+
+### Patching decisions (2026-12-04)
+
+- **One gesture does both:** touch a jack and move more than 12 px = drag a cable; touch and let go without moving = tap (select,
+  then tap the other jack). Tapping a plugged jack selects it and lights the far end of each of its cables (the status line names
+  them, also on another case); a tap on another jack then makes a stacked cable from it. A **PATCHING setting (Both / Drag / Tap)**
+  stays in the plugin for users; default Both.
+- **Cases are one RACK tab, not one tab per case:** a plugin can't change the MPC's tab, but it can change a parameter. So the
+  rack is a single tab whose case on screen is a `case_view` parameter; the five slots' art, controls and jack strips are bound to
+  "view" proxy parameters that the plugin refills when the case changes (one burst of about 250 values: well inside the update budget).
+  The real per-slot parameters stay for automation and presets. This lets the plugin turn the case during a drag.
+- **Across cases:** drag the plug to the left or right edge of the rack and hold it there for half a second: the next case slides in,
+  and you carry on to the target jack. With taps: tap a jack, change case (CASE keys or the edge), tap the target; the selection stays.
+  A plug whose cable goes to another case points its tail at that side's edge; selecting it names the other end.
+  Tested offline in Patch Lab's CASES tab (two cases); on the device next.
