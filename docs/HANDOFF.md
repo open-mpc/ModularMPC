@@ -23,6 +23,22 @@ Read `docs/DESIGN.md` first (design plus the device results so far). This file i
 - XYPad: absolute position at touch-down, y = 0 at the bottom; `ResetOnGestureEnd/` on both handles = release. No timeouts.
 - Keep plugin-driven parameter updates sparse: ~15,000/s plus `requestDisplayUpdate()` deadlocked MPC (restart needed); 3,000/s ran fine.
 
+## IN PROGRESS 2026-12-04: realistic flat cards (user's decision)
+
+User chose: the flat-card layout (tools/flat_mock.py mock-up) but in the realistic Blender look (100M print, parts, fonts).
+- `tools/cards.py`: every module as a landscape card, 1-4 units (320 px each, 4 per page), mm coordinates at 4.6 px/mm, real
+  part sizes; `--check` vs the engine passes. 131/132/182 content provisional (no sharp photos).
+- `tools/make_skin.py` now builds from CARDS: 6 pages x 4 positions = 24 slots; view menu = Empty + types + Covered;
+  1741 params, 1384 widgets. Font: Liberation Sans Bold (OFL, tools/fonts).
+- Plugin: pages, card widths, `owner()` / `fits()` (refuses cards that do not fit, status notice), covered positions,
+  picker redirect from a covered plate; default patch page 1 = 110 + OUTPUT, page 2 = MIDI-CV + 140.
+  Host test 24/24 PASS (ASan). Engine tests unchanged (113 PASS).
+- A full `./render.sh all 48` of the cards was running at handoff (build/skin/render_all.log). Next: `./build.sh test`,
+  previews (`python3 tools/preview_skin.py out.png 110 OUTPUT` etc.), check legend overlaps per card, commit, install on the
+  Live III (`mpc_remote.py update`), user removes/re-adds the plugin (restart only with OK).
+- Still open: render plugs/tails in Blender; LED film strips driven by the plugin; Q-Links per position untested; the
+  module tile picker untested on the device.
+
 ## Device feedback 2026-12-04 (user, Live III)
 
 - Loads. FULL cables "work pretty good"; wanted an on / off toggle (done: CABLES button). The MenuOverlay picker opened empty (known:

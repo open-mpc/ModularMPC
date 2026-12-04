@@ -13,8 +13,8 @@ from lib import *          # noqa: F401,F403
 from lib import _inp
 
 J = json.load(open("/w/build/skin/layout.json"))
-lib.PW, lib.PH = J["w"], J["h"]
-W, H, PXMM = J["w"], J["h"], J["px_mm"]
+PXMM = J["px_mm"]
+W, H = 640, 1144          # set per card in render_panel
 SKIN = "/w/build/skin"
 
 # Lighting: every module can sit in any slot, so no panel may carry a gradient of its own. lib's area lights and softbox (placed for
@@ -146,6 +146,9 @@ def panel(p):
 
 
 def render_panel(p):
+    global W, H
+    W, H = p["w"], p["h"]
+    lib.PW, lib.PH = W, H          # lib's X() / Y() map card pixels to Blender units
     clear(); sc.render.film_transparent = False
     panel(p)
     set_view(W / 2, H / 2, W, H)

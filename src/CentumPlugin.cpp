@@ -1,8 +1,8 @@
 // Centum-M: a modular synthesizer after the System 100M (circuit models in src/cm, panels and skin from tools/make_skin.py).
 //
-// Four cases of five slots; any module in any slot (each slot's real parameters: s<nn>_module and s<nn>_c01..c25). One RACK tab
-// shows one case: the skin's controls and jacks are bound to "view" parameters (v<k>_*) that the plugin keeps in step with the
-// slots of the case on screen. Cables live in the extra state. Patching: a full-page XYPad under the controls is the touch pad
+// Six pages of four unit-wide positions; a module is a card one to four units wide that starts at a position (its slot) and covers
+// the positions after it (each slot's real parameters: s<nn>_module and s<nn>_c01..c25). One RACK tab shows one page: the skin's
+// controls and jacks are bound to "view" parameters (v<k>_*) that the plugin keeps in step with the page on screen. Cables live in the extra state. Patching: a full-page XYPad under the controls is the touch pad
 // (drag a plug, or tap two jacks; hold a plug at a side to go to the next case), as proven in Patch Lab (spike/).
 #include "mpc_plugin.h"
 #include "mpc_resources.h"
@@ -216,12 +216,13 @@ private:
 		const std::string id = prm::kDefs[i].id;
 		if (id == "patching") return {"Both", "Drag", "Tap"};
 		if (id == "cables") return {"Tails", "Full"};
-		if (id == "case_view") { std::vector<std::string> v; for (int c = 0; c < lay::kCases; ++c) v.push_back("Case " + std::to_string(c + 1)); return v; }
+		if (id == "case_view") { std::vector<std::string> v; for (int c = 0; c < lay::kCases; ++c) v.push_back("Page " + std::to_string(c + 1)); return v; }
 		if (id == "drag_col") return {"Off", "Red", "Yellow", "Blue", "Green"};
 		if (id == "quality") return {"Eco", "HQ"};
 		if (id == "cables") return {"Tails", "Full"};
 		std::vector<std::string> v = {"Empty"};
 		for (const std::string &t : cm::moduleTypes()) v.push_back(t);
+		if (id[0] == 'v') v.push_back("Covered");   // a view position under a wider card
 		return v;
 	}
 
@@ -284,7 +285,28 @@ private:
 	std::string jackName(int g) const
 	{
 		if (!jackExists(g)) return "-";
-		return info(g / NJ)->name + " " + info(g / NJ)->jackNames[size_t(g % NJ)] + (caseOf(g) != caseShown_ ? " (case " + std::to_string(caseOf(g) + 1) + ")" : "");
+		return info(g / NJ)->name + " " + info(g / NJ)->jackNames[size_t(g % NJ)] + (caseOf(g) != caseShown_ ? " (page " + std::to_string(caseOf(g) + 1) + ")" : "");
+	}
+
+	int units(int slot) const { const int t = typeOf(slot); return t ? lay::kType[t - 1].units : 1; }
+	// the slot whose card covers slot s (an earlier slot on the same page), or -1
+	int owner(int s) const
+	{
+		const int page0 = s / NV * NV;
+		for (int j = s - 1; j >= page0; --j)
+			if (typeOf(j) && j + units(j) > s) return j;
+		return -1;
+	}
+	// can a card of this type start at slot s? (inside the page, not under another card, not over modules after it)
+	bool fits(int s, int type, std::string &why) const
+	{
+		if (type <= 0) return true;
+		const int u = lay::kType[type - 1].units, k = s % NV;
+		if (owner(s) >= 0) { why = "that place is under another module"; return false; }
+		if (k + u > NV) { why = typeInfo()[size_t(type - 1)].name + " is " + std::to_string(u) + " units wide: it does not fit from here"; return false; }
+		for (int j = s + 1; j < s + u; ++j)
+			if (typeOf(j)) { why = typeInfo()[size_t(type - 1)].name + " needs " + std::to_string(u) + " units: move or remove " + info(j)->name + " first"; return false; }
+		return true;
 	}
 
 	void rebuildRack()
@@ -316,6 +338,14 @@ private:
 	void setSlotModule(int s, int type, bool fromUser)
 	{
 		if (type == typeOf(s)) return;
+		std::string why;
+		if (fromUser && !fits(s, type, why)) {
+			logf("slot %d: %s", s, why.c_str());
+			notice_ = why;
+			noticeUntil_ = nowMs() + 4000;
+			if (s / NV == caseShown_) syncView(s % NV);   // the view goes back to what is there
+			return;
+		}
 		std::unique_ptr<cm::Module> m;
 		if (type > 0) {
 			m = cm::makeModule(typeInfo()[size_t(type - 1)].name);
@@ -345,19 +375,22 @@ private:
 			}
 		}
 		rebuildRack();
-		logf("slot %d (case %d): %s", s, s / NV + 1, type ? typeInfo()[size_t(type - 1)].name.c_str() : "empty");
-		if (s / NV == caseShown_) syncView(s % NV);
+		logf("slot %d (page %d): %s", s, s / NV + 1, type ? typeInfo()[size_t(type - 1)].name.c_str() : "empty");
+		if (s / NV == caseShown_)
+			for (int k = 0; k < NV; ++k) syncView(k);   // covering may have changed
 		framesDirty_ = chainsDirty_ = true;
 	}
 
-	void defaultPatch() // a playable voice: MIDI-CV, 110, 140, OUTPUT
+	void defaultPatch() // a playable voice: page 1 the 110 and OUTPUT, page 2 MIDI-CV and the 140
 	{
-		const char *order[4] = {"MIDI-CV", "110", "140", "OUTPUT"};
-		for (int s = 0; s < 4; ++s) {
+		const char *order[4] = {"110", "OUTPUT", "MIDI-CV", "140"};
+		const int at[4] = {0, 3, NV, NV + 1};
+		for (int n = 0; n < 4; ++n) {
+			const int s = at[n];
 			int t = 0;
 			for (size_t i = 0; i < cm::moduleTypes().size(); ++i)
-				if (cm::moduleTypes()[i] == order[s]) t = int(i) + 1;
-			auto m = cm::makeModule(order[s]);
+				if (cm::moduleTypes()[i] == order[n]) t = int(i) + 1;
+			auto m = cm::makeModule(order[n]);
 			m->prepare(rack_.rate());
 			const TypeInfo &ti = typeInfo()[size_t(t - 1)];
 			setQuiet(slotModuleParam(s), float(t));
@@ -371,13 +404,14 @@ private:
 			const int c = m->control(name);
 			setQuiet(slotControlParam(s, c), paramValue(m->controls[size_t(c)].steps, v));
 		};
-		set(1, "CUTOFF", 0.45); set(1, "RES", 0.35); set(1, "VCF MOD 2", 0.45); set(1, "VCA MOD 1", 0.9);
-		set(2, "ENV-1 ATTACK", 0.0); set(2, "ENV-1 DECAY", 0.45); set(2, "ENV-1 SUSTAIN", 0.4); set(2, "ENV-1 RELEASE", 0.35);
-		for (int s = 0; s < 4; ++s)
-			for (int c = 0; c < int(info(s)->steps.size()); ++c)
-				applyControl(s, c, get(slotControlParam(s, c)));
+		const int v110 = at[0], vOut = at[1], v140 = at[3];
+		set(v110, "CUTOFF", 0.45); set(v110, "RES", 0.35); set(v110, "VCF MOD 2", 0.45); set(v110, "VCA MOD 1", 0.9);
+		set(v140, "ENV-1 ATTACK", 0.0); set(v140, "ENV-1 DECAY", 0.45); set(v140, "ENV-1 SUSTAIN", 0.4); set(v140, "ENV-1 RELEASE", 0.35);
+		for (int n = 0; n < 4; ++n)
+			for (int c = 0; c < int(info(at[n])->steps.size()); ++c)
+				applyControl(at[n], c, get(slotControlParam(at[n], c)));
 		auto jack = [&](int s, const char *name) { return s * NJ + rack_.get(s)->jack(name); };
-		cables_ = {{jack(2, "ENV-1 OUT 1"), jack(1, "VCF MOD IN 2"), 0}, {jack(1, "VCA OUT HIGH"), jack(3, "MONO"), 1}};
+		cables_ = {{jack(v140, "ENV-1 OUT 1"), jack(v110, "VCF MOD IN 2"), 0}, {jack(v110, "VCA OUT HIGH"), jack(vOut, "MONO"), 1}};
 		nextColour_ = 2;
 		rebuildRack();
 	}
@@ -386,6 +420,10 @@ private:
 	void syncView(int k)
 	{
 		const int s = caseShown_ * NV + k;
+		if (owner(s) >= 0) {   // under a wider card: this position draws nothing
+			pushValue(viewModuleParam(k), float(lay::kCovered));
+			return;
+		}
 		pushValue(viewModuleParam(k), float(typeOf(s)));
 		for (int c = 0; c < NC; ++c)
 			pushValue(viewControlParam(k, c), get(slotControlParam(s, c)));
@@ -724,7 +762,13 @@ private:
 		for (int i = 0; i < prm::kNum; ++i) {
 			if (!dirty_[size_t(i)].exchange(0)) continue;
 			pushed_[size_t(i)] = values_[size_t(i)]->load();
-			if (i == prm::k_case_view) {
+			if (i == prm::k_ui_open) {   // a covered position's plate opens the picker of the card over it
+				const int k = getInt(i) - 1;
+				if (k >= 0) {
+					const int o = owner(caseShown_ * NV + k);
+					if (o >= 0) pushValue(i, float(o % NV + 1));
+				}
+			} else if (i == prm::k_case_view) {
 				const int c = getInt(i);
 				if (c != caseShown_) showCase(c);
 			} else if (i == prm::k_clear) {
@@ -749,7 +793,8 @@ private:
 				const int k = (i - prm::k_v0_module) / prm::kViewStride, o = (i - prm::k_v0_module) % prm::kViewStride;
 				const int s = caseShown_ * NV + k;
 				if (o == 0) {
-					setSlotModule(s, getInt(i), true);
+					if (getInt(i) != lay::kCovered) setSlotModule(s, getInt(i), true);
+					else syncView(k);
 					pushValue(prm::k_ui_open, 0.f);   // the picker closes once a module is chosen
 				}
 				else if (o <= NC) {
@@ -787,14 +832,16 @@ private:
 			if (now - lastStat >= 250) {
 				lastStat = now;
 				std::string st;
-				if (sel_ >= 0) {
+				if (now < noticeUntil_) {
+					st = notice_;
+				} else if (sel_ >= 0) {
 					st = "selected " + jackName(sel_);
 					for (int o : far_) st += "  >  " + jackName(o);
 				} else if (g_.lifted) {
 					st = jackName(g_.fixedJack) + "  >  " + (g_.hover >= 0 ? jackName(g_.hover) : std::string("..."));
 				} else {
 					std::lock_guard<std::mutex> l(patchMu_);
-					st = "case " + std::to_string(caseShown_ + 1) + "   " + std::to_string(cables_.size()) + " cables";
+					st = "page " + std::to_string(caseShown_ + 1) + "   " + std::to_string(cables_.size()) + " cables";
 				}
 				setStatus(st);
 			}
@@ -825,7 +872,8 @@ private:
 	bool framesDirty_ = true, chainsDirty_ = true, heldDirty_ = true, pumping_ = false, statusDirty_ = true;
 	bool poolWanted_[lay::kColours] = {};
 	long long t0_ = 0, lastPump_ = 0, lastHeld_ = 0;
-	std::string status_ = "Centum-M", logPath_;
+	std::string status_ = "Centum-M", logPath_, notice_;
+	long long noticeUntil_ = 0;
 	FILE *log_ = nullptr;
 	std::thread worker_;
 	double sr_ = 48000;

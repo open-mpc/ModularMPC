@@ -78,7 +78,11 @@ int main(int argc, char **argv)
 	e->dispatcher(e, effSetBlockSize, 0, 256, nullptr, 0);
 	e->dispatcher(e, effMainsChanged, 0, 1, nullptr, 0);
 	sleepMs(100);
-	check("view 0 shows MIDI-CV", e->getParameter(e, idx("v0_module")) * 15, typeIndex("MIDI-CV") + 1 - 0.01, typeIndex("MIDI-CV") + 1 + 0.01);
+	const int t110 = typeIndex("110"), t140 = typeIndex("140"), tOut = typeIndex("OUTPUT"), tMidi = typeIndex("MIDI-CV");
+	const float vmenu = float(lay::kTypes + 1);   // view menu: Empty, the types, Covered
+	check("page 1, position 0: the 110", e->getParameter(e, idx("v0_module")) * vmenu, t110 + 1 - 0.01, t110 + 1 + 0.01);
+	check("positions 1 and 2: covered by it", e->getParameter(e, idx("v1_module")) * vmenu, lay::kCovered - 0.01, lay::kCovered + 0.01);
+	check("position 3: OUTPUT", e->getParameter(e, idx("v3_module")) * vmenu, tOut + 1 - 0.01, tOut + 1 + 0.01);
 	check("silent with no note", render(0.3), 0, 1e-4);
 	midi(0x90, 57, 100);
 	const double on = render(0.5);
@@ -88,10 +92,8 @@ int main(int argc, char **argv)
 	check("released", render(0.3), 0, 2e-3);
 	const std::string c0 = chunk();
 	printf("     state: %s\n", c0.c_str());
-	// patch the 140's ENV-2 OUT 1 to the 110's VCO MOD IN 2 by dragging
-	const int t110 = typeIndex("110"), t140 = typeIndex("140");
-	const int jEnv2 = 5, jVcoMod2 = 9; // engine order: 140 jack 5 = ENV-2 OUT 1; 110 jack 9 = VCO MOD IN 2
-	const float ax = jx(t140, 2, jEnv2), ay = jy(t140, jEnv2), bx = jx(t110, 1, jVcoMod2), by = jy(t110, jVcoMod2);
+	// drag the 110's VCA OUT LOW (jack 6) to OUTPUT's L (jack 0, position 3)
+	const float ax = jx(t110, 0, 6), ay = jy(t110, 6), bx = jx(tOut, 3, 0), by = jy(tOut, 0);
 	touch(ax, ay);
 	for (int i = 1; i <= 12; ++i) touch(ax + (bx - ax) * i / 12, ay + (by - ay) * i / 12);
 	lift();
@@ -99,39 +101,49 @@ int main(int argc, char **argv)
 	const std::string c1 = chunk();
 	printf("     after the drag: %s\n", c1.c_str());
 	check("drag made a cable", c1.size() > c0.size(), 1, 1);
-	// tap-tap: OUTPUT's L to the 110's VCA OUT LOW (an output to an input)
-	const int tOut = typeIndex("OUTPUT");
-	touch(jx(tOut, 3, 0), jy(tOut, 0)); lift();
-	touch(jx(t110, 1, 6), jy(t110, 6)); lift();
+	// tap-tap: VCO OUT (1) to VCF SIG IN 2 (3)
+	touch(jx(t110, 0, 1), jy(t110, 1)); lift();
+	touch(jx(t110, 0, 3), jy(t110, 3)); lift();
 	sleepMs(30);
 	check("tap-tap made a cable", chunk().size() > c1.size(), 1, 1);
-	// output to output is refused: VCA OUT HIGH (110) to ENV-1 OUT 2 (140)
+	// output to output is refused: VCA OUT HIGH (7) to VCO OUT (1)
 	const std::string c2 = chunk();
-	touch(jx(t110, 1, 7), jy(t110, 7)); lift();
-	touch(jx(t140, 2, 2), jy(t140, 2)); lift();
+	touch(jx(t110, 0, 7), jy(t110, 7)); lift();
+	touch(jx(t110, 0, 1), jy(t110, 1)); lift();
 	sleepMs(30);
 	check("output to output refused", chunk() == c2, 1, 1);
-	// put a 121 into slot 4 from the menu (the view parameter), and check its default controls reach the slot parameters
-	const int t121 = typeIndex("121");
-	e->setParameter(e, idx("ui_open"), 5.f / 5.f);   // the plate of slot 4 opens the picker
+	// page 2 holds MIDI-CV at position 0
+	e->setParameter(e, prm::k_case_view, 1.f / 5.f);
+	sleepMs(60);
+	check("page 2, position 0: MIDI-CV", e->getParameter(e, idx("v0_module")) * vmenu, tMidi + 1 - 0.01, tMidi + 1 + 0.01);
+	// page 3: put a 121 (3 units) at position 0 from the picker
+	e->setParameter(e, prm::k_case_view, 2.f / 5.f);
+	sleepMs(60);
+	const int t121 = typeIndex("121"), t131 = typeIndex("131");
+	e->setParameter(e, idx("ui_open"), 1.f / 4.f);
 	sleepMs(30);
-	e->setParameter(e, idx("v4_module"), float(t121 + 1) / 15.f);
+	e->setParameter(e, idx("v0_module"), float(t121 + 1) / vmenu);
 	sleepMs(60);
 	check("picking a module closes the picker", e->getParameter(e, idx("ui_open")), 0, 0.001);
-	check("slot 4 now a 121", e->getParameter(e, idx("s04_module")) * 15, t121 + 1 - 0.01, t121 + 1 + 0.01);
-	check("its A SIG 1 default (0.85) in the slot parameter", e->getParameter(e, idx("s04_c01")), 0.84, 0.86);
-	// moving a view control moves the slot parameter and the engine (CUTOFF of the 110: slot 1, control 6)
-	e->setParameter(e, idx("v1_c07"), 0.1f);
-	sleepMs(30);
-	check("view control reaches the slot", e->getParameter(e, idx("s01_c07")), 0.099, 0.101);
-	// case 2 is empty; the views follow
-	e->setParameter(e, prm::k_case_view, 1.f / 3.f);
+	check("slot 8 now a 121", e->getParameter(e, idx("s08_module")) * 15, t121 + 1 - 0.01, t121 + 1 + 0.01);
+	check("its A SIG 1 default (0.85) in the slot parameter", e->getParameter(e, idx("s08_c01")), 0.84, 0.86);
+	check("position 2 now covered", e->getParameter(e, idx("v2_module")) * vmenu, lay::kCovered - 0.01, lay::kCovered + 0.01);
+	// a 131 (2 units) does not fit at position 3: refused, the view shows Empty again
+	e->setParameter(e, idx("v3_module"), float(t131 + 1) / vmenu);
 	sleepMs(60);
-	check("case 2: view 0 empty", e->getParameter(e, idx("v0_module")), 0, 0.001);
+	check("a card that does not fit is refused", e->getParameter(e, idx("s11_module")), 0, 0.001);
+	check("and the view shows the slot as it is", e->getParameter(e, idx("v3_module")), 0, 0.001);
+	// a covered position's plate opens the owner's picker
+	e->setParameter(e, idx("ui_open"), 2.f / 4.f);
+	sleepMs(40);
+	check("covered plate opens the 121's picker", e->getParameter(e, idx("ui_open")) * 4, 0.99, 1.01);
+	e->setParameter(e, idx("ui_open"), 0.f);
+	// moving a view control moves the slot parameter (the 110's CUTOFF: page 1, slot 0, control 6)
 	e->setParameter(e, prm::k_case_view, 0.f);
 	sleepMs(60);
-	check("back on case 1: view 1 is the 110 again", e->getParameter(e, idx("v1_module")) * 15, t110 + 1 - 0.01, t110 + 1 + 0.01);
-	check("and shows its CUTOFF", e->getParameter(e, idx("v1_c07")), 0.099, 0.101);
+	e->setParameter(e, idx("v0_c07"), 0.1f);
+	sleepMs(30);
+	check("view control reaches the slot", e->getParameter(e, idx("s00_c07")), 0.099, 0.101);
 	// state round trip into a second instance
 	void *p = nullptr;
 	VstIntPtr n = e->dispatcher(e, effGetChunk, 0, 0, &p, 0);
@@ -145,7 +157,7 @@ int main(int argc, char **argv)
 	sleepMs(200);
 	std::swap(e, e2);
 	check("second instance: same cables", chunk() == before, 1, 1);
-	check("second instance: slot 4 a 121", e->getParameter(e, idx("s04_module")) * 15, t121 + 1 - 0.01, t121 + 1 + 0.01);
+	check("second instance: slot 8 a 121", e->getParameter(e, idx("s08_module")) * 15, t121 + 1 - 0.01, t121 + 1 + 0.01);
 	midi(0x90, 60, 100);
 	check("second instance plays", render(0.5), 0.005, 0.8);
 	e->dispatcher(e, effMainsChanged, 0, 0, nullptr, 0);

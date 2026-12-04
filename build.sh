@@ -5,7 +5,7 @@ cd "$(dirname "$0")"
 SDK=${SDK:-$HOME/mpc-plugin-builder-sdk-next}
 mkdir -p build
 g++ -std=c++17 -O1 -I src tools/dump_modules.cpp -o build/dump_modules && ./build/dump_modules > build/modules.txt
-python3 tools/panels.py --check build/modules.txt
+python3 tools/cards.py --check build/modules.txt
 python3 tools/make_skin.py
 if [ "$1" = "test" ]; then
 	g++ -std=c++17 -O2 -I src tests/engine_test.cpp -o build/engine_test && ./build/engine_test | tail -1

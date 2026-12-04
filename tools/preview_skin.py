@@ -13,13 +13,25 @@ params = full_params(types)
 pid = {p[0]: n for n, p in enumerate(params)}
 vals = [0.0] * len(params)
 menu = len(types) + 1
-for k, t in enumerate(sys.argv[2:7]):
+from cards import CARDS
+vmenu = len(types) + 2          # Empty, the types, Covered
+k = 0
+for t in sys.argv[2:]:
+    if k >= 4:
+        break
+    if t == "-":
+        k += 1
+        continue
     ti = types.index(t) + 1
-    vals[pid["v%d_module" % k]] = ti / (menu - 1)
+    vals[pid["v%d_module" % k]] = ti / (vmenu - 1)
     for cn, (name, steps, default) in enumerate(mods[ti - 1]["controls"]):
         vals[pid["v%d_c%02d" % (k, cn + 1)]] = default / (steps - 1) if steps > 1 else default
+    for c in range(1, CARDS[t][0]):
+        if k + c < 4:
+            vals[pid["v%d_module" % (k + c)]] = 1.0
+    k += CARDS[t][0]
 if os.environ.get("PICK"):
-    vals[pid["ui_open"]] = int(os.environ["PICK"]) / 5.0
+    vals[pid["ui_open"]] = int(os.environ["PICK"]) / 4.0
 tui = json.load(open(os.path.join(ROOT, "skins", "TUI.json")))["pageData"]
 defs = {d["key"]: d["value"] for d in tui["componentDefinitions"]["localComponentDefinitions"]}
 def val(h):
