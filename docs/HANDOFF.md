@@ -23,15 +23,20 @@ Read `docs/DESIGN.md` first (design plus the device results so far). This file i
 - XYPad: absolute position at touch-down, y = 0 at the bottom; `ResetOnGestureEnd/` on both handles = release. No timeouts.
 - Keep plugin-driven parameter updates sparse: ~15,000/s plus `requestDisplayUpdate()` deadlocked MPC (restart needed); 3,000/s ran fine.
 
-## Next: cable looks (user approved testing options 1, 2 and 4)
+## Cable looks: built, awaiting the user's verdict (2026-12-04)
 
-The user dislikes the short 8-direction tails. Build into Patch Lab so they can be compared (a CABLES setting):
+Patch Lab now has one tab, RACK (two cases), with these keys: BOTH/DRAG/TAP, TAILS/FULL, MAP, LIFT, DEMO (hold: 12 cables on the
+shown case plus one to the other), CLEAR (hold), CASE 1/2. Four cable colours (film strip height).
 
-1. **Exact tails:** 32 directions (error < 6°), longer, slightly drooping. Film strip size: keep each strip under ~8k px tall
-   (split per colour, or smaller boxes).
-2. **Full cables as dot chains, redrawn only on patch / case / module change** (not continuously): ~40 overlapping pucks per
-   cable, cap ~12 full cables per case (about 960 params, 480 XYPads); over the cap fall back to option 1. During a drag, draw
-   only the held cable, throttled to ~15 Hz. Measure push bursts in the log and watch for any freeze.
-4. **Cable-map view:** a button that dims the panel and shows all cables as dot chains; the normal view shows plugs and tails.
+- TAILS: 32-direction drooping tails; 86 px frames x 143 = 12298 px strip.
+- FULL: dot chains; each colour shares a pool of 112 XYPad pucks, newest cable first, spacing capped at 15 px; cables that do not
+  fit keep tails. Redrawn on patch / case / view change, paced at 3000 pushes/s. Held cable: 32 pucks at ~15 Hz.
+- MAP: panel dimmed behind all chains (works in TAILS or FULL).
+- 1296 parameters, 744 widgets, about 4 MB package.
 
-Then show the user, pick one, and go on to the real plugin: 110 + MIDI-CV + OUTPUT end to end (DESIGN.md section 8 order).
+Offline (2026-12-04): gesture tests 13/13; a full redraw of the demo patch is about 900 pushes in 0.26 s; previews with
+`python3 tools/preview.py build/view_full.txt out.png` (dumps written by the gesture test). Installed on the Live III with
+`mpc_remote.py update`; **device not yet verified** (check the log says "1296 params"; if the old page shows, an MPC restart is
+needed: ask first). Watch for: sluggish page redraws with 576 pucks, freezes, puck/jack alignment near the page edges.
+
+Then pick one look and go on to the real plugin: 110 + MIDI-CV + OUTPUT end to end (DESIGN.md section 8 order).

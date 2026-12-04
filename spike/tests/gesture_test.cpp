@@ -5,6 +5,7 @@
 #include <string>
 #include <thread>
 #include <chrono>
+#include <vector>
 #include "../../spike/src/geometry.h"
 #include "mpc_vst2_abi.h"
 
@@ -18,10 +19,9 @@ static VstIntPtr host(AEffect *, VstInt32 op, VstInt32, VstIntPtr, void *, float
 static AEffect *e;
 static int idx(const char *id) { for (int i = 0; i < geo::kNumParams; ++i) if (!strcmp(geo::kParamIds[i], id)) return i; return -1; }
 static void sleepMs(int ms) { std::this_thread::sleep_for(std::chrono::milliseconds(ms)); }
-static void touch(int page, float px, float py) {   // inset 0, y not inverted
-	const char *xs[] = {"tax", "tbx", "tzx", "tcx"}, *ys[] = {"tay", "tby", "tzy", "tcy"};
-	e->setParameter(e, idx(xs[page]), px / 1280.f);
-	e->setParameter(e, idx(ys[page]), py == 0 ? 0.f : 1.f - py / 628.f);
+static void touch(int, float px, float py) {
+	e->setParameter(e, idx("tcx"), px / 1280.f);
+	e->setParameter(e, idx("tcy"), py == 0 ? 0.f : 1.f - py / 628.f);
 	sleepMs(12);
 }
 static void path(int page, float x0, float y0, float x1, float y1, int n = 12) { for (int i = 1; i <= n; ++i) touch(page, x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n); }
@@ -30,7 +30,7 @@ static std::string state() {
 	void *p = nullptr;
 	VstIntPtr n = e->dispatcher(e, effGetChunk, 0, 0, &p, 0);
 	std::string s((const char *)p, (size_t)n);
-	size_t at = s.find("patchlab1;");
+	size_t at = s.find("patchlab2;");
 	return at == std::string::npos ? "?" : s.substr(at);
 }
 static int fails = 0;
@@ -45,67 +45,66 @@ int main(int argc, char **argv) {
 	e = entry(host);
 	e->dispatcher(e, effOpen, 0, 0, nullptr, 0);
 	sleepMs(50);
-	// pick two jacks on page B
-	int onB[geo::kNumJacks], nb = 0;
-	for (int j = 0; j < geo::kNumJacks; ++j) if (geo::kJacks[j].x[1] >= 0) onB[nb++] = j;
-	const int a = onB[0], b = onB[5], c = onB[10];
-	const auto &A = geo::kJacks[a], &B = geo::kJacks[b], &C = geo::kJacks[c];
-	printf("jacks %d (%s %.0f,%.0f) %d (%s) %d (%s)\n", a, A.module, A.x[1], A.y[1], b, B.module, c, C.module);
-	// 1. drag a -> b (the plug is lifted above the finger: the finger sits below the target)
-	touch(1, A.x[1], A.y[1]);
-	for (int i = 1; i <= 10; ++i) touch(1, A.x[1] + (B.x[1] - A.x[1]) * i / 10, A.y[1] + (B.y[1] - A.y[1]) * i / 10);
-	lift(1);
-	expect("drag a->b", state(), "patchlab1;" + std::to_string(a) + "," + std::to_string(b) + ",0;");
-	// 2. a drop in empty space makes nothing
-	touch(1, C.x[1], C.y[1]);
-	path(1, C.x[1], C.y[1], 640, 340);
-	lift(1);
-	expect("drop in space", state(), "patchlab1;" + std::to_string(a) + "," + std::to_string(b) + ",0;");
-	// 3. stacking: a second cable from b's jack picks b's end up (a jack with a plug = pick up); from c to b stacks
-	touch(1, C.x[1], C.y[1]);
-	for (int i = 1; i <= 8; ++i) touch(1, C.x[1] + (B.x[1] - C.x[1]) * i / 8, C.y[1] + (B.y[1] - C.y[1]) * i / 8);
-	lift(1);
-	expect("stack c->b", state(), "patchlab1;" + std::to_string(a) + "," + std::to_string(b) + ",0;" + std::to_string(c) + "," + std::to_string(b) + ",2;");
-	// 4. pull b's top cable out and drop it: unplugged
-	touch(1, B.x[1], B.y[1]); path(1, B.x[1], B.y[1], 640, 340);
-	lift(1);
-	expect("unplug top", state(), "patchlab1;" + std::to_string(a) + "," + std::to_string(b) + ",0;");
-	// 5. ZOOM: pick up the a-b cable's a end and plug it into zb
-	int onZ[geo::kNumJacks], nz = 0;
-	for (int j = 0; j < geo::kJacksPerCase; ++j) if (geo::kJacks[j].x[2] >= 0) onZ[nz++] = j;
-	const int za = onZ[0], zb = onZ[nz - 1];
-	const auto &ZA = geo::kJacks[za], &ZB = geo::kJacks[zb];
-	touch(2, ZA.x[2], ZA.y[2]);
-	for (int i = 1; i <= 6; ++i) touch(2, ZA.x[2] + (ZB.x[2] - ZA.x[2]) * i / 6, ZA.y[2] + (ZB.y[2] - ZA.y[2]) * i / 6);
-	lift(2);
-	expect("zoom pick up + replug", state(), "patchlab1;" + std::to_string(b) + "," + std::to_string(zb) + ",0;");
-	// 6. BOTH mode: tap b (plugged), tap c: a stacked cable from b
-	e->setParameter(e, idx("clear"), 1.f); sleepMs(20); e->setParameter(e, idx("clear"), 0.f); sleepMs(20);
-	touch(1, A.x[1], A.y[1]); for (int i = 1; i <= 8; ++i) touch(1, A.x[1] + (B.x[1] - A.x[1]) * i / 8, A.y[1] + (B.y[1] - A.y[1]) * i / 8); lift(1);
-	touch(1, B.x[1], B.y[1]); lift(1);
-	touch(1, C.x[1], C.y[1]); lift(1);
-	expect("both: drag a->b, tap b, tap c", state(), "patchlab1;" + std::to_string(a) + "," + std::to_string(b) + ",3;" + std::to_string(b) + "," + std::to_string(c) + ",4;");
-	// 7. TAP-only mode: a drag does nothing, tap a + tap c patches
-	e->setParameter(e, idx("mode"), 1.f); sleepMs(20);
-	e->setParameter(e, idx("clear"), 1.f); sleepMs(20); e->setParameter(e, idx("clear"), 0.f); sleepMs(20);
-	touch(1, A.x[1], A.y[1]); for (int i = 1; i <= 8; ++i) touch(1, A.x[1] + (C.x[1] - A.x[1]) * i / 8, A.y[1]); lift(1);
-	expect("tap mode: drag ignored", state(), "patchlab1;");
-	touch(1, A.x[1], A.y[1]); lift(1);
-	touch(1, C.x[1], C.y[1]); lift(1);
-	expect("tap mode: tap a, tap c", state(), "patchlab1;" + std::to_string(a) + "," + std::to_string(c) + ",5;");
-	// 8. CASES: drag from a case-1 jack, hold at the right edge (flip to case 2), drop on a case-2 jack
-	e->setParameter(e, idx("mode"), 0.f); sleepMs(20);
-	e->setParameter(e, idx("clear"), 1.f); sleepMs(20); e->setParameter(e, idx("clear"), 0.f); sleepMs(20);
-	const int k1 = onB[3];
+	auto set = [](const char *id, float v) { e->setParameter(e, idx(id), v); sleepMs(30); };
+	auto clear = [&] { set("clear", 1.f); set("clear", 0.f); };
+	auto drag = [](int a, int b) { const auto &A = geo::kJacks[a], &B = geo::kJacks[b]; touch(0, A.x, A.y); path(0, A.x, A.y, B.x, B.y, 12); lift(0); };
+	auto tap = [](int a) { touch(0, geo::kJacks[a].x, geo::kJacks[a].y); lift(0); };
+	auto cab = [](int a, int b, int c) { return std::to_string(a) + "," + std::to_string(b) + "," + std::to_string(c) + ";"; };
+	auto on_ = [](const char *id) { return std::string(e->getParameter(e, idx(id)) > 0.5f ? "yes" : "no"); };
+	std::vector<int> on;
+	for (int j = 0; j < geo::kJacksPerCase; ++j) if (geo::kJacks[j].x >= 0) on.push_back(j);
+	const int a = on[0], b = on[50], c = on[20];
+	drag(a, b);
+	expect("drag a->b", state(), "patchlab2;" + cab(a, b, 0));
+	touch(0, geo::kJacks[c].x, geo::kJacks[c].y); path(0, geo::kJacks[c].x, geo::kJacks[c].y, 640, 340); lift(0);
+	expect("drop in space", state(), "patchlab2;" + cab(a, b, 0));
+	drag(c, b);
+	expect("stack c->b", state(), "patchlab2;" + cab(a, b, 0) + cab(c, b, 2));
+	touch(0, geo::kJacks[b].x, geo::kJacks[b].y); path(0, geo::kJacks[b].x, geo::kJacks[b].y, 640, 340); lift(0);
+	expect("unplug top", state(), "patchlab2;" + cab(a, b, 0));
+	clear();
+	drag(a, b); tap(b); tap(c);
+	expect("both: drag a->b, tap b, tap c", state(), "patchlab2;" + cab(a, b, 3) + cab(b, c, 0));
+	set("mode", 0.5f); clear();
+	set("mode", 1.f);
+	drag(a, c);
+	expect("tap mode: drag ignored", state(), "patchlab2;");
+	tap(a); tap(c);
+	expect("tap mode: tap a, tap c", state(), "patchlab2;" + cab(a, c, 1));
+	set("mode", 0.f); clear();
 	int k2 = -1;
-	for (int j = geo::kJacksPerCase; j < geo::kNumJacks; ++j) if (geo::kJacks[j].x[4] >= 0) { k2 = j; break; }
-	const auto &K1 = geo::kJacks[k1], &K2 = geo::kJacks[k2];
-	touch(3, K1.x[3], K1.y[3]);
-	for (int i = 1; i <= 10; ++i) touch(3, K1.x[3] + (1265 - K1.x[3]) * i / 10, K1.y[3]);
-	for (int i = 0; i < 70; ++i) touch(3, 1265 + (i & 1), K1.y[3]);   // hold at the edge ~800 ms
-	for (int i = 1; i <= 10; ++i) touch(3, 1265 + (K2.x[4] - 1265) * i / 10, K1.y[3] + (K2.y[4] - K1.y[3]) * i / 10);
-	lift(3);
-	expect("cases: drag across the edge", state(), "patchlab1;" + std::to_string(k1) + "," + std::to_string(k2) + ",6;");
+	for (int j = geo::kJacksPerCase; j < geo::kNumJacks; ++j) if (geo::kJacks[j].x >= 0) { k2 = j; break; }
+	const auto &K1 = geo::kJacks[c], &K2 = geo::kJacks[k2];
+	touch(0, K1.x, K1.y);
+	path(0, K1.x, K1.y, 1265, K1.y, 12);
+	for (int i = 0; i < 70; ++i) touch(0, 1265 + (i & 1), K1.y);   // hold at the edge ~800 ms
+	path(0, 1265, K1.y, K2.x, K2.y, 12);
+	lift(0);
+	expect("cases: drag across the edge", state(), "patchlab2;" + cab(c, k2, 2));
+	// looks: a demo patch on case 1, dumped for tools/preview.py in each view
+	set("case_view", 0.f); sleepMs(100); clear();
+	set("demo", 1.f); set("demo", 0.f); sleepMs(200);
+	auto dump = [](const char *name) {
+		FILE *f = fopen((std::string("build/") + name + ".txt").c_str(), "w");
+		for (int i = 0; i < geo::kNumParams; ++i) fprintf(f, "%s %.6f\n", geo::kParamIds[i], e->getParameter(e, i));
+		fclose(f);
+	};
+	dump("view_tails");
+	automates = 0;
+	set("cables", 1.f); sleepMs(800);
+	printf("full redraw: %d automate calls\n", automates);
+	dump("view_full");
+	expect("full: pool visible", on_("pv0"), "yes");
+	set("cables", 0.f); set("map", 1.f); sleepMs(800);
+	dump("view_map");
+	set("map", 0.f); sleepMs(200);
+	expect("tails again: pool hidden", on_("pv0"), "no");
+	set("cables", 1.f); sleepMs(800);
+	touch(0, K1.x, K1.y); path(0, K1.x, K1.y, 800, 300, 12); sleepMs(100); touch(0, 801, 300); sleepMs(600);
+	dump("view_drag");
+	expect("full drag: held chain visible", on_("hv0") == "yes" || on_("hv1") == "yes" || on_("hv2") == "yes" || on_("hv3") == "yes" ? "yes" : "no", "yes");
+	lift(0); sleepMs(200);
+	expect("after drop: held chain hidden", on_("hv0") == "no" && on_("hv1") == "no" && on_("hv2") == "no" && on_("hv3") == "no" ? "yes" : "no", "yes");
 	printf("automate calls: %d\n", automates);
 	e->dispatcher(e, effClose, 0, 0, nullptr, 0);
 	return fails ? 1 : 0;
