@@ -97,7 +97,7 @@ def screws(units):
 def panel_art(t, items, ink=False, units=1):
     """The card as flat art; ink=True: only what is printed on it (transparent elsewhere, at 2x), as Blender's texture."""
     S = draw.SS
-    W, H = units * UNIT, CARD_H
+    W, H = int(units * UNIT), CARD_H
     im = Image.new("RGBA", (W * S, H * S), (0, 0, 0, 0) if ink else draw.PANEL + (255,))
     d = ImageDraw.Draw(im)
     if not ink:
