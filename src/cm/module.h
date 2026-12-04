@@ -9,7 +9,7 @@
 
 namespace cm {
 
-constexpr double kGate = 15.0; // the keyboard's gate / trigger level (docs/DESIGN.md section 6)
+constexpr double kGate = 13.6, kGateLow = -0.96, kTrig = 15.0; // the 180 keyboard's GATE OUT (-0.96 / +13.6 V) and TRIG (+15 V, 2 ms)
 
 struct Jack {
 	const char *name = "";

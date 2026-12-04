@@ -13,10 +13,10 @@ namespace cm {
 
 class Adsr140 {
 public:
-	static constexpr double kC = 3.3e-6, kCharge = 11.5, kPeak = 10.2, kSat = 0.04;
+	static constexpr double kC = 3.3e-6, kCharge = 11.7, kPeak = 10.2, kSat = 0.04;
 	static constexpr double kAttackPot = 1e6, kDecayPot = 2e6, kAttackMin = 220, kDischargeMin = 330;
 
-	// "D" taper: 10 % of the track at mid travel (assumed)
+	// "D" taper: 10 % of the track at mid travel (JIS / EIAJ D: 6 - 15 %)
 	static double taper(double x) { return std::expm1(4.394 * std::clamp(x, 0.0, 1.0)) / std::expm1(4.394); }
 
 	void prepare(double fs) { m_dt = 1.0 / fs; m_v = 0; m_state = kIdle; m_gate = m_trig = false; m_a = m_d = m_r = -1; }

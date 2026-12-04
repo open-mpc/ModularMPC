@@ -1,9 +1,11 @@
 // MIDI-CV: our own module, in the 100M's manner: the MPC's MIDI as the voltages a 180 / 184 keyboard would give.
-// CV 1 V/oct with MIDI note 36 (C2) = 0 V, so 8' plays at concert pitch. Four CV / GATE pairs (MONO: last note on all
+// CV 1 V/oct with MIDI note 36 (C2) = 0 V: as the 180 (C2 = 2 V with TRANSPOSE at L, 1 V = 130.8 Hz at 8'), so 8' plays at
+// concert pitch. GATE -0.96 / +13.6 V, TRIG +15 V for 2 ms, portamento VR1 2M (A) into 1 uF (Service Notes p.16). Four CV / GATE pairs (MONO: last note on all
 // four; POLY: a note each; UNISON: as MONO with the poly outputs free to detune by patching). The first pair also feeds the
 // case's keyboard bus. Not circuit-modelled.
 #pragma once
 
+#include <algorithm>
 #include <cmath>
 #include <vector>
 
@@ -109,17 +111,17 @@ public:
 	void tick(const Bus &) override
 	{
 		const double porta = c(cPorta);
-		const double a = porta <= 0 ? 1.0 : 1 - std::exp(-1 / (0.5 * porta * porta * m_fs));
+		const double a = porta <= 0 ? 1.0 : 1 - std::exp(-1 / (std::max(1e-4, audioTaper(porta) * 2.0) * m_fs));
 		const double shift = (int(c(cTranspose)) - 2) + m_bend * int(c(cBendRange)) / 12.0;
 		for (int v = 0; v < 4; ++v) {
 			m_cv[v] += a * (volts(m_note[v]) - m_cv[v]);
 			jacks[size_t(kCv1 + v)].out = m_cv[v] + shift;
 			// a retrigger drops the gate for 1 ms so envelopes restart
-			jacks[size_t(kGate1 + v)].out = m_gate[v] && m_gap[v] <= 0 ? kGate : 0;
+			jacks[size_t(kGate1 + v)].out = m_gate[v] && m_gap[v] <= 0 ? kGate : kGateLow;
 			if (m_gap[v] > 0)
 				--m_gap[v];
 		}
-		jacks[kTrig].out = m_trig > 0 ? kGate : 0;
+		jacks[kTrig].out = m_trig > 0 ? cm::kTrig : 0;
 		if (m_trig > 0)
 			--m_trig;
 		jacks[kVel].out = 10 * m_velocity;
@@ -137,7 +139,7 @@ private:
 		m_note[v] = note;
 		m_gate[v] = true;
 		m_age[v] = ++m_clock;
-		m_trig = int(0.004 * m_fs);
+		m_trig = int(0.002 * m_fs);
 	}
 	bool release(int note)
 	{

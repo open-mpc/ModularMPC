@@ -226,7 +226,7 @@ int main()
 		// a cable overrides a normal: VCO MOD IN 1 from a gate at 0 V reads 0 V, not the keyboard's CV
 		rack.connect(rack.ref(k, "GATE 2"), rack.ref(v, "VCO MOD IN 1"));
 		rack.module(v).set("INITIAL GAIN", 0.6);
-		check("cable breaks the keyboard normal, Hz", play(1).hz, 64, 67);
+		check("cable breaks the keyboard normal: an idle gate (-0.96 V), Hz", play(1).hz, 33, 34.2);
 		// two outputs stacked on one input share it
 		rack.clear();
 		rack.connect(rack.ref(v, "VCA OUT HIGH"), rack.ref(o, "MONO"));
@@ -265,7 +265,7 @@ int main()
 			}
 			return 99.0;
 		};
-		const Bus on{0, kGate, 0}, off{0, 0, 0};
+		const Bus on{0, kGate, 0}, off{0, kGateLow, 0};
 		fresh140(0, 0, 0, 0);
 		check("attack at 0, ms (spec 1.5)", 1000 * until(on, [](double v) { return v >= 10.19; }), 1.2, 2.0);
 		check("decay at 0 to 10 %, ms (spec 4)", 1000 * until(on, [](double v) { return v < 1.06; }), 2, 5);
@@ -303,6 +303,26 @@ int main()
 		m.set("WAVEFORM", Module140::kSquare);
 		const Meas q = lfo(1, 0.5, 4);
 		check("LFO square 0 .. 10 V", q.max - q.min + std::fabs(q.min), 9.99, 10.01);
+	}
+	std::printf("-- MIDI-CV (as the 180)\n");
+	{
+		MidiCv k;
+		k.prepare(kFs);
+		k.noteOn(60, 100);
+		double trigMax = 0;
+		int trigLen = 0;
+		for (int i = 0; i < int(0.01 * kFs); ++i) {
+			k.tick(Bus());
+			trigMax = std::max(trigMax, k.jacks[MidiCv::kTrig].out);
+			trigLen += k.jacks[MidiCv::kTrig].out > 1;
+		}
+		check("TRIG level, V (180: +15)", trigMax, 15, 15);
+		check("TRIG length, ms (180: 2)", trigLen * 1000 / kFs, 1.9, 2.1);
+		check("GATE high, V (180: +13.6)", k.jacks[MidiCv::kGate1].out, 13.6, 13.6);
+		check("CV for MIDI 60, V (1 V = 130.8 Hz at 8', as the 180's adjustment)", k.jacks[MidiCv::kCv1].out, 1.999, 2.001);
+		k.noteOff(60);
+		k.tick(Bus());
+		check("GATE low, V (180: -0.96)", k.jacks[MidiCv::kGate1].out, -0.96, -0.96);
 	}
 	std::printf("-- the voice: MIDI-CV, 140, 110, OUTPUT, one cable for filter and amplifier\n");
 	{
@@ -460,8 +480,8 @@ int main()
 			srcA.out = 5 * std::sin(2 * M_PI * 1000 * t);
 			srcB.out = 5 * std::sin(2 * M_PI * 300 * t);
 		});
-		check("ring mod: sum frequency, V", level(ring, 1300), 1.8, 3.2);
-		check("ring mod: difference frequency, V", level(ring, 700), 1.8, 3.2);
+		check("ring mod: sum frequency, V (circuit: about 4)", level(ring, 1300), 3.3, 4.5);
+		check("ring mod: difference frequency, V", level(ring, 700), 3.3, 4.5);
 		check("ring mod: carrier leak, V", level(ring, 1000) + level(ring, 300), 0, 0.02);
 		auto clockHz = [&](double rate) {
 			m.prepare(kFs);
