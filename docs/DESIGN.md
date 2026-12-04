@@ -1,6 +1,7 @@
-# System 100M modular plugin: design (draft, 2026-12-04)
+# Centum-M: design (draft, 2026-12-04)
 
-Working title only: the product name must not use Roland's "System-100M" or logo (same rule as Jupe-6). The panels keep the
+A modular plugin after the Roland System 100M. Name: **Centum-M** (chosen 2026-12-04, "for now"); the product must not use
+Roland's "System-100M" or logo (same rule as Jupe-6). The panels keep the
 module numbers (110, 112 ...) and their layout, with our name where "SYSTEM-100M" is printed and no Roland logo.
 
 ## 1. Sources (`~/roms/roland/100m`)
