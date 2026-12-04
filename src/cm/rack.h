@@ -155,6 +155,10 @@ private:
 		std::vector<int> up(static_cast<size_t>(total));
 		std::iota(up.begin(), up.end(), 0);
 		std::function<int(int)> find = [&](int x) { return up[size_t(x)] == x ? x : up[size_t(x)] = find(up[size_t(x)]); };
+		for (int s = 0; s < slots(); ++s)
+			for (const std::vector<int> &g : m_modules[size_t(s)]->links)
+				for (size_t k = 1; k < g.size(); ++k)
+					up[size_t(find(base[size_t(s)] + g[k]))] = find(base[size_t(s)] + g[0]);
 		for (const Cable &c : m_cables) {
 			jackAt(c.a).plugged = jackAt(c.b).plugged = true;
 			up[size_t(find(base[size_t(c.a.slot)] + c.a.jack))] = find(base[size_t(c.b.slot)] + c.b.jack);

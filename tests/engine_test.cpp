@@ -15,6 +15,9 @@
 #include "cm/m132.h"
 #include "cm/m172.h"
 #include "cm/m182.h"
+#include "cm/m165.h"
+#include "cm/m173.h"
+#include "cm/m174.h"
 #include "cm/m140.h"
 #include "cm/m150.h"
 #include "cm/rack.h"
@@ -716,6 +719,96 @@ int main()
 		const Meas l = measure(x, kFs);
 		check("LFO at 10: Hz", l.hz, 9.8, 10.2);
 		check("LFO at 10: peak to peak, V (spec 0.4)", l.max - l.min, 0.35, 0.45);
+	}
+	std::printf("-- 165\n");
+	{
+		Module165 m;
+		m.prepare(kFs);
+		wire(m, Module165::kCvIn, srcA);
+		m.set("CH-1 INITIAL", 0.5);
+		srcA.out = 0;
+		m.tick(Bus());
+		srcA.out = 5;
+		int n = 0;
+		while (m.jacks[Module165::kCvOut].out < 4.999 && n < int(10 * kFs)) {
+			m.tick(Bus());
+			++n;
+		}
+		const double t = 0.002 * std::pow(2500.0, 0.5);
+		check("0 -> 5 V at INITIAL 5, s (2 ms .. 5 s, log)", n / kFs, t * 0.99, t * 1.01);
+		srcA.out = 2.5;
+		for (int i = 0; i < int(t / 4 * kFs); ++i)
+			m.tick(Bus());
+		check("linear glide: half way down in a quarter of the 5 V time", m.jacks[Module165::kCvOut].out, 3.7, 3.8);
+		wire(m, Module165::kMpx, srcB);
+		srcB.out = 10;
+		m.set("CH-1 MPX", 0);
+		srcA.out = 0;
+		for (int i = 0; i < int(0.003 * kFs); ++i)
+			m.tick(Bus());
+		check("MPX IN high selects the MPX time (2 ms)", m.jacks[Module165::kCvOut].out, -0.001, 0.001);
+	}
+	std::printf("-- 173\n");
+	{
+		Rack rack;
+		rack.prepare(48000);
+		auto *g = new Module173();
+		const int s = rack.add(std::unique_ptr<Module>(g));
+		const int v = rack.add(std::make_unique<Module110>());
+		const int e = rack.add(std::make_unique<Module140>());
+		// a multiple: VCO OUT -> MULT 1a; MULT 1c -> GATE 1 SIGNAL IN; the LFO square (via MULT 2a / 2d) opens it
+		rack.connect(rack.ref(v, "VCO OUT"), rack.ref(s, "MULT 1a"));
+		rack.connect(rack.ref(s, "MULT 1c"), rack.ref(s, "GATE 1 SIGNAL IN"));
+		rack.connect(rack.ref(e, "LFO OUT 1"), rack.ref(s, "MULT 2a"));
+		rack.connect(rack.ref(s, "MULT 2d"), rack.ref(s, "GATE 1 GATE IN"));
+		rack.module(e).set("WAVEFORM", Module140::kSquare);
+		rack.module(e).set("FREQ RANGE", 0);
+		rack.module(e).set("FREQ", 0);
+		std::vector<float> l(4800), r(4800);
+		int open = 0, closed = 0;
+		for (int b = 0; b < 400; ++b) { // 40 s: the LFO at its slowest is 0.044 Hz: one cycle opens and closes the gate
+			rack.process(l.data(), r.data(), 4800);
+			(g->lamp(0) ? open : closed)++;
+		}
+		check("signal gate opened by the LFO square through a multiple, share open", double(open) / (open + closed), 0.3, 0.7);
+		Module173 m;
+		m.prepare(kFs);
+		wire(m, Module173::kSigIn, srcA);
+		wire(m, Module173::kGateInv, srcB);
+		srcA.out = 4;
+		srcB.out = 0;
+		for (int i = 0; i < 2000; ++i)
+			m.tick(Bus());
+		check("inverted gate low: passes", m.jacks[Module173::kSigOut].out, 3.99, 4.01);
+		srcB.out = 10;
+		for (int i = 0; i < 2000; ++i)
+			m.tick(Bus());
+		check("inverted gate high: shut", m.jacks[Module173::kSigOut].out, -0.01, 0.01);
+	}
+	std::printf("-- 174\n");
+	{
+		auto gain = [&](double level, double hz, int eq = 1) {
+			Module174 m;
+			m.prepare(kFs);
+			wire(m, Module174::kIn, srcA);
+			m.set("LEVEL 2", level);
+			m.set("FREQUENCY 2", 0.5); // 316 Hz
+			m.set("EQ", eq);
+			std::vector<double> x;
+			for (int i = 0; i < int(0.5 * kFs); ++i) {
+				srcA.out = std::sin(2 * M_PI * hz * i / kFs);
+				m.tick(Bus());
+				if (i > int(0.3 * kFs))
+					x.push_back(m.jacks[Module174::kOut1].out);
+			}
+			return 20 * std::log10(measure(x, kFs).rms * std::sqrt(2.0));
+		};
+		const double f0 = 100 * std::sqrt(10.0);
+		check("flat at LEVEL 5, dB", gain(0.5, f0), -0.05, 0.05);
+		check("BOOST at the centre, dB (+12)", gain(1, f0), 11.8, 12.2);
+		check("CUT at the centre, dB (-12)", gain(0, f0), -12.2, -11.8);
+		check("far from the band: flat, dB", gain(1, 10000), -0.5, 0.5);
+		check("BYPASS", gain(1, f0, 0), -0.05, 0.05);
 	}
 	std::printf("-- cost (this PC)\n");
 	{

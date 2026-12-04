@@ -1,0 +1,73 @@
+// Module 173: four signal gates and 24 multiple jacks (165/173/174 Service Notes p.1, p.5; docs/circuit.md). Each gate: an input
+// buffer, a JFET switch with a capacitor on its gate (soft on / off, about 1 ms: assumed), an output buffer. It passes while the
+// GATE IN (positive) is above 3.5 V, or while the inverted GATE IN is plugged and below 3.5 V. MULTIPLE JACK: six columns of four
+// jacks (a..d), each column wired together.
+#pragma once
+
+#include <deque>
+#include <string>
+
+#include "module.h"
+#include "parts.h"
+
+namespace cm {
+
+class Module173 : public Module {
+public:
+	enum { kSigIn, kSigOut, kGate, kGateInv, kPerGate };
+	static constexpr int kMult0 = 4 * kPerGate; // then 6 columns x 4 rows
+
+	Module173()
+	{
+		for (int g = 1; g <= 4; ++g) {
+			const std::string p = "GATE " + std::to_string(g) + " ";
+			name(p + "SIGNAL IN", false);
+			name(p + "SIGNAL OUT", true);
+			name(p + "GATE IN", false);
+			name(p + "INV GATE IN", false);
+		}
+		for (int col = 1; col <= 6; ++col) {
+			std::vector<int> group;
+			for (const char *row : {"a", "b", "c", "d"}) {
+				group.push_back(int(jacks.size()));
+				name("MULT " + std::to_string(col) + row, false);
+			}
+			links.push_back(group);
+		}
+	}
+	const char *type() const override { return "173"; }
+
+	void prepare(double fs) override
+	{
+		m_k = 1 - std::exp(-1 / (0.001 * fs));
+		for (double &o : m_open)
+			o = 0;
+	}
+
+	void tick(const Bus &) override
+	{
+		for (int g = 0; g < 4; ++g) {
+			const int j = g * kPerGate;
+			const Jack &inv = jacks[size_t(j + kGateInv)];
+			const bool pass = jacks[size_t(j + kGate)].read() > 3.5 || (inv.plugged && inv.read() < 3.5);
+			m_open[g] += m_k * ((pass ? 1.0 : 0.0) - m_open[g]);
+			jacks[size_t(j + kSigOut)].out = opRail(jacks[size_t(j + kSigIn)].read()) * m_open[g];
+		}
+	}
+
+	bool lamp(int g) const { return m_open[g] > 0.5; }
+
+private:
+	void name(const std::string &n, bool out)
+	{
+		m_names.push_back(n);
+		if (out)
+			addOut(m_names.back().c_str());
+		else
+			addIn(m_names.back().c_str());
+	}
+	std::deque<std::string> m_names;
+	double m_k = 1, m_open[4] = {};
+};
+
+} // namespace cm

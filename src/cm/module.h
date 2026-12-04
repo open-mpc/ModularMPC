@@ -53,6 +53,7 @@ public:
 
 	std::vector<Jack> jacks;
 	std::vector<Control> controls;
+	std::vector<std::vector<int>> links; // jacks wired together inside the module (multiples)
 
 	int jack(const std::string &n) const
 	{

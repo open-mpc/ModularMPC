@@ -34,8 +34,10 @@ Read `docs/DESIGN.md` first (design plus the device results so far). This file i
 
 Open: CPU benched on both devices (docs/circuit.md; a 110+140 voice is 5-10 % of an A76, 22-34 % of the Force's A17), try a 1x ECO; the VCO is polyBLEP, not a solved
 circuit; connect / add are not audio-thread safe;
-no smoothing or state save yet. 110, 112, 121, 130, 140, 150 done (the case in photo 1.jpg plus the 110). Next: 131 / 132 (mixers), 182, 172, 165, 173, 174.
-Open checks: the 150's clock (38 Hz vs spec 25) and its 800 Hz high-pass on WHITE. Or first the plugin itself (rack UI from Patch Lab).
+no smoothing or state save yet. All modules in the service notes are in (2026-12-04): 110, 112, 121, 130, 131, 132, 140, 150, 165, 172, 173, 174, 182 (+ MIDI-CV,
+OUTPUT); 113 offline checks pass. Values re-read from the notes (180 keyboard levels, 140 attack source, 150 ring gain); what is still
+scaled or assumed is marked in docs/circuit.md (182 clock law, 172 sweeps, 174 Q range, 165 CV reference, 150 clock vs spec).
+Next: the plugin itself (rack UI from Patch Lab).
 
 ## Cable looks: built, awaiting the user's verdict (2026-12-04)
 
