@@ -30,15 +30,18 @@ enum : int {
 	kSl1, kSl2, kSl3, kKn1, kKn2,
 	kBead0,
 	kJack0 = kBead0 + 2 * geo::kNumBeads,
-	kStress0 = kJack0 + geo::kNumJacks,
-	kFill0 = kStress0 + geo::kNumStress,
+	kStress0 = kJack0 + geo::kJacksPerCase,
+	kLift = kStress0 + geo::kNumStress, kCaseView, kTCx, kTCy,
+	kVJack0,
+	kFill0 = kVJack0 + geo::kJacksPerCase,
 };
 static_assert(kFill0 <= geo::kNumParams, "parameter table");
 
 constexpr float kW = 1280.f, kH = 628.f;
 constexpr int kInsets[4] = {0, 8, 16, 24};
 constexpr int kRates[4] = {1, 2, 5, 10};   // 50 Hz x 300 strips (15000 pushes/s) + a rename deadlocked MPC 3.11 on 2026-12-04
-constexpr float kPlugLift[geo::kNumPages] = {34.f, 40.f, 56.f};   // the dragged plug is drawn this far above the finger
+constexpr float kPlugLift[geo::kNumPages] = {34.f, 40.f, 56.f, 40.f, 40.f};   // LIFT: the dragged plug is drawn this far above the finger
+constexpr float kDragStart = 12.f;   // px a touch must move before it is a drag, not a tap
 constexpr int kRenamed = 40;
 
 thread_local int t_pushing = -1;
@@ -59,14 +62,16 @@ public:
 			const char *id = geo::kParamIds[i];
 			mpc::Param p;
 			if (i == kStatus) p = mpc::intParam(id, "Status", 0, 1023, 0);
-			else if (i == kMode) p = mpc::choiceParam(id, "Mode", {"Drag", "Tap"}, 0);
+			else if (i == kMode) p = mpc::choiceParam(id, "Mode", {"Both", "Drag", "Tap"}, 0);
+			else if (i == kCaseView) p = mpc::choiceParam(id, "Case", {"Case 1", "Case 2"}, 0);
+			else if (i == kLift) p = mpc::boolParam(id, "Lift", false);
 			else if (i == kCalInset) p = mpc::choiceParam(id, "Inset", {"0", "8", "16", "24"}, 0);
 			else if (i == kAnimRate) p = mpc::choiceParam(id, "Rate", {"1 Hz", "2 Hz", "5 Hz", "10 Hz"}, 0);
 			else if (i == kBeadsOn) p = mpc::boolParam(id, "Beads", true);
 			else if (i == kCalYinv) p = mpc::boolParam(id, "Y Inv", true);   // the XYPad's y is 0 at the bottom (Live III, 2026-12-04)
 			else if (i <= kRename || i == kDragVis || i == kBeadsVis) p = mpc::boolParam(id, id, false);
 			else if (i >= kSl1 && i <= kKn2) p = mpc::floatParam(id, id, 0.f, 1.f, 0.5f);
-			else if (i >= kJack0 && i < kFill0) p = mpc::intParam(id, id, 0, geo::kNumFrames - 1, 0);
+			else if ((i >= kJack0 && i < kLift) || (i >= kVJack0 && i < kFill0)) p = mpc::intParam(id, id, 0, geo::kNumFrames - 1, 0);
 			else p = mpc::floatParam(id, id, 0.f, 1.f, 0.f, "", 3);
 			if (i < kSl1 || (i >= kBead0 && i < kFill0))
 				p.automatable = false;
@@ -102,14 +107,15 @@ public:
 	{
 		if (t_pushing == index)
 			return;
-		if (index >= kTAx && index <= kTZy) {
-			const int page = (index - kTAx) / 2;
-			touchSeq_[page].fetch_add(1);
+		if ((index >= kTAx && index <= kTZy) || index == kTCx || index == kTCy) {
+			const int tab = index >= kTCx ? 3 : (index - kTAx) / 2;
+			touchSeq_[tab].fetch_add(1);
 			touchEvents_.fetch_add(1);
 			return;
 		}
 		if (index == kClear && plain >= 0.5f) clearReq_.store(true);
 		if (index == kRename) renameReq_.store(true);
+		if (index == kCaseView) caseReq_.store(true);
 		if (index == kMode || index == kCalInset || index == kCalYinv || index == kBeadsOn) framesDirty_.store(true);
 		if (index >= kSl1 && index <= kKn2) controlEvents_.fetch_add(1);
 	}
@@ -162,7 +168,7 @@ public:
 	{
 		float *l = ctx.outputs[0], *r = ctx.numOutputs > 1 ? ctx.outputs[1] : nullptr;
 		const int req = clickReq_.exchange(0);
-		if (req) { blipHz_ = req == 1 ? 1800.0 : 500.0; blipLeft_ = int(sr_ * 0.03); blipPhase_ = 0; }
+		if (req) { blipHz_ = req == 1 ? 1800.0 : req == 2 ? 500.0 : 1100.0; blipLeft_ = int(sr_ * 0.03); blipPhase_ = 0; }
 		for (int i = 0; i < ctx.numFrames; ++i) {
 			float v = 0.f;
 			if (blipLeft_ > 0) {
@@ -227,6 +233,8 @@ private:
 	}
 
 	// ---- geometry -----------------------------------------------------------------------------------------------------------
+	// Plugin pages: 0 RACK A, 1 RACK B, 2 ZOOM (all case 1), 3 CASES showing case 1, 4 CASES showing case 2.
+	// Touch tabs: 0 A, 1 B, 2 ZOOM, 3 CASES (its page depends on case_view).
 	float inset() { return float(kInsets[getInt(kCalInset) & 3]); }
 	void toPixel(float x, float y, float &px, float &py)
 	{
@@ -241,7 +249,9 @@ private:
 		y = mpc::clamp((py - in) / (kH - 2 * in), 0.f, 1.f);
 		if (getBool(kCalYinv)) y = 1.f - y;
 	}
-	static bool onPage(int j, int p) { return geo::kJacks[j].x[p] >= 0.f; }
+	static bool onPage(int j, int p) { return j >= 0 && geo::kJacks[j].x[p] >= 0.f; }
+	static int caseOfPage(int p) { return p == 4 ? 1 : 0; }
+	static int caseOf(int j) { return geo::kJacks[j].caseNo; }
 	int nearestJack(int p, float px, float py, float r)
 	{
 		int best = -1;
@@ -254,13 +264,12 @@ private:
 		}
 		return best;
 	}
-	// a page both jacks are on, for directions (the gesture's page first)
-	int pageFor(int a, int b)
+	int commonPage(int a, int b)
 	{
 		if (onPage(a, lastPage_) && onPage(b, lastPage_)) return lastPage_;
 		for (int p = 0; p < geo::kNumPages; ++p)
 			if (onPage(a, p) && onPage(b, p)) return p;
-		return 0;
+		return -1;
 	}
 	static int dirIndex(float dx, float dy)
 	{
@@ -268,33 +277,52 @@ private:
 		int k = int(std::lround(std::atan2(dy, dx) / (3.14159265f / 4.f)));
 		return ((k % 8) + 8) % 8;
 	}
+	// the direction a plug's cable leaves jack j towards jack o: along the line on a page both are on, else towards the case edge
+	int dirTo(int j, int o)
+	{
+		const int pg = commonPage(j, o);
+		if (pg < 0) return caseOf(o) > caseOf(j) ? 0 : 4;
+		return dirIndex(geo::kJacks[o].x[pg] - geo::kJacks[j].x[pg], geo::kJacks[o].y[pg] - geo::kJacks[j].y[pg]);
+	}
+	std::string jackName(int j)
+	{
+		if (j < 0) return "-";
+		return "case " + std::to_string(caseOf(j) + 1) + " " + geo::kJacks[j].module + " #" + std::to_string(j % geo::kJacksPerCase);
+	}
 
 	// ---- the patch ----------------------------------------------------------------------------------------------------------
+	// One gesture does both: touch a jack and move more than kDragStart px = drag a cable (picks up the top plug of a plugged jack);
+	// touch and let go without moving = a tap (select; a second tap on another jack plugs a cable between them, stacking if plugged).
 	struct Gesture {
 		bool active = false;
-		int page = 0;
+		int tab = 0, page = 0;
 		float x = 0, y = 0, downX = 0, downY = 0;
-		long long lastMs = 0, downMs = 0;
+		long long downMs = 0;
 		int startJack = -1;
-		bool held = false, pickedUp = false;
+		bool lifted = false, pickedUp = false;
 		int fixedJack = -1, colour = 0, hover = -1;
 		int moves = 0;
+		long long edgeSince = 0;
+		bool edgeArmed = true;
 	};
 
-	void begin(int p, float px, float py, float rx, float ry)
+	void begin(int tab, int p, float px, float py, float rx, float ry)
 	{
 		g_ = Gesture{};
 		g_.active = true;
+		g_.tab = tab;
 		g_.page = p;
 		g_.x = g_.downX = px;
 		g_.y = g_.downY = py;
-		g_.lastMs = g_.downMs = nowMs();
+		g_.downMs = nowMs();
 		lastPage_ = p;
-		const int j = nearestJack(p, px, py, geo::kHitR[p]);
-		g_.startJack = j;
-		logf("down page %c raw %.3f %.3f px %.0f %.0f jack %d (%s)", "ABZ"[p], rx, ry, px, py, j, j >= 0 ? geo::kJacks[j].module : "-");
-		if (getInt(kMode) != 0 || j < 0)
-			return;
+		g_.startJack = nearestJack(p, px, py, geo::kHitR[p]);
+		logf("down page %d raw %.3f %.3f px %.0f %.0f jack %s", p, rx, ry, px, py, jackName(g_.startJack).c_str());
+	}
+
+	void lift()
+	{
+		const int j = g_.startJack;
 		std::lock_guard<std::mutex> l(mu_);
 		int last = -1;
 		for (int c = int(cables_.size()) - 1; c >= 0; --c)
@@ -310,17 +338,35 @@ private:
 			g_.colour = nextColour_;
 			nextColour_ = (nextColour_ + 1) % geo::kNumColours;
 		}
-		g_.held = true;
+		g_.lifted = true;
+		sel_ = -1;
+		far_.clear();
 		lastCable_ = -1;
-		dragTo(px, py);
+	}
+
+	void flipCase(int to)
+	{
+		const long long t = nowMs();
+		pushValue(kCaseView, float(to));
+		caseShown_ = to;
+		const int newPage = 3 + to;
+		if (g_.active && g_.tab == 3) g_.page = newPage;
+		lastPage_ = newPage;
+		updateFrames();
+		logf("flip to case %d (%lld ms)", to + 1, nowMs() - t);
+		clickReq_.store(3);
 	}
 
 	void dragTo(float px, float py)
 	{
-		const float lift = std::fmin(kPlugLift[g_.page], py - 6.f);
-		const float qx = px, qy = py - lift;
-		g_.hover = nearestJack(g_.page, qx, qy, geo::kHitR[g_.page] * 1.2f);
+		const float lift = getBool(kLift) ? std::fmin(kPlugLift[g_.page], py - 6.f) : 0.f;
+		float qx = px, qy = py - lift;
+		g_.hover = nearestJack(g_.page, qx, qy, geo::kHitR[g_.page] * 1.4f);
 		if (g_.hover == g_.fixedJack) g_.hover = -1;
+		if (g_.hover >= 0) {   // snap into the jack under the finger
+			qx = geo::kJacks[g_.hover].x[g_.page];
+			qy = geo::kJacks[g_.hover].y[g_.page];
+		}
 		float vx, vy;
 		toValue(qx, qy, vx, vy);
 		pushValue(kDragX, vx);
@@ -330,55 +376,88 @@ private:
 		plugY_ = qy;
 		framesDirty_.store(true);
 		beadsDirty_ = true;
+		if (g_.tab == 3) {     // hold the plug at a side of the CASES page to go to the other case
+			const bool atEdge = px < 34.f || px > kW - 34.f;
+			if (!atEdge) { g_.edgeSince = 0; g_.edgeArmed = true; }
+			else if (g_.edgeArmed) {
+				const long long now = nowMs();
+				if (!g_.edgeSince) g_.edgeSince = now;
+				else if (now - g_.edgeSince >= 500) {
+					g_.edgeArmed = false;
+					g_.edgeSince = 0;
+					flipCase(1 - caseShown_);
+				}
+			}
+		}
 	}
 
 	void move(float px, float py)
 	{
 		g_.x = px;
 		g_.y = py;
-		g_.lastMs = nowMs();
 		++g_.moves;
-		if (g_.held)
+		const float dx = px - g_.downX, dy = py - g_.downY;
+		if (!g_.lifted && getInt(kMode) != 2 && g_.startJack >= 0 && dx * dx + dy * dy > kDragStart * kDragStart)
+			lift();
+		if (g_.lifted)
 			dragTo(px, py);
+		else if (g_.tab == 3 && sel_ >= 0)
+			dragTo(px, py), pushValue(kDragVis, 0.f);   // a selection can also flip cases at the edge (no plug drawn)
+	}
+
+	void connect(int a, int b, int colour)
+	{
+		cables_.push_back({a, b, colour});
+		lastCable_ = int(cables_.size()) - 1;
+		clickReq_.store(1);
+	}
+
+	void tap(int j)
+	{
+		std::lock_guard<std::mutex> l(mu_);
+		far_.clear();
+		if (j < 0) { sel_ = -1; return; }
+		if (sel_ < 0) {
+			sel_ = j;
+			std::string where;
+			for (const Cable &c : cables_)
+				if (c.a == j || c.b == j) {
+					const int o = c.a == j ? c.b : c.a;
+					far_.push_back(o);
+					where += (where.empty() ? "" : ", ") + jackName(o);
+				}
+			if (!where.empty()) setStatus("goes to: " + where);
+			logf("select %s%s%s", jackName(j).c_str(), where.empty() ? "" : " -> ", where.c_str());
+			return;
+		}
+		if (sel_ == j) { sel_ = -1; return; }
+		connect(sel_, j, nextColour_);
+		logf("tap-patch %s -> %s colour %d", jackName(sel_).c_str(), jackName(j).c_str(), nextColour_);
+		nextColour_ = (nextColour_ + 1) % geo::kNumColours;
+		sel_ = -1;
 	}
 
 	void release(const char *why)
 	{
 		const long long held = nowMs() - g_.downMs;
-		if (g_.held) {
+		if (g_.lifted) {
 			std::lock_guard<std::mutex> l(mu_);
 			if (g_.hover >= 0) {
-				cables_.push_back({g_.fixedJack, g_.hover, g_.colour});
-				lastCable_ = int(cables_.size()) - 1;
-				clickReq_.store(1);
-				logf("release (%s) after %lld ms, %d moves: cable %d -> %d colour %d", why, held, g_.moves, g_.fixedJack, g_.hover, g_.colour);
+				connect(g_.fixedJack, g_.hover, g_.colour);
+				logf("release (%s) after %lld ms, %d moves: cable %s -> %s colour %d", why, held, g_.moves, jackName(g_.fixedJack).c_str(),
+				     jackName(g_.hover).c_str(), g_.colour);
 			} else {
 				clickReq_.store(2);
 				logf("release (%s) after %lld ms, %d moves: %s", why, held, g_.moves, g_.pickedUp ? "unplugged" : "dropped");
 			}
 			pushValue(kDragVis, 0.f);
-		} else if (getInt(kMode) == 1) {
-			const float dx = g_.x - g_.downX, dy = g_.y - g_.downY;
-			const int j = g_.startJack;
-			logf("tap (%s) after %lld ms, moved %.0f px, jack %d, selected %d", why, held, std::sqrt(dx * dx + dy * dy), j, sel_);
-			if (dx * dx + dy * dy < 30.f * 30.f) {
-				std::lock_guard<std::mutex> l(mu_);
-				if (j < 0) sel_ = -1;
-				else if (sel_ < 0) sel_ = j;
-				else if (sel_ == j) {
-					for (int c = int(cables_.size()) - 1; c >= 0; --c)
-						if (cables_[size_t(c)].a == j || cables_[size_t(c)].b == j) { cables_.erase(cables_.begin() + c); clickReq_.store(2); break; }
-					sel_ = -1;
-				} else {
-					cables_.push_back({sel_, j, nextColour_});
-					nextColour_ = (nextColour_ + 1) % geo::kNumColours;
-					lastCable_ = int(cables_.size()) - 1;
-					clickReq_.store(1);
-					sel_ = -1;
-				}
-			}
 		} else {
-			logf("release (%s) after %lld ms, %d moves, no jack", why, held, g_.moves);
+			const float dx = g_.x - g_.downX, dy = g_.y - g_.downY;
+			const bool still = dx * dx + dy * dy <= kDragStart * kDragStart;
+			logf("release (%s) after %lld ms, moved %.0f px, jack %s%s", why, held, std::sqrt(dx * dx + dy * dy), jackName(g_.startJack).c_str(),
+			     still && getInt(kMode) != 1 ? ": tap" : "");
+			if (still && getInt(kMode) != 1)
+				tap(g_.startJack);
 		}
 		lastRelease_ = why;
 		g_ = Gesture{};
@@ -386,12 +465,13 @@ private:
 		beadsDirty_ = true;
 	}
 
-	void onTouch(int p)
+	void onTouch(int tab)
 	{
-		const float rx = get(kTAx + 2 * p), ry = get(kTAy + 2 * p);
+		const int ix = tab < 3 ? kTAx + 2 * tab : kTCx;
+		const float rx = get(ix), ry = get(ix + 1);
 		const bool resetX = rx == 0.f, resetY = ry == 0.f;
 		if (resetX && resetY) {           // ResetOnGestureEnd puts both at the minimum when the finger lifts
-			if (g_.active && g_.page == p) release("reset");
+			if (g_.active && g_.tab == tab) release("reset");
 			return;
 		}
 		if (resetX || resetY)             // half of a reset: wait for the other one
@@ -399,11 +479,18 @@ private:
 		float px, py;
 		toPixel(rx, ry, px, py);
 		lastRaw_[0] = rx; lastRaw_[1] = ry; lastPx_[0] = px; lastPx_[1] = py;
-		if (!g_.active || g_.page != p) {
-			if (g_.active) release("page");
-			begin(p, px, py, rx, ry);
+		const int page = tab < 3 ? tab : 3 + caseShown_;
+		if (g_.active && g_.tab == tab) {
+			const float dx = px - g_.x, dy = py - g_.y;
+			if (dx * dx + dy * dy > 220.f * 220.f) {   // a jump: the release was lost, this is a new touch
+				release("jump");
+				begin(tab, page, px, py, rx, ry);
+			} else {
+				move(px, py);
+			}
 		} else {
-			move(px, py);
+			if (g_.active) release("tab");
+			begin(tab, page, px, py, rx, ry);
 		}
 	}
 
@@ -413,30 +500,27 @@ private:
 		std::vector<int> count(size_t(geo::kNumJacks), 0);
 		{
 			std::lock_guard<std::mutex> l(mu_);
-			for (const Cable &c : cables_) {
-				const int pg = pageFor(c.a, c.b);
-				const float ax = geo::kJacks[c.a].x[pg], ay = geo::kJacks[c.a].y[pg];
-				const float bx = geo::kJacks[c.b].x[pg], by = geo::kJacks[c.b].y[pg];
+			for (const Cable &c : cables_)
 				for (int e = 0; e < 2; ++e) {
-					const int j = e ? c.b : c.a;
-					const float dx = e ? ax - bx : bx - ax, dy = e ? ay - by : by - ay;
-					if (++count[size_t(j)] == 1) frame[size_t(j)] = geo::kFrSingle + c.colour * 8 + dirIndex(dx, dy);
+					const int j = e ? c.b : c.a, o = e ? c.a : c.b;
+					if (++count[size_t(j)] == 1) frame[size_t(j)] = geo::kFrSingle + c.colour * 8 + dirTo(j, o);
 					else frame[size_t(j)] = geo::kFrStack + c.colour;
 				}
-			}
-			if (g_.held) {   // the held cable's fixed end points at the plug in the finger
+			if (g_.lifted) {   // the held cable's fixed end points at the plug in the finger (or at the edge, from the other case)
 				const int j = g_.fixedJack, p = g_.page;
-				if (onPage(j, p)) {
-					const int f = geo::kFrSingle + g_.colour * 8 + dirIndex(plugX_ - geo::kJacks[j].x[p], plugY_ - geo::kJacks[j].y[p]);
-					frame[size_t(j)] = ++count[size_t(j)] == 1 ? f : geo::kFrStack + g_.colour;
-				}
+				const int d = onPage(j, p) ? dirIndex(plugX_ - geo::kJacks[j].x[p], plugY_ - geo::kJacks[j].y[p])
+				                           : (caseOfPage(p) > caseOf(j) ? 0 : 4);
+				frame[size_t(j)] = ++count[size_t(j)] == 1 ? geo::kFrSingle + g_.colour * 8 + d : geo::kFrStack + g_.colour;
 				if (g_.hover >= 0)
 					frame[size_t(g_.hover)] = count[size_t(g_.hover)] ? geo::kFrStack + g_.colour : geo::kFrHover;
 			}
+			for (int o : far_) frame[size_t(o)] = geo::kFrHover;
 			if (sel_ >= 0) frame[size_t(sel_)] = geo::kFrSel;
 		}
-		for (int j = 0; j < geo::kNumJacks; ++j)
+		for (int j = 0; j < geo::kJacksPerCase; ++j)
 			pushValue(kJack0 + j, float(frame[size_t(j)]));
+		for (int k = 0; k < geo::kJacksPerCase; ++k)   // the CASES tab's jacks show the case on screen
+			pushValue(kVJack0 + k, float(frame[size_t(caseShown_ * geo::kJacksPerCase + k)]));
 	}
 
 	void updateBeads()
@@ -445,11 +529,11 @@ private:
 		float x0 = 0, y0 = 0, x1 = 0, y1 = 0;
 		if (getBool(kBeadsOn)) {
 			std::lock_guard<std::mutex> l(mu_);
-			if (g_.held && onPage(g_.fixedJack, g_.page)) {
+			if (g_.lifted && onPage(g_.fixedJack, g_.page)) {
 				x0 = geo::kJacks[g_.fixedJack].x[g_.page]; y0 = geo::kJacks[g_.fixedJack].y[g_.page];
 				x1 = plugX_; y1 = plugY_;
 				show = true;
-			} else if (!g_.held && lastCable_ >= 0 && lastCable_ < int(cables_.size())) {
+			} else if (!g_.lifted && lastCable_ >= 0 && lastCable_ < int(cables_.size())) {
 				const Cable &c = cables_[size_t(lastCable_)];
 				if (onPage(c.a, lastPage_) && onPage(c.b, lastPage_)) {
 					x0 = geo::kJacks[c.a].x[lastPage_]; y0 = geo::kJacks[c.a].y[lastPage_];
@@ -495,16 +579,20 @@ private:
 		while (!quit_.load()) {
 			std::this_thread::sleep_for(std::chrono::milliseconds(4));
 			const long long now = nowMs();
-			for (int p = 0; p < geo::kNumPages; ++p) {
-				const unsigned s = touchSeq_[p].load();
-				if (s != lastSeq_[p]) { lastSeq_[p] = s; onTouch(p); }
+			for (int t = 0; t < kTouchTabs; ++t) {
+				const unsigned s = touchSeq_[t].load();
+				if (s != lastSeq_[t]) { lastSeq_[t] = s; onTouch(t); }
 			}
-			if (g_.active && now - g_.lastMs > 250)
-				release("timeout");
+			if (caseReq_.exchange(false)) {   // CASE 1 / CASE 2 keys
+				const int c = getInt(kCaseView);
+				if (c != caseShown_) { caseShown_ = c; pushed_[size_t(kCaseView)] = param(kCaseView).toNormalised(float(c)); lastPage_ = 3 + c;
+				                       framesDirty_.store(true); logf("case key: case %d", c + 1); }
+			}
 			if (clearReq_.exchange(false)) {
 				std::lock_guard<std::mutex> l(mu_);
 				cables_.clear();
 				sel_ = lastCable_ = -1;
+				far_.clear();
 				framesDirty_.store(true);
 				beadsDirty_ = true;
 				logf("clear");
@@ -530,10 +618,15 @@ private:
 				if (te || pushes_ > 0 || ce)
 					logf("stats: touch %d/s, controls %d/s, pushes %d/s, anim push %.0f us, cables %d", te, ce, pushes_, animUs_, int(cables_.size()));
 				char buf[200];
-				std::snprintf(buf, sizeof buf, "raw %.3f %.3f  px %.0f %.0f | touch %d/s push %d/s | cables %d | last release: %s%s", lastRaw_[0],
+				std::snprintf(buf, sizeof buf, "raw %.3f %.3f px %.0f %.0f | touch %d/s push %d/s | cables %d | %s%s", lastRaw_[0],
 				              lastRaw_[1], lastPx_[0], lastPx_[1], te, pushes_, int(cables_.size()), lastRelease_,
 				              getBool(kAnim) ? (" | anim " + std::to_string(int(animUs_)) + " us").c_str() : "");
-				setStatus(buf);
+				std::string st = buf;
+				if (sel_ >= 0) {
+					st += " | selected " + jackName(sel_);
+					for (int o : far_) st += " > " + jackName(o);
+				}
+				setStatus(st);
 				pushes_ = 0;
 				lastStat = now;
 			}
@@ -556,8 +649,12 @@ private:
 	float plugX_ = 0, plugY_ = 0;
 	float lastRaw_[2] = {0, 0}, lastPx_[2] = {0, 0};
 	const char *lastRelease_ = "-";
-	std::atomic<unsigned> touchSeq_[geo::kNumPages] = {};
-	unsigned lastSeq_[geo::kNumPages] = {};
+	static constexpr int kTouchTabs = 4;
+	std::atomic<unsigned> touchSeq_[kTouchTabs] = {};
+	unsigned lastSeq_[kTouchTabs] = {};
+	std::vector<int> far_;
+	int caseShown_ = 0;
+	std::atomic<bool> caseReq_{false};
 	std::atomic<int> touchEvents_{0}, controlEvents_{0}, clickReq_{0};
 	std::atomic<bool> clearReq_{false}, renameReq_{false}, framesDirty_{true}, quit_{false};
 	bool beadsDirty_ = true, statusDirty_ = true, renamed_ = false;
