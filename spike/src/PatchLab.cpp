@@ -37,7 +37,7 @@ static_assert(kFill0 <= geo::kNumParams, "parameter table");
 
 constexpr float kW = 1280.f, kH = 628.f;
 constexpr int kInsets[4] = {0, 8, 16, 24};
-constexpr int kRates[5] = {1, 5, 10, 20, 50};
+constexpr int kRates[4] = {1, 2, 5, 10};   // 50 Hz x 300 strips (15000 pushes/s) + a rename deadlocked MPC 3.11 on 2026-12-04
 constexpr float kPlugLift[geo::kNumPages] = {34.f, 40.f, 56.f};   // the dragged plug is drawn this far above the finger
 constexpr int kRenamed = 40;
 
@@ -61,8 +61,9 @@ public:
 			if (i == kStatus) p = mpc::intParam(id, "Status", 0, 1023, 0);
 			else if (i == kMode) p = mpc::choiceParam(id, "Mode", {"Drag", "Tap"}, 0);
 			else if (i == kCalInset) p = mpc::choiceParam(id, "Inset", {"0", "8", "16", "24"}, 0);
-			else if (i == kAnimRate) p = mpc::choiceParam(id, "Rate", {"1 Hz", "5 Hz", "10 Hz", "20 Hz", "50 Hz"}, 2);
+			else if (i == kAnimRate) p = mpc::choiceParam(id, "Rate", {"1 Hz", "2 Hz", "5 Hz", "10 Hz"}, 0);
 			else if (i == kBeadsOn) p = mpc::boolParam(id, "Beads", true);
+			else if (i == kCalYinv) p = mpc::boolParam(id, "Y Inv", true);   // the XYPad's y is 0 at the bottom (Live III, 2026-12-04)
 			else if (i <= kRename || i == kDragVis || i == kBeadsVis) p = mpc::boolParam(id, id, false);
 			else if (i >= kSl1 && i <= kKn2) p = mpc::floatParam(id, id, 0.f, 1.f, 0.5f);
 			else if (i >= kJack0 && i < kFill0) p = mpc::intParam(id, id, 0, geo::kNumFrames - 1, 0);
@@ -476,7 +477,8 @@ private:
 	void stressTick(long long now)
 	{
 		if (!getBool(kAnim)) return;
-		const int rate = kRates[mpc::clamp(getInt(kAnimRate), 0, 4)];
+		if (now < quietUntil_) return;
+		const int rate = kRates[mpc::clamp(getInt(kAnimRate), 0, 3)];
 		if (now - lastAnim_ < 1000 / rate) return;
 		lastAnim_ = now;
 		++phase_;
@@ -507,7 +509,9 @@ private:
 				beadsDirty_ = true;
 				logf("clear");
 			}
-			if (renameReq_.exchange(false)) {
+			if (renameReq_.exchange(false)) {   // nothing else is pushed for 1 s either side of the display update
+				quietUntil_ = now + 2000;
+				std::this_thread::sleep_for(std::chrono::milliseconds(1000));
 				renamed_ = !renamed_;
 				{
 					std::lock_guard<std::mutex> l(nameMu_);
@@ -558,7 +562,7 @@ private:
 	std::atomic<bool> clearReq_{false}, renameReq_{false}, framesDirty_{true}, quit_{false};
 	bool beadsDirty_ = true, statusDirty_ = true, renamed_ = false;
 	int pushes_ = 0, statusCounter_ = 0, phase_ = 0, logLines_ = 0;
-	long long lastAnim_ = 0, t0_ = 0;
+	long long lastAnim_ = 0, t0_ = 0, quietUntil_ = 0;
 	double animUs_ = 0;
 	std::string status_ = "Patch Lab", logPath_;
 	FILE *log_ = nullptr;

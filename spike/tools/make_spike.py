@@ -280,7 +280,7 @@ def main():
     save(touch_puck, "touch_puck.png")
 
     replacements = [{"key": P["mode"], "value": ["Drag", "Tap"]}, {"key": P["cal_inset"], "value": ["0", "8", "16", "24"]},
-                    {"key": P["anim_rate"], "value": ["1 Hz", "5 Hz", "10 Hz", "20 Hz", "50 Hz"]}]
+                    {"key": P["anim_rate"], "value": ["1 Hz", "2 Hz", "5 Hz", "10 Hz"]}]
     for k in ("beads_on", "clear", "cal_yinv", "anim", "rename", "drag_vis", "beads_vis"):
         replacements.append({"key": P[k], "value": ["Off", "On"]})
 
@@ -379,9 +379,9 @@ def main():
     for i, (t, k, bid, n) in enumerate([("ANIM", "anim", 1, 1), ("RENAME", "rename", 1, 1)]):
         on, off = btn(t)
         kids.append(button(k, on, off, P[k], B(10 + i * 120, 8, 110, 34), bid, n))
-    for i, t in enumerate(["1 Hz", "5 Hz", "10 Hz", "20 Hz", "50 Hz"]):
+    for i, t in enumerate(["1 Hz", "2 Hz", "5 Hz", "10 Hz"]):
         on, off = btn(t, 70)
-        kids.append(button("rate %d" % i, on, off, P["anim_rate"], B(260 + i * 78, 8, 70, 34), i, 5))
+        kids.append(button("rate %d" % i, on, off, P["anim_rate"], B(260 + i * 78, 8, 70, 34), i, 4))
     kids.append(label(P["status"], B(660, 6, 616, 34)))
     tabs.append({"version": 1, "tabName": "STRESS", "fnKeyIndex": 3, "fnKeySubIndex": 0,
                  "componentDefinition": component(kids, background=bg("ff202022")), "qlinkBoundsData": []})

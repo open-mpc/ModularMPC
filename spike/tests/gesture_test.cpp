@@ -21,7 +21,7 @@ static void sleepMs(int ms) { std::this_thread::sleep_for(std::chrono::milliseco
 static void touch(int page, float px, float py) {   // inset 0, y not inverted
 	const char *xs[] = {"tax", "tbx", "tzx"}, *ys[] = {"tay", "tby", "tzy"};
 	e->setParameter(e, idx(xs[page]), px / 1280.f);
-	e->setParameter(e, idx(ys[page]), py / 628.f);
+	e->setParameter(e, idx(ys[page]), py == 0 ? 0.f : 1.f - py / 628.f);
 	sleepMs(12);
 }
 static void lift(int page) { touch(page, 0, 0); sleepMs(12); }
