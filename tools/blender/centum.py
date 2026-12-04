@@ -23,12 +23,12 @@ SKIN = "/w/build/skin"
 for o in list(bpy.data.objects):
     if o.type == "LIGHT" or o.name.startswith("softbox"):
         bpy.data.objects.remove(o, do_unlink=True)
-_sun = bpy.data.lights.new("sun", "SUN"); _sun.energy = 4.0; _sun.angle = math.radians(6)
-_so = bpy.data.objects.new("sun", _sun); _so.rotation_euler = (math.radians(38), math.radians(-30), math.radians(0)); sc.collection.objects.link(_so)
+_sun = bpy.data.lights.new("sun", "SUN"); _sun.energy = 1.6; _sun.angle = math.radians(28)   # gentle, broad: soft short shadows
+_so = bpy.data.objects.new("sun", _sun); _so.rotation_euler = (math.radians(20), math.radians(-14), math.radians(0)); sc.collection.objects.link(_so)
 world.node_tree.nodes["Background"].inputs[1].default_value = 0.0
 _ramp = [n for n in world.node_tree.nodes if n.type == "VALTORGB"][0]
 for _e in _ramp.color_ramp.elements:
-    _e.color = (0.20, 0.20, 0.21, 1)
+    _e.color = (0.42, 0.42, 0.43, 1)   # most of the light is even (a lit room, not the sun)
 world.node_tree.nodes["Background"].inputs[1].default_value = 1.0
 
 GREY = (0.088, 0.092, 0.104)      # linear: the photos' anodised grey (about 86 / 88 / 94 sRGB)

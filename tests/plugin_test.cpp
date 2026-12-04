@@ -113,8 +113,11 @@ int main(int argc, char **argv)
 	check("output to output refused", chunk() == c2, 1, 1);
 	// put a 121 into slot 4 from the menu (the view parameter), and check its default controls reach the slot parameters
 	const int t121 = typeIndex("121");
+	e->setParameter(e, idx("ui_open"), 5.f / 5.f);   // the plate of slot 4 opens the picker
+	sleepMs(30);
 	e->setParameter(e, idx("v4_module"), float(t121 + 1) / 15.f);
 	sleepMs(60);
+	check("picking a module closes the picker", e->getParameter(e, idx("ui_open")), 0, 0.001);
 	check("slot 4 now a 121", e->getParameter(e, idx("s04_module")) * 15, t121 + 1 - 0.01, t121 + 1 + 0.01);
 	check("its A SIG 1 default (0.85) in the slot parameter", e->getParameter(e, idx("s04_c01")), 0.84, 0.86);
 	// moving a view control moves the slot parameter and the engine (CUTOFF of the 110: slot 1, control 6)

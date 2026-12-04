@@ -81,6 +81,7 @@ def full_params(types):
     for c in range(NC):
         for i in range(HELD):
             P.append(("h%d_%02dx" % (c, i), "puck", 0)); P.append(("h%d_%02dy" % (c, i), "puck", 0))
+    P.append(("ui_open", "int", (0, VIEWS, 0)))   # the module picker: 0 closed, k + 1 open for slot k on screen (MPC's MenuOverlay is empty for VST2)
     return P
 
 # ---- art ----------------------------------------------------------------------------------------------------------------------
@@ -326,6 +327,45 @@ def save(im, name):
     im.save(os.path.join(OUT, name), optimize=True)
     return name
 
+# ---- the module picker (drawn: MPC's MenuOverlay shows no items for a VST2 parameter, NOTES 2026-09-24) ----------------------------
+DESCR = {"110": "VCO - VCF - VCA", "112": "DUAL VCO", "121": "DUAL VCF", "130": "DUAL VCA", "131": "OUTPUT MIXER", "132": "DUAL MIXER, CV SOURCE",
+         "140": "DUAL ENVELOPE, LFO", "150": "RING, NOISE, S&H, LFO", "165": "DUAL PORTAMENTO", "172": "PHASER, DELAYS",
+         "173": "SIGNAL GATES, MULTIPLES", "174": "PARAMETRIC EQ", "182": "ANALOG SEQUENCER", "MIDI-CV": "MPC MIDI TO CV", "OUTPUT": "TO THE MPC"}
+
+def picker_layer(types, P):
+    opts = ["Empty"] + types
+    cols, tw, th, gap = 4, 280, 96, 12
+    rows = (len(opts) + cols - 1) // cols
+    pw, ph = cols * tw + (cols + 1) * gap, rows * th + (rows + 1) * gap + 56
+    px0, py0 = (PAGE_W - pw) // 2, RACK_Y + (PAGE_H - RACK_Y - ph) // 2
+    panel = Image.new("RGBA", (pw, ph), (0, 0, 0, 0))
+    d = ImageDraw.Draw(panel)
+    d.rounded_rectangle((0, 0, pw - 1, ph - 1), 14, fill=(28, 28, 30, 245), outline=(150, 150, 150, 255), width=2)
+    f = draw.font(26)
+    d.text((gap + 6, 12), "CHOOSE A MODULE", font=f, fill=(235, 235, 230, 255))
+    pfile = save(panel, "picker.png")
+    def tile(name, on):
+        im = Image.new("RGBA", (tw, th), (0, 0, 0, 0))
+        dd = ImageDraw.Draw(im)
+        dd.rounded_rectangle((1, 1, tw - 2, th - 2), 10, fill=(230, 120, 30, 255) if on else (70, 72, 78, 255), outline=(200, 200, 200, 255), width=2)
+        ink = (10, 10, 10, 255) if on else (240, 240, 236, 255)
+        big = draw.font(34 if name != "Empty" else 30)
+        dd.text((16, 10), name.upper(), font=big, fill=ink)
+        dd.text((16, 58), DESCR.get(name, "NOTHING IN THIS SLOT"), font=draw.font(17), fill=ink)
+        return im
+    files = [(save(tile(o, True), "pick_%d_on.png" % n), save(tile(o, False), "pick_%d_off.png" % n)) for n, o in enumerate(opts)]
+    xon = save(button_img("X", 56, 40, True), "pick_x_on.png"); xoff = save(button_img("X", 56, 40, False), "pick_x_off.png")
+    out = []
+    for k in range(VIEWS):
+        ind = ["IndexedEnabling/%d/%d/%s" % (k + 1, VIEWS + 1, P["ui_open"])]
+        out.append(image("picker %d" % k, pfile, B_(px0, py0, pw, ph), ind=ind))
+        for n, (on, off) in enumerate(files):
+            x = px0 + gap + (n % cols) * (tw + gap)
+            y = py0 + 56 + gap + (n // cols) * (th + gap)
+            out.append(button("pick %d %d" % (k, n), on, off, P["v%d_module" % k], B_(x, y, tw, th), n, len(opts), ind=ind))
+        out.append(button("pick close %d" % k, xon, xoff, P["ui_open"], B_(px0 + pw - 70, py0 + 10, 56, 40), 0, VIEWS + 1, ind=ind))
+    return out
+
 # ---- build ----------------------------------------------------------------------------------------------------------------------
 def main():
     mods = read_modules(os.path.join(ROOT, "build", "modules.txt"))
@@ -467,11 +507,11 @@ def main():
                                             B_(x0 + i["x"] * PX - dpx / 2, RACK_Y + i["y"] * PX - dpx / 2, dpx, dpx), 1, 1, "Hold", ind=ind))
                     cl.append(("button", steps))
             layout[t] = {"jacks": jl, "controls": cl}
-        # the number plate: opens the module menu
-        DEFS.setdefault("plate", component([], actions=[act("Mouse Down", "Show Overlay", extra="menu overlay")]))
-        e = entry("plate %d" % k, "plate", {"version": 1, "handleName": "Data"}, B_(x0 + 6, RACK_Y + 2, MOD_W - 60, 11 * PX), focus="Yes")
-        e["handle remapping"]["map"] = [{"key": "Data", "value": P["v%d_module" % k]}]
-        plates.append(e)
+        # the number plate: a clear button that opens the module picker for this slot
+        clear_img = "clear.png"
+        if not os.path.exists(os.path.join(OUT, clear_img)):
+            save(Image.new("RGBA", (8, 8), (255, 255, 255, 3)), clear_img)
+        plates.append(button("plate %d" % k, clear_img, clear_img, P["ui_open"], B_(x0 + 4, RACK_Y + 1, MOD_W - 8, 12 * PX), k + 1, VIEWS + 1))
 
     # cables
     cable_layer = []
@@ -514,7 +554,7 @@ def main():
             boff[kk] = save(button_img(text, w, h, False), "hb_%s_off.png" % kk)
         return bon[kk], boff[kk]
     row = [("CASE 1", "case_view", 0, 4), ("CASE 2", "case_view", 1, 4), ("CASE 3", "case_view", 2, 4), ("CASE 4", "case_view", 3, 4),
-           ("TAILS", "cables", 0, 2), ("FULL", "cables", 1, 2), ("MAP", "map", 1, 1), ("CLEAR", "clear", 1, 1),
+           ("CABLES", "cables", 1, 1), ("MAP", "map", 1, 1), ("CLEAR", "clear", 1, 1),
            ("BOTH", "patching", 0, 3), ("DRAG", "patching", 1, 3), ("TAP", "patching", 2, 3)]
     x = 6
     for t, kk, bid, n in row:
@@ -522,15 +562,14 @@ def main():
         hold = kk == "clear"
         header.append(button("hdr %s %d" % (kk, bid), on, off, ("ResetOnGestureEnd/" + P[kk]) if hold else P[kk], B_(x, 12, 66, 30), bid, n,
                              "Hold" if hold else "Instant"))
-        x += 69 + (8 if t in ("CASE 4", "FULL", "MAP", "CLEAR") else 0)
+        x += 69 + (8 if t in ("CASE 4", "CABLES", "MAP", "CLEAR") else 0)
     header.append(label(P["status"], B_(x + 6, 10, PAGE_W - x - 10, 34)))
 
-    kids = art_layer + jack_layer + cable_layer + held_layer + touch + ctl_layer + plates + header
+    picker = picker_layer(types, P)
+    kids = art_layer + jack_layer + cable_layer + held_layer + touch + ctl_layer + plates + header + picker
     replacements = [{"key": P[p[0]], "value": p[2]} for p in params if p[1] == "choice"]
     replacements += [{"key": P[p[0]], "value": ["Off", "On"]} for p in params if p[1] == "bool"]
     DEFS["knob overlay"] = component([entry("overlay", "KnobOverlay", "__KNOB__", "0 0 1280 800", focus="Yes")])
-    DEFS["menu overlay"] = component([entry("overlay", "MenuOverlay", "__MENU__", "0 0 1280 800", focus="Yes")])
-    DEFS["menu overlay"]["ignoreMousePresses"] = True
     tabs = [{"version": 1, "tabName": "RACK", "fnKeyIndex": 0, "fnKeySubIndex": 0,
              "componentDefinition": component(kids, background=bg("ff141414")), "qlinkBoundsData": []}]
     tui = {"pageData": {"version": 1, "componentDefinitions": {"version": 2, "importFiles": [],
@@ -558,7 +597,7 @@ def main():
         h.append('  {"%s", %s, %d},' % (i, kinds[kind], cnt))
     h.append("};")
     for name in ("status", "patching", "cables", "map", "case_view", "tcx", "tcy", "drag_x", "drag_y", "drag_col", "clear", "quality",
-                 "pv0", "hv0", "s00_module", "v0_module", "p0_000x", "h0_00x"):
+                 "pv0", "hv0", "s00_module", "v0_module", "p0_000x", "h0_00x", "ui_open"):
         h.append("constexpr int k_%s = %d;" % (name, pid[name]))
     h += ["constexpr int kSlotStride = %d, kViewStride = %d;" % (pid["s01_module"] - pid["s00_module"], pid["v1_module"] - pid["v0_module"]),
           "constexpr int kViewJackOffset = %d;" % (pid["v0_j01"] - pid["v0_module"]), "} // namespace prm", ""]

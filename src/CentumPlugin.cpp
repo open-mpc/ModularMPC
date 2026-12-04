@@ -219,6 +219,7 @@ private:
 		if (id == "case_view") { std::vector<std::string> v; for (int c = 0; c < lay::kCases; ++c) v.push_back("Case " + std::to_string(c + 1)); return v; }
 		if (id == "drag_col") return {"Off", "Red", "Yellow", "Blue", "Green"};
 		if (id == "quality") return {"Eco", "HQ"};
+		if (id == "cables") return {"Tails", "Full"};
 		std::vector<std::string> v = {"Empty"};
 		for (const std::string &t : cm::moduleTypes()) v.push_back(t);
 		return v;
@@ -747,7 +748,10 @@ private:
 			} else if (i >= prm::k_v0_module && i < prm::k_v0_module + NV * prm::kViewStride) {
 				const int k = (i - prm::k_v0_module) / prm::kViewStride, o = (i - prm::k_v0_module) % prm::kViewStride;
 				const int s = caseShown_ * NV + k;
-				if (o == 0) setSlotModule(s, getInt(i), true);
+				if (o == 0) {
+					setSlotModule(s, getInt(i), true);
+					pushValue(prm::k_ui_open, 0.f);   // the picker closes once a module is chosen
+				}
 				else if (o <= NC) {
 					pushValue(slotControlParam(s, o - 1), get(i)); // also tells the host (automation)
 					applyControl(s, o - 1, get(i));

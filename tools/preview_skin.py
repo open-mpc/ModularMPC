@@ -18,6 +18,8 @@ for k, t in enumerate(sys.argv[2:7]):
     vals[pid["v%d_module" % k]] = ti / (menu - 1)
     for cn, (name, steps, default) in enumerate(mods[ti - 1]["controls"]):
         vals[pid["v%d_c%02d" % (k, cn + 1)]] = default / (steps - 1) if steps > 1 else default
+if os.environ.get("PICK"):
+    vals[pid["ui_open"]] = int(os.environ["PICK"]) / 5.0
 tui = json.load(open(os.path.join(ROOT, "skins", "TUI.json")))["pageData"]
 defs = {d["key"]: d["value"] for d in tui["componentDefinitions"]["localComponentDefinitions"]}
 def val(h):
