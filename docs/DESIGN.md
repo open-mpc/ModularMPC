@@ -167,3 +167,14 @@ A throwaway test plugin, before any module work:
 
 Results decide Plan A vs B and whether full cables are possible. Then: 110 + MIDI-CV + OUTPUT end to end (one module set,
 offline host test, Live III), then the remaining modules in the order 140, 121, 112, 130, 150, 131, 132, 182, 172, 165, 173, 174.
+
+### Results so far (Live III, MPC OS 3.11, 2026-12-04, clicked through MPC's remote screen with a mouse)
+
+- **XYPad gives absolute positions:** the first value of a touch is where the finger (click) is, so drag-to-patch can start on
+  the touched jack. Its **y is 0 at the bottom** (inverted against page pixels).
+- **`ResetOnGestureEnd/` on both XYPad handles marks the release** (both go to 0); a 250 ms timeout works where it is not used.
+- Touch values arrived at 10-30 per second from the remote's mouse (finger rate still to measure).
+- **Plugin-driven parameter updates must stay sparse:** 300 film strips at 50 Hz (about 15,000 host notifications a second)
+  plus a `requestDisplayUpdate()` deadlocked MPC (main thread and the plugin's worker both waiting, MPC at 1 % CPU; restart needed).
+  3,000 a second ran for minutes. So jack frames change only on patch events, and the bead-chain cable (96 values per finger
+  move) is likely out.
