@@ -18,8 +18,65 @@ def font(px):
         _fonts[px] = ImageFont.truetype(FONT, px)
     return _fonts[px]
 
+# The panel's waveform symbols, as polylines in a box of x -1..1, y -1 (top)..1 (copied from the photos' shapes)
+def _sine(a, b, y0, y1, n=14):
+    return [(a + (b - a) * i / n, y0 + (y1 - y0) * 0.5 * (1 - math.cos(math.pi * i / n))) for i in range(n + 1)]
+GLYPHS = {
+    "tri": [[(-0.9, 0.15), (-0.45, -0.85), (0.45, 0.85), (0.9, -0.15)]],                       # VCO triangle
+    "saw": [[(-0.8, 0.1), (-0.8, -0.85), (0.8, 0.85), (0.8, -0.1)]],                           # VCO saw: falling
+    "pls": [[(-0.75, 0.5), (-0.75, -0.5), (0.0, -0.5), (0.0, 0.5), (0.75, 0.5), (0.75, -0.5)],  # pulse, in its box
+            [(-1.05, -0.9), (1.05, -0.9), (1.05, 0.9), (-1.05, 0.9), (-1.05, -0.9)]],
+    "sin": [[(-1.0, 0.0)] + _sine(-0.9, -0.5, 0.0, -0.8, 6) + _sine(-0.5, 0.5, -0.8, 0.8) + _sine(0.5, 0.9, 0.8, 0.0, 6)],
+    "zz": [[(-1.0, 0.0), (-0.5, -0.85), (0.5, 0.85), (1.0, 0.0)]],                             # LFO triangle
+    "sq": [[(-1.0, 0.55), (-0.65, 0.55), (-0.65, -0.55), (0.0, -0.55), (0.0, 0.55), (0.65, 0.55), (0.65, -0.55), (1.0, -0.55)]],
+    "up": [[(-0.9, 0.7), (0.5, -0.8), (0.5, 0.7), (0.9, 0.3)]],
+    "dn": [[(-0.9, 0.3), (-0.5, 0.7), (-0.5, -0.8), (0.9, 0.7)]],
+    "env": [[(-0.9, 0.8), (-0.35, -0.8), (0.1, 0.05), (0.5, 0.05), (0.9, 0.8)]],
+    "inv": [[(-0.9, -0.8), (-0.35, 0.8), (0.1, -0.05), (0.5, -0.05), (0.9, -0.8)]],
+    "lfoa": [[(-1.3, 0.0), (1.3, 0.0)], [(-0.95, 0.0), (-0.45, -0.85), (0.45, 0.85), (0.95, 0.0)]],
+    "lfob": [[(-1.3, 0.0), (1.3, 0.0)], [(-0.95, 0.0), (-0.45, 0.85), (0.45, -0.85), (0.95, 0.0)]],
+}
+
+def glyph(img, code, cx, cy, size_px, colour=INK):
+    d = ImageDraw.Draw(img)
+    for pts in GLYPHS[code]:
+        d.line([(cx + x * size_px * 1.05, cy + y * size_px * 0.72) for x, y in pts], fill=colour + (255,), width=max(1, int(size_px * 0.17)), joint="curve")
+
+def route(img, pts, w, head=True):
+    """A printed signal path (px), with an arrowhead at its end."""
+    d = ImageDraw.Draw(img)
+    d.line(pts, fill=INK + (255,), width=max(1, int(w)), joint="curve")
+    if head:
+        (x0, y0), (x1, y1) = pts[-2], pts[-1]
+        a = math.atan2(y1 - y0, x1 - x0)
+        n, m = w * 4.2, w * 1.9
+        d.polygon([(x1, y1), (x1 - n * math.cos(a) + m * math.sin(a), y1 - n * math.sin(a) - m * math.cos(a)),
+                   (x1 - n * math.cos(a) - m * math.sin(a), y1 - n * math.sin(a) + m * math.cos(a))], fill=INK + (255,))
+
+def frame(img, x0, y0, x1, y1, w, r):
+    ImageDraw.Draw(img).rounded_rectangle((x0, y0, x1, y1), radius=r, outline=INK + (255,), width=max(1, int(w)))
+
+def width(s, size_px, squeeze=0.80):
+    return max(font(size_px * 1.25).getlength(l) for l in s.split("\n")) * squeeze
+
+def tag(img, s, cx, cy, size_px, align="c"):
+    """Boxed legend: the panel's mark for a source wired in behind it."""
+    w = width(s, size_px) + size_px * 0.8
+    h = size_px * (1.12 * (s.count("\n") + 1) + 0.55)
+    if align == "l":
+        cx += w / 2
+    d = ImageDraw.Draw(img)
+    d.rectangle((cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2), outline=INK + (255,), width=max(1, int(size_px * 0.14)))
+    text(img, s, cx, cy, size_px)
+
 def text(img, s, cx, cy, size_px, colour=INK, align="c", squeeze=0.80):
     """Text centred on (cx, cy) in img pixels; several lines for '\\n'."""
+    if s.startswith("@"):
+        glyph(img, s[1:], cx + (size_px * 1.4 if align == "l" else -size_px * 1.4 if align == "r" else 0), cy, size_px, colour)
+        return
+    if s.startswith("#"):
+        tag(img, s[1:], cx, cy, size_px * 0.95, align)
+        return
     lines = s.split("\n")
     f = font(size_px * 1.25)
     lh = size_px * 1.12
@@ -83,16 +140,17 @@ def slot(img, cx, y0, y1, wpx, ticks=11, scale="10", tick_w=None, ink_size=None,
 def knob_scale(img, cx, cy, r, marks, size_px):
     d = ImageDraw.Draw(img)
     n = 11 if not marks or len(marks) <= 3 else len(marks)
+    span = 120 if marks and len(marks) == 5 else 270          # the five-position switches turn 30 degrees a step
     for i in range(n):
-        a = math.radians(-225 + 270 * i / (n - 1))
+        a = math.radians(-90 - span / 2 + span * i / (n - 1))
         r0, r1 = r + size_px * 0.35, r + size_px * 1.0     # ticks just outside the skirt (absolute, any knob size)
         x0, y0 = cx + math.cos(a) * r0, cy + math.sin(a) * r0
         x1, y1 = cx + math.cos(a) * r1, cy + math.sin(a) * r1
         d.line((x0, y0, x1, y1), fill=INK + (255,), width=int(SS * 1.1))
     if marks:
         for i, m in enumerate(marks):
-            a = math.radians(-225 + 270 * i / (len(marks) - 1))
-            rt = r + size_px * (1.75 + 0.25 * max(0, len(m) - 2))
+            a = math.radians(-90 - span / 2 + span * i / (len(marks) - 1))
+            rt = r + size_px * (2.1 if m.startswith("@") else 1.75 + 0.25 * max(0, len(m) - 2))
             text(img, m, cx + math.cos(a) * rt, cy + math.sin(a) * rt, size_px)
 
 def led(img, cx, cy, r, colour, on=False):

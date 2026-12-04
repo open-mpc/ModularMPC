@@ -29,6 +29,13 @@ def T(text, x, y, size=2.6, pill=False, align="c"):
 def R(x0, y0, x1, y1):     # a printed line (dividers, boxes are drawn as four)
     return dict(kind="line", x0=x0, y0=y0, x1=x1, y1=y1)
 
+def A(*pts, head=True):   # a printed signal path
+    return dict(kind="route", pts=pts, head=head)
+def G(text, x, y, size=1.7):   # a boxed legend
+    return dict(kind="tag", text=text, x=x, y=y, size=size)
+def F(x0, y0, x1, y1):     # a printed box
+    return dict(kind="frame", x0=x0, y0=y0, x1=x1, y1=y1)
+
 UP, LO = (45, 67), (160, 183)   # the usual short slider tracks (top and bottom rows)
 
 def half_112(p, dx, jx):

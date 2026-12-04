@@ -92,7 +92,7 @@ def mm(v):
 
 def screws(units):
     w, h = units * UNIT / PX, CARD_H / PX
-    return [(5.0, 5.2), (w - 5.0, 5.2), (5.0, h - 4.6), (w - 5.0, h - 4.6)]
+    return [(5.0, 5.2), (w - 5.0, 5.2), (3.4, h - 3.3), (w - 3.4, h - 3.3)]
 
 def panel_art(t, items, ink=False, units=1):
     """The card as flat art; ink=True: only what is printed on it (transparent elsewhere, at 2x), as Blender's texture."""
@@ -103,17 +103,25 @@ def panel_art(t, items, ink=False, units=1):
     if not ink:
         d.rectangle((0, 0, im.width - 1, im.height - 1), outline=draw.PANEL_EDGE + (255,), width=S * 2)
         for x, y in (screws(units) if t != "" else []):
-            draw.screw(im, mm(x), mm(y), mm(2.6))
+            draw.screw(im, mm(x), mm(y), mm(2.6 if y < 20 else 2.1))
     wmm = W / PX
     if t:
         draw.text(im, "SYSM-100", mm(11), mm(6.2), mm(3.0), align="l", squeeze=0.80)
         draw.text(im, t, mm(36), mm(5.8), mm(5.0), align="l", squeeze=0.86)
+        if units > 1:      # what the module is, after its number (a one-unit card's name already says it)
+            draw.text(im, DESCR[t], mm(36) + draw.width(t, mm(5.0), 0.86) + mm(5), mm(6.2), mm(3.0), align="l")
     if t != "":
         draw.line(im, mm(4), mm(10.6), mm(wmm - 4), mm(10.6), mm(0.55))
     for i in items:
         k = i["kind"]
         if k == "line" and i["x0"] < wmm - 1:
             draw.line(im, mm(i["x0"]), mm(i["y0"]), mm(i["x1"]), mm(i["y1"]), mm(0.45))
+        elif k == "route":
+            draw.route(im, [(mm(x), mm(y)) for x, y in i["pts"]], mm(0.34), i["head"])
+        elif k == "frame":
+            draw.frame(im, mm(i["x0"]), mm(i["y0"]), mm(i["x1"]), mm(i["y1"]), mm(0.34), mm(1.4))
+        elif k == "tag":
+            draw.tag(im, i["text"], mm(i["x"]), mm(i["y"]), mm(i["size"]))
         elif k == "text":
             (draw.pill if i["pill"] else draw.text)(im, i["text"], mm(i["x"]), mm(i["y"]), mm(i["size"]))
     for i in items:
@@ -138,7 +146,11 @@ def panel_art(t, items, ink=False, units=1):
                 draw.text(im, lab, mm(x), mm(y - i["d"] / 2 - (1.9 * 1.75 + 3.3 if top else 3.6) - lab.count("\n") * 1.2), mm(2.2))
         elif k == "switch":
             n = len(i["values"])
-            if i["orient"] == "v":
+            if i.get("ud"):          # the two positions named above and below
+                h = 4.6 * n + 2
+                draw.text(im, i["labels"][0], mm(x), mm(y - h / 2 - 2.0), mm(1.9))
+                draw.text(im, i["labels"][-1], mm(x), mm(y + h / 2 + 2.0), mm(1.9))
+            elif i["orient"] == "v":
                 h = 4.6 * n + 2
                 for p, s in enumerate(i["labels"]):
                     yy = y - h / 2 + 1 + (h - 2) * (p + 0.5) / n
@@ -414,20 +426,21 @@ def main():
                 im.alpha_composite(cap, (0, f * fh + int(track_px * (1 - f / 63))))
             strips[key] = (save(im, "slider_%d.png" % track_px), cw, fh, 64)
         return strips[key]
-    def knob_strip(dmm):
-        key = ("k", dmm)
+    def knob_strip(dmm, span=270):
+        key = ("k", dmm, span)
         if key not in strips:
             dpx = int(round(dmm * PX * 0.92))
             frames = [rendered("knob_%02d.png" % f) for f in range(64)]
             if all(fr is not None for fr in frames):   # rendered for a 20 mm knob at 2x: scale to this one
                 dpx = int(round(frames[0].width / 2 * dmm / 22.0))   # (the frame includes a margin for the shadow: same scale)
                 frames = [fr.resize((dpx, dpx), Image.LANCZOS) for fr in frames]
+                frames = [frames[int(round((135 - span / 2 + span * f / 63) / 270 * 63))] for f in range(64)]
             else:
-                frames = [draw.knob_frame(dpx, -135 + 270 * f / 63) for f in range(64)]
+                frames = [draw.knob_frame(dpx, -span / 2 + span * f / 63) for f in range(64)]
             im = Image.new("RGBA", (dpx, dpx * 64), (0, 0, 0, 0))
             for f in range(64):
                 im.alpha_composite(frames[f], (0, f * dpx))
-            strips[key] = (save(im, "knob_%d.png" % dpx), dpx, dpx, 64)
+            strips[key] = (save(im, "knob_%d_%d.png" % (dpx, span)), dpx, dpx, 64)
         return strips[key]
     def switch_strip(values, orient):
         n = len(values)
@@ -496,12 +509,12 @@ def main():
                 i = items[name]
                 h = P["v%d_c%02d" % (k, cn + 1)]
                 if i["kind"] == "slider":
-                    tp = int((i["y1"] - i["y0"]) * PX)
+                    tp = int(round((i["y1"] - i["y0"] - 6.0) * PX))      # the cap runs from the "0" tick to the "10" tick
                     f, w, fh, n = slider_strip(tp)
-                    ctl_layer.append(control(strip_def(f, w, fh, n), h, B_(x0 + i["x"] * PX - w / 2, RACK_Y + i["y0"] * PX - 2 * PX, w, fh), ind))
+                    ctl_layer.append(control(strip_def(f, w, fh, n), h, B_(x0 + i["x"] * PX - w / 2, RACK_Y + (i["y0"] + 3.0) * PX - (fh - tp) / 2, w, fh), ind))
                     cl.append(("slider", steps))
                 elif i["kind"] == "knob":
-                    f, w, fh, n = knob_strip(i["d"])
+                    f, w, fh, n = knob_strip(i["d"], 120 if i["marks"] and len(i["marks"]) == 5 else 270)
                     ctl_layer.append(control(strip_def(f, w, fh, n), h, B_(x0 + i["x"] * PX - w / 2, RACK_Y + i["y"] * PX - fh / 2, w, fh), ind))
                     cl.append(("knob", steps))
                 elif i["kind"] == "switch":

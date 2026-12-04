@@ -1,5 +1,13 @@
 # SYSM-100 (was Centum-M) handoff (2026-12-05)
 
+## 2026-12-05 later: panel markings (offline previews; installed on the Live III, not yet verified)
+- Waveform / envelope symbols drawn (draw.GLYPHS), 5-way knobs in 30 deg steps, printed normal routes, brackets and boxed source tags
+  (cards.py A / G / F items), copied from 1.jpg and the 172 photo (165 / 132 tags follow the schematics); module function in each
+  header (2+ unit cards); fader caps now run exactly between the "0" and "10" ticks (they ran 6 mm long).
+- Open: 165 PORTAMENTO CV law looks wrong (its empty jack is grounded in the 1983 schematic, so 0 V must equal unplugged; the model's
+  5 V reference was assumed). The 191J strip's keyboard CV / GATE / TRIG in / out jacks belong in the new bottom row.
+- Next: mock up the new screen (bottom row with output fader and nav, half-unit modules, one-card scrolling).
+
 ## 2026-12-05, after the user's device test of the flat cards
 - Device verdict: size usable, tile picker and patching work, lighting OK, page response not bad.
 - Fixed (offline tested only): full cables drawn behind knobs (now over the controls while CABLES / MAP / a lifted plug; knobs not
