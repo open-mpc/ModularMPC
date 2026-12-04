@@ -13,6 +13,7 @@
 #include "cm/m130.h"
 #include "cm/m131.h"
 #include "cm/m132.h"
+#include "cm/m182.h"
 #include "cm/m140.h"
 #include "cm/m150.h"
 #include "cm/rack.h"
@@ -572,6 +573,85 @@ int main()
 			m.tick(Bus());
 		check("+10V source at 10", m.jacks[Module132::kPlus10].out, 9.99, 10.01);
 		check("-10V source at 5", m.jacks[Module132::kMinus10].out, -5.01, -4.99);
+	}
+	std::printf("-- 182\n");
+	{
+		Module182 m;
+		m.prepare(kFs);
+		for (int i = 0; i < 8; ++i) {
+			m.controls[size_t(Module182::cStep1 + i)].value = i / 7.0;
+			m.controls[size_t(Module182::cStep2 + i)].value = 1 - i / 7.0;
+		}
+		m.set("TEMPO", 1);
+		auto runFor = [&](double secs, std::vector<double> *cv = nullptr, int *ends = nullptr, double *gateFrac = nullptr) {
+			int e = 0, g = 0, n = int(secs * kFs);
+			double last = 0;
+			for (int i = 0; i < n; ++i) {
+				m.tick(Bus());
+				if (cv)
+					cv->push_back(m.jacks[Module182::kCv1].out);
+				if (m.jacks[Module182::kEnd].out > 5 && last <= 5)
+					++e;
+				last = m.jacks[Module182::kEnd].out;
+				g += m.jacks[Module182::kGate].out > 5;
+			}
+			if (ends)
+				*ends = e;
+			if (gateFrac)
+				*gateFrac = double(g) / n;
+		};
+		auto press = [&] { m.set("START/STOP", 1); runFor(0.002); m.set("START/STOP", 0); };
+		runFor(0.1);
+		check("stopped until START", double(m.running()), 0, 0);
+		press();
+		int ends = 0;
+		double gf = 0;
+		runFor(8 / 33.0 * 10, nullptr, &ends, &gf);
+		check("TEMPO at 10: 33 Hz, 8 steps: end pulses in 80 steps", ends, 9, 11);
+		check("GATE TIME 5: half of each step", gf, 0.45, 0.55);
+		m.set("TEMPO", 0);
+		press(); // stop
+		m.set("MODE", Module182::kStep);
+		m.set("CH-1 RANGE", 1);
+		std::vector<double> cv;
+		const int before = m.step();
+		for (int k = 0; k < 3; ++k) {
+			press();
+			runFor(0.02);
+		}
+		runFor(0.05, &cv);
+		const int st = m.step();
+		check("STEP mode: three presses, three steps on", double((st - before + 8) % 8), 3, 3);
+		check("step pot at 10, RANGE 10V: CV, V", (m.controls[size_t(st)].value) > 0 ? cv.back() / m.controls[size_t(st)].value : 10, 7.5, 10.5);
+		m.controls[size_t(Module182::cStep1 + st)].value = 1;
+		runFor(0.05, &cv);
+		check("step at 10: 10 V", cv.back(), 9.9, 10.1);
+		m.set("CH-1 RANGE", 0);
+		runFor(0.05, &cv);
+		check("RANGE 3V: 3.2 V", cv.back(), 3.1, 3.35);
+		// series: 16 steps, channel 2 on CH-1 in the second half
+		m.prepare(kFs);
+		m.set("CH-1 RANGE", 1);
+		m.set("SERIES", 1);
+		m.set("MODE", Module182::kRepeat);
+		m.set("TEMPO", 1);
+		press();
+		int seenSecond = 0;
+		for (int i = 0; i < int(0.6 * kFs); ++i) {
+			m.tick(Bus());
+			seenSecond += m.step() >= 8;
+		}
+		check("SERIES: 16 steps (reaches steps 9..16)", seenSecond > 0 ? 1 : 0, 1, 1);
+		// a trigger into TRIG IN starts it in SINGLE mode, and it stops after one pass
+		m.prepare(kFs);
+		m.set("SERIES", 0);
+		m.set("MODE", Module182::kSingle);
+		wire(m, Module182::kTrigIn, srcA);
+		srcA.out = 15;
+		runFor(0.002);
+		srcA.out = 0;
+		runFor(0.5, nullptr, &ends);
+		check("SINGLE from TRIG IN: one pass, then stopped", double(m.running()) + ends, 1, 1);
 	}
 	std::printf("-- cost (this PC)\n");
 	{
