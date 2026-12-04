@@ -23,7 +23,7 @@ Read `docs/DESIGN.md` first (design plus the device results so far). This file i
 - XYPad: absolute position at touch-down, y = 0 at the bottom; `ResetOnGestureEnd/` on both handles = release. No timeouts.
 - Keep plugin-driven parameter updates sparse: ~15,000/s plus `requestDisplayUpdate()` deadlocked MPC (restart needed); 3,000/s ran fine.
 
-## IN PROGRESS 2026-12-04: realistic flat cards (user's decision)
+## 2026-12-05: realistic flat cards (user's decision)
 
 User chose: the flat-card layout (tools/flat_mock.py mock-up) but in the realistic Blender look (100M print, parts, fonts).
 - `tools/cards.py`: every module as a landscape card, 1-4 units (320 px each, 4 per page), mm coordinates at 4.6 px/mm, real
@@ -33,11 +33,11 @@ User chose: the flat-card layout (tools/flat_mock.py mock-up) but in the realist
 - Plugin: pages, card widths, `owner()` / `fits()` (refuses cards that do not fit, status notice), covered positions,
   picker redirect from a covered plate; default patch page 1 = 110 + OUTPUT, page 2 = MIDI-CV + 140.
   Host test 24/24 PASS (ASan). Engine tests unchanged (113 PASS).
-- A full `./render.sh all 48` of the cards was running at handoff (build/skin/render_all.log). Next: `./build.sh test`,
-  previews (`python3 tools/preview_skin.py out.png 110 OUTPUT` etc.), check legend overlaps per card, commit, install on the
-  Live III (`mpc_remote.py update`), user removes/re-adds the plugin (restart only with OK).
-- Still open: render plugs/tails in Blender; LED film strips driven by the plugin; Q-Links per position untested; the
-  module tile picker untested on the device.
+- 2026-12-05 (offline): slider scales, top jack rows and several labels fixed so nothing overlaps; full re-render
+  (`./render.sh all 48`), `./build.sh test` PASSED (engine 113, plugin host test under ASan), previews checked.
+- Next: on the device, check page load, the tile picker, controls' size, cables, Q-Links per position.
+- Still open: render plugs/tails in Blender; LED film strips driven by the plugin; a faint square around knob shadows;
+  131 / 132 / 182 content provisional.
 
 ## Device feedback 2026-12-04 (user, Live III)
 

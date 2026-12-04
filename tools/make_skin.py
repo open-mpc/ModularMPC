@@ -110,7 +110,7 @@ def panel_art(t, items, ink=False, units=1):
     draw.line(im, mm(4), mm(10.6), mm(wmm - 4), mm(10.6), mm(0.55))
     for i in items:
         k = i["kind"]
-        if k == "line":
+        if k == "line" and i["x0"] < wmm - 1:
             draw.line(im, mm(i["x0"]), mm(i["y0"]), mm(i["x1"]), mm(i["y1"]), mm(0.45))
         elif k == "text":
             (draw.pill if i["pill"] else draw.text)(im, i["text"], mm(i["x"]), mm(i["y"]), mm(i["size"]))
@@ -126,13 +126,13 @@ def panel_art(t, items, ink=False, units=1):
                 n = lab.count("\n")
                 draw.text(im, lab, mm(x + dx), mm(y + dy - (n * 1.2 if i["lpos"] == "above" else 0)), mm(2.2))
         elif k == "slider":
-            draw.slot(im, mm(x), mm(i["y0"]), mm(i["y1"]), mm(3.0), scale=i["scale"], tick_w=mm(2.2), ink_size=mm(1.9), slot=not ink)
+            draw.slot(im, mm(x), mm(i["y0"]), mm(i["y1"]), mm(3.0), scale=i["scale"], tick_w=mm(1.4), ink_size=mm(1.7), slot=not ink)
             if lab:
                 draw.text(im, lab, mm(x), mm(i["y0"] - 3.4 - lab.count("\n") * 1.2), mm(2.2))
         elif k == "knob":
             draw.knob_scale(im, mm(x), mm(y), mm(i["d"] / 2), i["marks"], mm(1.9))
             if lab:
-                top = i["marks"] and len(i["marks"]) % 2 == 1          # a mark at the top: the label goes above it
+                top = i["marks"] and (len(i["marks"]) % 2 == 1 or len(i["marks"]) > 5)         # a mark at the top: the label goes above it
                 draw.text(im, lab, mm(x), mm(y - i["d"] / 2 - (1.9 * 1.75 + 3.3 if top else 3.6) - lab.count("\n") * 1.2), mm(2.2))
         elif k == "switch":
             n = len(i["values"])
