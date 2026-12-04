@@ -1,5 +1,23 @@
 # SYSM-100 (was Centum-M) handoff (2026-12-05)
 
+## 2026-12-05 night: scrolling rack, bottom row, settings tab, Q-Link sections (built and offline-tested; not yet on a device)
+User's answers to the mock-up: CABLES stays in the bottom row; polyphony moves to an expander; tapping the rack bar jumps; the row a
+bit bigger; check every panel for clashes; Q-Links next.
+- Rack: 24 slots in a row, each as wide as its module (half to four units; an empty slot is one unit); the screen shows 8 half-unit
+  columns from `scroll`; cards may run off the right edge. No more "does not fit". `<` / `>` step one slot, the rack bar's cells jump,
+  a plug held at a side scrolls. Cards are 562 px high, the bottom row 66.
+- MIDI-CV is half width (one voice); new CV EXP (voices 2-4, MONO / POLY). OUTPUT left the menu: the bottom row has the output fader,
+  L / R / MONO, limit lamp, keyboard CV / GATE / TRIG in / out, CABLES. MAP / CLEAR / BOTH-DRAG-TAP are on the SETTINGS tab.
+- Q-Links: q01..q16 follow a module section (tap its heading; modules with 16 controls or fewer are one section; a new module takes
+  them). Numbered badges and orange corners (XYPad pucks placed by the plugin) mark the controls; parameter names change with
+  `audioMasterUpdateDisplay` on a focus change only. **Device checks:** does the Q-Link readout show the new names; do Q-Links turn
+  them; do badges sit right; do cards cut off at the right edge draw correctly; load time and page speed (3257 widgets, 2501
+  parameters, was 1384 / 1741).
+- `tools/audit.py` checks every card's print against itself and the parts (0 clashes). Fixed on the way: the 132's +/-10V faders had
+  no control widgets (same name as the jacks).
+- Old patches do not carry over (parameter table changed).
+- Still open: 165 PORTAMENTO CV law (below); realism; sharp photos of 131 / 132 / 182.
+
 ## 2026-12-05 later: panel markings (offline previews; installed on the Live III, not yet verified)
 - Waveform / envelope symbols drawn (draw.GLYPHS), 5-way knobs in 30 deg steps, printed normal routes, brackets and boxed source tags
   (cards.py A / G / F items), copied from 1.jpg and the 172 photo (165 / 132 tags follow the schematics); module function in each

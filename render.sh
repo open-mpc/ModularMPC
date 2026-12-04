@@ -6,5 +6,7 @@ cd "$(dirname "$0")"
 mkdir -p build build/skin/render
 g++ -std=c++17 -O1 -I src tools/dump_modules.cpp -o build/dump_modules && ./build/dump_modules > build/modules.txt
 python3 tools/make_skin.py blender
-docker run --rm -u "$(id -u)" -e SCALE=1 -v "$PWD":/w analogspice-blender blender -b -P tools/blender/centum.py -- /w/build/skin/render "${1:-all}" "${2:-48}" $3 $4 $5 \
+what=${1:-all}; samples=${2:-48}
+[ $# -ge 2 ] && shift 2 || shift $#
+docker run --rm -u "$(id -u)" -e SCALE=1 -v "$PWD":/w analogspice-blender blender -b -P tools/blender/centum.py -- /w/build/skin/render "$what" "$samples" "$@" \
 	| grep -E "done|Error|Traceback"

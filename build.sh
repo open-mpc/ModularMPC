@@ -14,5 +14,5 @@ python3 "$SDK/tools/build.py" . | tail -4
 if [ "$1" = "test" ]; then
 	g++ -std=c++17 -O1 -g -fsanitize=address,undefined -fPIC -shared -I "$SDK/framework" -I src src/CentumPlugin.cpp -o build/centum_asan.so
 	g++ -std=c++17 -g -fsanitize=address,undefined -I "$SDK/framework" -I src tests/plugin_test.cpp -o build/plugin_test -ldl
-	./build/plugin_test build/centum_asan.so | tail -1
+	mkdir -p build/dump && ./build/plugin_test build/centum_asan.so build/dump | tail -1
 fi

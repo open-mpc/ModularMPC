@@ -1,9 +1,11 @@
-// Centum-M: a modular synthesizer after the System 100M (circuit models in src/cm, panels and skin from tools/make_skin.py).
+// SYSM-100: a modular synthesizer after the System 100M (circuit models in src/cm, cards and skin from tools/make_skin.py).
 //
-// Six pages of four unit-wide positions; a module is a card one to four units wide that starts at a position (its slot) and covers
-// the positions after it (each slot's real parameters: s<nn>_module and s<nn>_c01..c25). One RACK tab shows one page: the skin's
-// controls and jacks are bound to "view" parameters (v<k>_*) that the plugin keeps in step with the page on screen. Cables live in the extra state. Patching: a full-page XYPad under the controls is the touch pad
-// (drag a plug, or tap two jacks; hold a plug at a side to go to the next case), as proven in Patch Lab (spike/).
+// The rack is a row of 24 slots, each as wide as its module (half a unit to four units); a slot's real parameters are
+// s<nn>_module and s<nn>_c01..c25. The RACK tab shows 8 half-unit columns from the slot `scroll` on, above the fixed bottom row
+// (output and keyboard bus: engine slot 24). The skin's controls and jacks are bound to "view" parameters (v<k>_*) that the
+// plugin keeps in step with what is on screen. Cables live in the extra state. Patching: a full-page XYPad under the controls is
+// the touch pad (drag a plug, or tap two jacks; hold a plug at a side to scroll), as proven in Patch Lab (spike/).
+// Q-Links: q01..q16 follow the module section last tapped; numbered badges (pucks placed from here) show which is which.
 #include "mpc_plugin.h"
 #include "mpc_resources.h"
 
@@ -25,7 +27,10 @@
 
 namespace {
 
-constexpr int NJ = lay::kJacks, NS = lay::kSlots, NV = lay::kViews, NC = lay::kControls;
+constexpr int NJ = lay::kJacks, NS = lay::kSlots, NV = lay::kCols, NC = lay::kControls;
+constexpr int kStripSlot = NS, kAll = NS + 1; // the bottom row sits in the engine's rack after the 24 slots
+constexpr float kEdge = 30.f;                 // a plug held this close to a side scrolls the rack
+constexpr int kEdgeMs = 600;
 constexpr float kDragStart = 12.f;
 
 constexpr int kPaceHz = 3000, kPaceBurst = 120, kHeldMs = 66;
@@ -44,6 +49,7 @@ int viewControlParam(int k, int c) { return viewModuleParam(k) + 1 + c; }
 int viewJackParam(int k, int j) { return viewModuleParam(k) + prm::kViewJackOffset + j; }
 
 struct Cable { int a, b, colour; }; // global jacks: slot * NJ + jack
+float clampf(float v, float lo, float hi) { return v < lo ? lo : v > hi ? hi : v; }
 
 // per module type: jack directions and control steps / defaults, from the engine
 struct TypeInfo {
@@ -57,7 +63,9 @@ const std::vector<TypeInfo> &typeInfo()
 {
 	static const std::vector<TypeInfo> &t = *new std::vector<TypeInfo>([] { // never destroyed (see cm/all.h)
 		std::vector<TypeInfo> v;
-		for (const std::string &n : cm::moduleTypes()) {
+		std::vector<std::string> names = cm::moduleTypes();
+		names.push_back("STRIP"); // index kStrip: the bottom row
+		for (const std::string &n : names) {
 			auto m = cm::makeModule(n);
 			TypeInfo ti;
 			ti.name = n;
@@ -90,15 +98,18 @@ public:
 			case prm::kFrame: p = mpc::intParam(d.id, d.id, 0, d.count - 1, 0); break;
 			default: p = mpc::floatParam(d.id, d.id, 0.f, 1.f, 0.f, "", 3); break;
 			}
+			if (i == prm::k_out_level) p = mpc::floatParam(d.id, "Output Level", 0.f, 1.f, 0.9f, "", 3);
+			if (i >= prm::k_q01 && i < prm::k_q01 + lay::kQ)
+				p = mpc::floatParam(d.id, ("Q-Link " + std::to_string(i - prm::k_q01 + 1)).c_str(), 0.f, 1.f, 0.f, "", 3);
 			const bool slotControl = i > prm::k_s00_module && i < prm::k_v0_module && (i - prm::k_s00_module) % prm::kSlotStride != 0;
-			p.automatable = slotControl;
+			p.automatable = slotControl || i == prm::k_out_level;
 			addParam(p);
 		}
 		pushed_.assign(size_t(prm::kNum), -1.f);
 		want_.assign(size_t(prm::kNum), 0.f);
 		dirty_ = std::vector<std::atomic<uint8_t>>(size_t(prm::kNum));
-		rack_.resize(NS);
-		types_.assign(NS, 0);
+		rack_.resize(kAll);
+		types_.assign(kAll, 0);
 		logPath_ = mpc::detail::computePluginFolder() + "/centum.log";
 		log_ = std::fopen(logPath_.c_str(), "w");
 		t0_ = nowMs();
@@ -120,6 +131,15 @@ public:
 	{
 		if (t_pushing == index || index < 0 || index >= prm::kNum)
 			return;
+		if (index == prm::k_status) { // nothing writes it but a state being loaded (it is the first parameter in one):
+			if (std::fabs(values_[size_t(index)]->load() - pushed_[size_t(index)]) > 1e-6f) // (not a host echoing our own)
+				loadingSince_.store(nowMs()); // hold off until the whole state is in (loadExtraState, its last part)
+			return;
+		}
+		if (index == prm::k_prev || index == prm::k_next) { // counted here: a tap can be over before the worker looks
+			if (getBool(index)) (index == prm::k_prev ? prevTaps_ : nextTaps_).fetch_add(1);
+			return;
+		}
 		if (index == prm::k_tcx || index == prm::k_tcy) {
 			touchSeq_.fetch_add(1);
 			return;
@@ -128,8 +148,26 @@ public:
 		anyDirty_.store(true);
 	}
 
-	bool formatValue(int index, float, std::string &out) override
+	bool formatValue(int index, float plain, std::string &out) override
 	{
+		if (index >= prm::k_q01 && index < prm::k_q01 + lay::kQ) {
+			const int t = qType_[index - prm::k_q01].load(), c = qCtl_[index - prm::k_q01].load();
+			if (t <= 0 || c < 0) { out = "-"; return true; }
+			const lay::Ctl &ctl = lay::kType[t - 1].controls[c];
+			const int steps = typeInfo()[size_t(t - 1)].steps[size_t(c)];
+			if (steps > 1) {
+				std::string all = ctl.steps;
+				int v = int(engineValue(steps, plain));
+				size_t at = 0;
+				while (v-- > 0 && at != std::string::npos) { at = all.find('|', at); if (at != std::string::npos) ++at; }
+				out = at == std::string::npos ? "?" : all.substr(at, all.find('|', at) - at);
+			} else {
+				char b[16];
+				std::snprintf(b, sizeof b, "%.1f", double(plain) * 10);
+				out = b;
+			}
+			return true;
+		}
 		if (index == prm::k_status) {
 			std::lock_guard<std::mutex> l(statusMu_);
 			out = status_;
@@ -141,7 +179,7 @@ public:
 	void saveExtraState(std::vector<uint8_t> &out) override
 	{
 		std::lock_guard<std::mutex> l(patchMu_);
-		std::string s = "centum1;";
+		std::string s = "centum1;f" + std::to_string(focusSlot_) + "," + std::to_string(focusBank_) + ";";
 		for (const Cable &c : cables_)
 			s += std::to_string(c.a) + "," + std::to_string(c.b) + "," + std::to_string(c.colour) + ";";
 		out.assign(s.begin(), s.end());
@@ -158,8 +196,11 @@ public:
 			const size_t end = s.find(';', at);
 			if (end == std::string::npos) break;
 			Cable c{};
-			if (std::sscanf(s.c_str() + at, "%d,%d,%d", &c.a, &c.b, &c.colour) == 3 && c.a >= 0 && c.a < NS * NJ && c.b >= 0 &&
-			    c.b < NS * NJ && c.colour >= 0 && c.colour < lay::kColours)
+			int fs = 0, fb = 0;
+			if (std::sscanf(s.c_str() + at, "f%d,%d", &fs, &fb) == 2) {
+				if (fs >= -1 && fs < NS && fb >= 0 && fb < lay::kBanks) { loadFocus_.store(fs); loadBank_.store(fb); }
+			} else if (std::sscanf(s.c_str() + at, "%d,%d,%d", &c.a, &c.b, &c.colour) == 3 && c.a >= 0 && c.a < kAll * NJ && c.b >= 0 &&
+			    c.b < kAll * NJ && c.colour >= 0 && c.colour < lay::kColours)
 				v.push_back(c);
 			at = end + 1;
 		}
@@ -167,8 +208,15 @@ public:
 			std::lock_guard<std::mutex> l(patchMu_);
 			cables_ = v;
 		}
+		// what the screen and the Q-Links held is rebuilt from the slots, never applied to them
+		for (int i = prm::k_v0_module; i < prm::k_v0_module + NV * prm::kViewStride; ++i) dirty_[size_t(i)].store(0);
+		for (int i = 0; i < lay::kQ; ++i) dirty_[size_t(prm::k_q01 + i)].store(0);
+		for (int i : {int(prm::k_ui_open), int(prm::k_focus_req), int(prm::k_clear)}) dirty_[size_t(i)].store(0);
 		cablesDirty_.store(true);
 		std::fill(pushed_.begin(), pushed_.end(), -1.f);
+		resync_.store(true);
+		anyDirty_.store(true);
+		loadingSince_.store(0);
 	}
 
 	void prepare(double sampleRate, int) override
@@ -196,6 +244,10 @@ public:
 			if (e < ctx.numMidiEvents)
 				midi(ctx.midi[e]);
 		}
+		if (auto *out = dynamic_cast<cm::OutputModule *>(rack_.get(kStripSlot)))
+			if (out->limit > 0.5) limitSeen_.store(true);
+		if (namesDirty_.exchange(false))
+			requestDisplayUpdate(); // the Q-Links' names changed
 	}
 
 private:
@@ -216,10 +268,9 @@ private:
 		const std::string id = prm::kDefs[i].id;
 		if (id == "patching") return {"Both", "Drag", "Tap"};
 		if (id == "cables") return {"Tails", "Full"};
-		if (id == "case_view") { std::vector<std::string> v; for (int c = 0; c < lay::kCases; ++c) v.push_back("Page " + std::to_string(c + 1)); return v; }
+		if (id == "scroll") { std::vector<std::string> v; for (int c = 0; c < NS; ++c) v.push_back("Slot " + std::to_string(c + 1)); return v; }
 		if (id == "drag_col") return {"Off", "Red", "Yellow", "Blue", "Green"};
 		if (id == "quality") return {"Eco", "HQ"};
-		if (id == "cables") return {"Tails", "Full"};
 		std::vector<std::string> v = {"Empty"};
 		for (const std::string &t : cm::moduleTypes()) v.push_back(t);
 		if (id[0] == 'v') v.push_back("Covered");   // a view position under a wider card
@@ -278,36 +329,36 @@ private:
 	const TypeInfo *info(int slot) const { const int t = typeOf(slot); return t ? &typeInfo()[size_t(t - 1)] : nullptr; }
 	bool jackExists(int g) const { const TypeInfo *ti = info(g / NJ); return ti && g % NJ < int(ti->isOut.size()); }
 	bool isOutput(int g) const { return jackExists(g) && info(g / NJ)->isOut[size_t(g % NJ)]; }
-	int caseOf(int g) const { return g / NJ / NV; }
-	bool shown(int g) const { return jackExists(g) && caseOf(g) == caseShown_; }
-	float jx(int g) const { const int s = g / NJ; return float(s % NV) * lay::kModW + lay::kType[typeOf(s) - 1].jacks[g % NJ].x; }
-	float jy(int g) const { return lay::kRackY + lay::kType[typeOf(g / NJ) - 1].jacks[g % NJ].y; }
+	int halves(int slot) const { const int t = typeOf(slot); return t ? lay::kType[t - 1].halves : 2; } // an empty slot: one unit
+	int halfAt(int slot) const { int x = 0; for (int s = 0; s < slot; ++s) x += halves(s); return x; }
+	float slotX(int slot) const { return float(halfAt(slot) - halfAt(first_)) * lay::kColW; } // on screen: may be off either side
+	bool onScreen(int slot) const { const float x = slotX(slot); return x < lay::kPageW && x + float(halves(slot)) * lay::kColW > 0.f; }
+	float jx(int g) const
+	{
+		const int s = g / NJ;
+		return (s == kStripSlot ? 0.f : slotX(s)) + lay::kType[typeOf(s) - 1].jacks[g % NJ].x;
+	}
+	float jy(int g) const { return (g / NJ == kStripSlot ? lay::kStripY : 0.f) + lay::kType[typeOf(g / NJ) - 1].jacks[g % NJ].y; }
+	bool shown(int g) const { return jackExists(g) && jx(g) >= 0.f && jx(g) <= lay::kPageW; }
 	std::string jackName(int g) const
 	{
 		if (!jackExists(g)) return "-";
-		return info(g / NJ)->name + " " + info(g / NJ)->jackNames[size_t(g % NJ)] + (caseOf(g) != caseShown_ ? " (page " + std::to_string(caseOf(g) + 1) + ")" : "");
+		const std::string where = shown(g) ? "" : jx(g) < 0.f ? " (to the left)" : " (to the right)";
+		return (g / NJ == kStripSlot ? std::string("ROW") : info(g / NJ)->name) + " " + info(g / NJ)->jackNames[size_t(g % NJ)] + where;
 	}
 
-	int units(int slot) const { const int t = typeOf(slot); return t ? lay::kType[t - 1].units : 1; }
-	// the slot whose card covers slot s (an earlier slot on the same page), or -1
-	int owner(int s) const
+	// which slot starts in each column (-1: under a wider card; -2: past the rack's end)
+	void layColumns()
 	{
-		const int page0 = s / NV * NV;
-		for (int j = s - 1; j >= page0; --j)
-			if (typeOf(j) && j + units(j) > s) return j;
-		return -1;
+		int k = 0;
+		for (int s = first_; s < NS && k < NV; ++s) {
+			colSlot_[k++] = s;
+			for (int w = halves(s) - 1; w > 0 && k < NV; --w) colSlot_[k++] = -1;
+		}
+		while (k < NV) { colSlot_[k++] = -2; if (k < NV) colSlot_[k++] = -1; }
 	}
-	// can a card of this type start at slot s? (inside the page, not under another card, not over modules after it)
-	bool fits(int s, int type, std::string &why) const
-	{
-		if (type <= 0) return true;
-		const int u = lay::kType[type - 1].units, k = s % NV;
-		if (owner(s) >= 0) { why = "that place is under another module"; return false; }
-		if (k + u > NV) { why = typeInfo()[size_t(type - 1)].name + " is " + std::to_string(u) + " units wide: it does not fit from here"; return false; }
-		for (int j = s + 1; j < s + u; ++j)
-			if (typeOf(j)) { why = typeInfo()[size_t(type - 1)].name + " needs " + std::to_string(u) + " units: move or remove " + info(j)->name + " first"; return false; }
-		return true;
-	}
+	int columnOf(int slot) const { for (int k = 0; k < NV; ++k) if (colSlot_[k] == slot) return k; return -1; }
+	int lastUsed() const { for (int s = NS - 1; s >= 0; --s) if (typeOf(s)) return s; return -1; }
 
 	void rebuildRack()
 	{
@@ -338,14 +389,6 @@ private:
 	void setSlotModule(int s, int type, bool fromUser)
 	{
 		if (type == typeOf(s)) return;
-		std::string why;
-		if (fromUser && !fits(s, type, why)) {
-			logf("slot %d: %s", s, why.c_str());
-			notice_ = why;
-			noticeUntil_ = nowMs() + 4000;
-			if (s / NV == caseShown_) syncView(s % NV);   // the view goes back to what is there
-			return;
-		}
 		std::unique_ptr<cm::Module> m;
 		if (type > 0) {
 			m = cm::makeModule(typeInfo()[size_t(type - 1)].name);
@@ -358,6 +401,8 @@ private:
 			for (size_t i = cables_.size(); i-- > 0;)
 				if (cables_[i].a / NJ == s || cables_[i].b / NJ == s) { cables_.erase(cables_.begin() + long(i)); ++removed; }
 			if (removed) logf("slot %d: %d cables pulled", s, removed);
+			sel_ = -1;
+			far_.clear();
 		}
 		std::unique_ptr<cm::Module> old;
 		{
@@ -375,27 +420,29 @@ private:
 			}
 		}
 		rebuildRack();
-		logf("slot %d (page %d): %s", s, s / NV + 1, type ? typeInfo()[size_t(type - 1)].name.c_str() : "empty");
-		if (s / NV == caseShown_)
-			for (int k = 0; k < NV; ++k) syncView(k);   // covering may have changed
-		framesDirty_ = chainsDirty_ = true;
+		logf("slot %d: %s", s + 1, type ? typeInfo()[size_t(type - 1)].name.c_str() : "empty");
+		if (fromUser && type) setFocus(s, 0);
+		else if (s == focusSlot_) setFocus(s, 0);
+		syncAll();
 	}
 
-	void defaultPatch() // a playable voice: page 1 the 110 and OUTPUT, page 2 MIDI-CV and the 140
+	void defaultPatch() // a playable voice: MIDI-CV, the 110 and the 140, out through the bottom row
 	{
-		const char *order[4] = {"110", "OUTPUT", "MIDI-CV", "140"};
-		const int at[4] = {0, 3, NV, NV + 1};
+		const char *order[4] = {"MIDI-CV", "110", "140", "STRIP"};
+		const int at[4] = {0, 1, 2, kStripSlot};
 		for (int n = 0; n < 4; ++n) {
 			const int s = at[n];
 			int t = 0;
-			for (size_t i = 0; i < cm::moduleTypes().size(); ++i)
-				if (cm::moduleTypes()[i] == order[n]) t = int(i) + 1;
+			for (size_t i = 0; i < typeInfo().size(); ++i)
+				if (typeInfo()[i].name == order[n]) t = int(i) + 1;
 			auto m = cm::makeModule(order[n]);
 			m->prepare(rack_.rate());
 			const TypeInfo &ti = typeInfo()[size_t(t - 1)];
-			setQuiet(slotModuleParam(s), float(t));
-			for (int c = 0; c < int(ti.steps.size()); ++c)
-				setQuiet(slotControlParam(s, c), paramValue(ti.steps[size_t(c)], ti.defaults[size_t(c)]));
+			if (s != kStripSlot) {
+				setQuiet(slotModuleParam(s), float(t));
+				for (int c = 0; c < int(ti.steps.size()); ++c)
+					setQuiet(slotControlParam(s, c), paramValue(ti.steps[size_t(c)], ti.defaults[size_t(c)]));
+			}
 			types_[size_t(s)] = t;
 			rack_.setModule(s, std::move(m));
 		}
@@ -404,47 +451,133 @@ private:
 			const int c = m->control(name);
 			setQuiet(slotControlParam(s, c), paramValue(m->controls[size_t(c)].steps, v));
 		};
-		const int v110 = at[0], vOut = at[1], v140 = at[3];
+		const int v110 = at[1], v140 = at[2];
 		set(v110, "CUTOFF", 0.45); set(v110, "RES", 0.35); set(v110, "VCF MOD 2", 0.45); set(v110, "VCA MOD 1", 0.9);
 		set(v140, "ENV-1 ATTACK", 0.0); set(v140, "ENV-1 DECAY", 0.45); set(v140, "ENV-1 SUSTAIN", 0.4); set(v140, "ENV-1 RELEASE", 0.35);
-		for (int n = 0; n < 4; ++n)
+		for (int n = 0; n < 3; ++n)
 			for (int c = 0; c < int(info(at[n])->steps.size()); ++c)
 				applyControl(at[n], c, get(slotControlParam(at[n], c)));
+		applyControl(kStripSlot, 0, get(prm::k_out_level));
 		auto jack = [&](int s, const char *name) { return s * NJ + rack_.get(s)->jack(name); };
-		cables_ = {{jack(v140, "ENV-1 OUT 1"), jack(v110, "VCF MOD IN 2"), 0}, {jack(v110, "VCA OUT HIGH"), jack(vOut, "MONO"), 1}};
+		cables_ = {{jack(v140, "ENV-1 OUT 1"), jack(v110, "VCF MOD IN 2"), 0}, {jack(v110, "VCA OUT HIGH"), jack(kStripSlot, "MONO"), 1}};
 		nextColour_ = 2;
+		focusSlot_ = v110;
+		focusBank_ = 1; // the filter
+		layColumns();
 		rebuildRack();
 	}
 
-	// ---- the case on screen -----------------------------------------------------------------------------------------------
+	// ---- what is on screen ------------------------------------------------------------------------------------------------
 	void syncView(int k)
 	{
-		const int s = caseShown_ * NV + k;
-		if (owner(s) >= 0) {   // under a wider card: this position draws nothing
+		const int s = colSlot_[k];
+		if (s == -1) {   // under a wider card: this column draws nothing
 			pushValue(viewModuleParam(k), float(lay::kCovered));
 			return;
 		}
-		pushValue(viewModuleParam(k), float(typeOf(s)));
+		pushValue(viewModuleParam(k), float(s < 0 ? 0 : typeOf(s)));
 		for (int c = 0; c < NC; ++c)
-			pushValue(viewControlParam(k, c), get(slotControlParam(s, c)));
+			pushValue(viewControlParam(k, c), s < 0 ? 0.f : get(slotControlParam(s, c)));
 	}
-	void showCase(int c)
+	void syncAll() // the columns, the rack bar, the badges, and (soon) jacks and cables
 	{
-		caseShown_ = c;
-		for (int k = 0; k < NV; ++k) syncView(k);
+		layColumns();
 		for (int col = 0; col < lay::kColours; ++col) pushValue(prm::k_pv0 + col, 0.f);
+		for (int k = 0; k < NV; ++k) syncView(k);
+		for (int s = 0; s < NS; ++s) pushValue(prm::k_w00 + s, float(typeOf(s) * 2 + (onScreen(s) ? 1 : 0)));
+		updateBadges();
 		framesDirty_ = chainsDirty_ = heldDirty_ = true;
 	}
-	void flipCase(int to)
+	void scrollTo(int s)
 	{
-		pushValue(prm::k_case_view, float(to));
-		showCase(to);
-		logf("flip to case %d", to + 1);
+		first_ = std::clamp(s, 0, NS - 1);
+		pushValue(prm::k_scroll, float(first_));
+		syncAll();
+		logf("scroll to slot %d", first_ + 1);
+	}
+	void step(int by)
+	{
+		if (by > 0 && first_ > lastUsed()) return; // nothing further along but empty case
+		scrollTo(first_ + by);
+	}
+
+	// ---- Q-Links ------------------------------------------------------------------------------------------------------------
+	const lay::Bank *bank() const
+	{
+		if (focusSlot_ < 0 || !typeOf(focusSlot_)) return nullptr;
+		const lay::Type &t = lay::kType[typeOf(focusSlot_) - 1];
+		return focusBank_ < t.numBanks ? &t.banks[focusBank_] : nullptr;
+	}
+	void setFocus(int s, int b)
+	{
+		focusSlot_ = s;
+		focusBank_ = b;
+		const lay::Bank *bk = bank();
+		for (int i = 0; i < lay::kQ; ++i) {
+			const bool used = bk && i < bk->n;
+			const int t = used ? typeOf(s) : 0, c = used ? bk->ctl[i] : -1;
+			qType_[i].store(t);
+			qCtl_[i].store(c);
+			const std::string name = used ? std::string(lay::kType[t - 1].controls[c].name) : "Q-Link " + std::to_string(i + 1);
+			const_cast<mpc::Param &>(param(prm::k_q01 + i)).name = name; // (15 characters at most: no reallocation)
+			pushed_[size_t(prm::k_q01 + i)] = -1.f;
+			pushValue(prm::k_q01 + i, used ? get(slotControlParam(s, c)) : 0.f);
+		}
+		namesDirty_.store(true);
+		if (bk) logf("q-links: slot %d %s", s + 1, bk->title);
+		updateBadges();
+	}
+	void place(int puck, float px, float py)
+	{
+		float vx, vy;
+		toValue(px, py, vx, vy);
+		pushValue(puck, vx);
+		pushValue(puck + 1, vy);
+	}
+	void updateBadges()
+	{
+		const lay::Bank *bk = bank();
+		const float x = bk ? slotX(focusSlot_) : 0.f;
+		const bool here = bk && x + bk->x1 > 20.f && x + bk->x0 < lay::kPageW - 20.f;
+		for (int i = 0; i < lay::kQ; ++i) {
+			bool on = here && i < bk->n;
+			if (on) {
+				const lay::Pt &p = lay::kType[typeOf(focusSlot_) - 1].controls[bk->ctl[i]].badge;
+				on = x + p.x > 4.f && x + p.x < lay::kPageW - 4.f;
+				if (on) place(prm::k_bg00x + 2 * i, x + p.x, p.y);
+			}
+			pushValue(prm::k_bv00 + i, on ? 1.f : 0.f);
+		}
+		if (here) {
+			const float x0 = clampf(x + bk->x0 + 14.f, 14.f, lay::kPageW - 14.f), x1 = clampf(x + bk->x1 - 14.f, 14.f, lay::kPageW - 14.f);
+			const float y0 = 62.f, y1 = lay::kCardH - 14.f;
+			for (int n = 0; n < 4; ++n) place(prm::k_cn0x + 2 * n, n & 1 ? x1 : x0, n & 2 ? y1 : y0);
+		}
+		pushValue(prm::k_cnv, here ? 1.f : 0.f);
+	}
+	// a slot's control moved: its parameter, the engine, the screen and the Q-Link on it (but not the one it came from)
+	void setControl(int s, int c, float v, int from)
+	{
+		const TypeInfo *ti = info(s);
+		if (!ti || c >= int(ti->steps.size())) return;
+		const int steps = ti->steps[size_t(c)];
+		const float snapped = steps > 1 ? paramValue(steps, engineValue(steps, v)) : v;
+		applyControl(s, c, v);
+		const int k = columnOf(s);
+		if (from != slotControlParam(s, c)) pushValue(slotControlParam(s, c), snapped); // also tells the host (automation)
+		if (k >= 0) {
+			const int vp = viewControlParam(k, c);
+			if (vp != from) pushValue(vp, snapped);
+			else if (snapped != v) { pushed_[size_t(vp)] = -1.f; pushValue(vp, snapped); } // stepped: snap to its detent
+		}
+		const lay::Bank *bk = s == focusSlot_ ? bank() : nullptr;
+		for (int i = 0; bk && i < bk->n; ++i)
+			if (bk->ctl[i] == c && prm::k_q01 + i != from) pushValue(prm::k_q01 + i, snapped); // (a Q-Link keeps its own travel)
 	}
 
 	// ---- gestures (as Patch Lab) -------------------------------------------------------------------------------------------
 	struct Gesture {
-		bool active = false, lifted = false, pickedUp = false, edgeArmed = true;
+		bool active = false, lifted = false, pickedUp = false;
 		float x = 0, y = 0, downX = 0, downY = 0;
 		long long downMs = 0, edgeSince = 0;
 		int startJack = -1, fixedJack = -1, colour = 0, hover = -1, moves = 0;
@@ -453,12 +586,12 @@ private:
 	{
 		int best = -1;
 		float bd = r * r;
-		for (int k = 0; k < NV; ++k) {
-			const int s = caseShown_ * NV + k;
+		for (int s = 0; s < kAll; ++s) {
 			const TypeInfo *ti = info(s);
-			if (!ti) continue;
+			if (!ti || (s != kStripSlot && !onScreen(s))) continue;
 			for (int j = 0; j < int(ti->isOut.size()); ++j) {
 				const int g = s * NJ + j;
+				if (!shown(g)) continue;
 				const float dx = jx(g) - px, dy = jy(g) - py, d = dx * dx + dy * dy;
 				if (d < bd) { bd = d; best = g; }
 			}
@@ -480,7 +613,7 @@ private:
 		g_.x = g_.downX = px;
 		g_.y = g_.downY = py;
 		g_.downMs = nowMs();
-		g_.startJack = py > lay::kRackY ? nearestJack(px, py, lay::kHitR) : -1;
+		g_.startJack = nearestJack(px, py, lay::kHitR);
 	}
 	void lift()
 	{
@@ -521,17 +654,18 @@ private:
 			plugY_ = qy;
 			framesDirty_ = heldDirty_ = true;
 		}
-		const bool atEdge = px < 30.f || px > lay::kPageW - 30.f;
-		if (!atEdge) { g_.edgeSince = 0; g_.edgeArmed = true; }
-		else if (g_.edgeArmed) {
-			const long long now = nowMs();
-			if (!g_.edgeSince) g_.edgeSince = now;
-			else if (now - g_.edgeSince >= 500) {
-				g_.edgeArmed = false;
-				g_.edgeSince = 0;
-				const int to = px < 30.f ? (caseShown_ + lay::kCases - 1) % lay::kCases : (caseShown_ + 1) % lay::kCases;
-				flipCase(to);
-			}
+		edgeTick();
+	}
+	void edgeTick() // a plug held at a side: the rack scrolls, a module at a time
+	{
+		if (!g_.active || !(g_.lifted || sel_ >= 0)) return;
+		const bool atEdge = g_.hover < 0 && g_.y < lay::kCardH && (g_.x < kEdge || g_.x > lay::kPageW - kEdge);
+		if (!atEdge) { g_.edgeSince = 0; return; }
+		const long long now = nowMs();
+		if (!g_.edgeSince) g_.edgeSince = now;
+		else if (now - g_.edgeSince >= kEdgeMs) {
+			g_.edgeSince = now;
+			step(g_.x < kEdge ? -1 : 1);
 		}
 	}
 	void move(float px, float py)
@@ -601,14 +735,10 @@ private:
 		const int k = int(std::lround(std::atan2(dy, dx) / (2.f * 3.14159265f / float(lay::kDirs))));
 		return ((k % lay::kDirs) + lay::kDirs) % lay::kDirs;
 	}
-	int dirTo(int j, int o) const
-	{
-		if (caseOf(o) != caseOf(j)) return caseOf(o) > caseOf(j) ? 0 : lay::kDirs / 2;
-		return dirIndex(jx(o) - jx(j), jy(o) - jy(j));
-	}
+	int dirTo(int j, int o) const { return dirIndex(jx(o) - jx(j), jy(o) - jy(j)); }
 	void updateFrames()
 	{
-		std::vector<int> frame(size_t(NS * NJ), 0), count(size_t(NS * NJ), 0);
+		std::vector<int> frame(size_t(kAll * NJ), 0), count(size_t(kAll * NJ), 0);
 		{
 			std::lock_guard<std::mutex> l(patchMu_);
 			for (size_t n = 0; n < cables_.size(); ++n) {
@@ -629,9 +759,13 @@ private:
 			for (int o : far_) frame[size_t(o)] = lay::kFrHover;
 			if (sel_ >= 0) frame[size_t(sel_)] = lay::kFrSel;
 		}
-		for (int k = 0; k < NV; ++k)
+		for (int k = 0; k < NV; ++k) {
+			if (colSlot_[k] == -1) continue;
 			for (int j = 0; j < NJ; ++j)
-				pushValue(viewJackParam(k, j), float(frame[size_t((caseShown_ * NV + k) * NJ + j)]));
+				pushValue(viewJackParam(k, j), colSlot_[k] < 0 ? 0.f : float(frame[size_t(colSlot_[k] * NJ + j)]));
+		}
+		for (int j = 0; j < lay::kStripJacks; ++j)
+			pushValue(prm::k_x_j01 + j, float(frame[size_t(kStripSlot * NJ + j)]));
 	}
 
 	struct Curve {
@@ -672,7 +806,7 @@ private:
 		if (!sa && !sb) return false;
 		const int j = sa ? a : b, o = sa ? b : a;
 		if (sa && sb) out.emplace_back(jx(j), jy(j), jx(o), jy(o));
-		else out.emplace_back(jx(j), jy(j), caseOf(o) > caseShown_ ? lay::kPageW - 6.f : 6.f, std::fmin(lay::kPageH - 40.f, jy(j) + 90.f));
+		else out.emplace_back(jx(j), jy(j), jx(o) < 0.f ? 6.f : lay::kPageW - 6.f, std::fmin(lay::kCardH - 40.f, jy(j) + 90.f));
 		return true;
 	}
 	void setPuck(int base, int colour, int count, int i, float px, float py, bool now)
@@ -747,8 +881,8 @@ private:
 		if (g_.lifted && g_.fixedJack >= 0) {
 			const int j = g_.fixedJack;
 			const bool here = shown(j);
-			const float x0 = here ? jx(j) : (caseShown_ > caseOf(j) ? 6.f : lay::kPageW - 6.f);
-			const float y0 = here ? jy(j) : std::fmin(lay::kPageH - 40.f, jy(j) + 90.f);
+			const float x0 = here ? jx(j) : jx(j) < 0.f ? 6.f : lay::kPageW - 6.f;
+			const float y0 = here ? jy(j) : std::fmin(lay::kCardH - 40.f, jy(j) + 90.f);
 			const Curve cv(x0, y0, plugX_, plugY_);
 			col = g_.colour;
 			for (int i = 0; i < lay::kHeld; ++i) {
@@ -763,19 +897,30 @@ private:
 	// ---- parameters that changed (host, skin) -----------------------------------------------------------------------------
 	void handleDirty()
 	{
+		const long long now = nowMs();
+		for (int d = 0; d < 2; ++d) { // the arrows (MPC may deliver a touch twice, a moment apart)
+			if (!(d ? nextTaps_ : prevTaps_).exchange(0) || now - lastStep_[d] < 200) continue;
+			lastStep_[d] = now;
+			step(d ? 1 : -1);
+		}
+		const long long loading = loadingSince_.load();
+		if (loading && now - loading < 2000) return; // a state is coming in
 		if (!anyDirty_.exchange(false)) return;
 		for (int i = 0; i < prm::kNum; ++i) {
 			if (!dirty_[size_t(i)].exchange(0)) continue;
 			pushed_[size_t(i)] = values_[size_t(i)]->load();
-			if (i == prm::k_ui_open) {   // a covered position's plate opens the picker of the card over it
-				const int k = getInt(i) - 1;
-				if (k >= 0) {
-					const int o = owner(caseShown_ * NV + k);
-					if (o >= 0) pushValue(i, float(o % NV + 1));
+			if (i == prm::k_ui_open) {   // a covered column's plate opens the picker of the card over it
+				int k = getInt(i) - 1;
+				if (k >= 0 && k < NV && colSlot_[k] == -1) {
+					while (k > 0 && colSlot_[k] == -1) --k;
+					pushValue(i, float(k + 1));
 				}
-			} else if (i == prm::k_case_view) {
-				const int c = getInt(i);
-				if (c != caseShown_) showCase(c);
+			} else if (i == prm::k_scroll) {
+				if (getInt(i) != first_) scrollTo(getInt(i));
+			} else if (i == prm::k_focus_req) {
+				const int v = getInt(i) - 1;
+				if (v >= 0 && v / lay::kBanks < NV && colSlot_[v / lay::kBanks] >= 0) setFocus(colSlot_[v / lay::kBanks], v % lay::kBanks);
+				if (v >= 0) pushValue(i, 0.f);
 			} else if (i == prm::k_clear) {
 				if (getBool(i)) {
 					std::lock_guard<std::mutex> l(patchMu_);
@@ -787,48 +932,57 @@ private:
 				}
 			} else if (i == prm::k_cables || i == prm::k_map) {
 				chainsDirty_ = framesDirty_ = true;
+			} else if (i == prm::k_out_level) {
+				applyControl(kStripSlot, 0, get(i));
+			} else if (i >= prm::k_q01 && i < prm::k_q01 + lay::kQ) {
+				const lay::Bank *bk = bank();
+				if (bk && i - prm::k_q01 < bk->n) setControl(focusSlot_, bk->ctl[i - prm::k_q01], get(i), i);
 			} else if (i >= prm::k_s00_module && i < prm::k_v0_module) {
 				const int s = (i - prm::k_s00_module) / prm::kSlotStride, c = (i - prm::k_s00_module) % prm::kSlotStride - 1;
 				if (c < 0) setSlotModule(s, getInt(i), false);
-				else {
-					applyControl(s, c, get(i));
-					if (s / NV == caseShown_) pushValue(viewControlParam(s % NV, c), get(i));
-				}
+				else setControl(s, c, get(i), i);
 			} else if (i >= prm::k_v0_module && i < prm::k_v0_module + NV * prm::kViewStride) {
 				const int k = (i - prm::k_v0_module) / prm::kViewStride, o = (i - prm::k_v0_module) % prm::kViewStride;
-				const int s = caseShown_ * NV + k;
+				const int s = colSlot_[k];
 				if (o == 0) {
-					if (getInt(i) != lay::kCovered) setSlotModule(s, getInt(i), true);
+					if (s >= 0 && getInt(i) != lay::kCovered) setSlotModule(s, getInt(i), true);
 					else syncView(k);
 					pushValue(prm::k_ui_open, 0.f);   // the picker closes once a module is chosen
 				}
-				else if (o <= NC) {
-					pushValue(slotControlParam(s, o - 1), get(i)); // also tells the host (automation)
-					applyControl(s, o - 1, get(i));
-					const TypeInfo *ti = info(s);
-					if (ti && o - 1 < int(ti->steps.size()) && ti->steps[size_t(o - 1)] > 1) { // stepped: snap the view to its detent
-						const float snapped = paramValue(ti->steps[size_t(o - 1)], engineValue(ti->steps[size_t(o - 1)], get(i)));
-						pushed_[size_t(i)] = -1.f;
-						pushValue(i, snapped);
-						pushValue(slotControlParam(s, o - 1), snapped);
-					}
-				}
+				else if (o <= NC && s >= 0) setControl(s, o - 1, get(i), i);
 			}
+		}
+		if (resync_.exchange(false)) { // after a load: everything on screen from the slots
+			applyControl(kStripSlot, 0, get(prm::k_out_level));
+			first_ = std::clamp(getInt(prm::k_scroll), 0, NS - 1);
+			syncAll();
+			setFocus(loadFocus_.load(), loadBank_.load());
 		}
 	}
 
 	void workerMain()
 	{
-		long long lastStat = nowMs(), lastStatus = 0;
+		long long lastStat = nowMs(), lastStatus = 0, lastLed = 0;
 		lastPump_ = lastStat;
 		bool first = true;
 		while (!quit_.load()) {
 			std::this_thread::sleep_for(std::chrono::milliseconds(4));
 			const long long now = nowMs();
-			if (first) { showCase(0); first = false; }
+			if (first) {
+				first_ = std::clamp(getInt(prm::k_scroll), 0, NS - 1);
+				layColumns();
+				syncAll();
+				setFocus(focusSlot_, focusBank_);
+				first = false;
+			}
 			const unsigned s = touchSeq_.load();
 			if (s != lastSeq_) { lastSeq_ = s; onTouch(); }
 			handleDirty();
+			edgeTick();
+			if (now - lastLed >= 100) {
+				lastLed = now;
+				pushValue(prm::k_limit, limitSeen_.exchange(false) ? 1.f : 0.f);
+			}
 			if (cablesDirty_.exchange(false)) { rebuildRack(); chainsDirty_ = framesDirty_ = true; }
 			if (chainsDirty_) { chainsDirty_ = false; layoutChains(); framesDirty_ = true; }
 			if (framesDirty_) { framesDirty_ = false; updateFrames(); }
@@ -846,7 +1000,12 @@ private:
 					st = jackName(g_.fixedJack) + "  >  " + (g_.hover >= 0 ? jackName(g_.hover) : std::string("..."));
 				} else {
 					std::lock_guard<std::mutex> l(patchMu_);
-					st = "page " + std::to_string(caseShown_ + 1) + "   " + std::to_string(cables_.size()) + " cables";
+					const lay::Bank *bk = bank();
+					if (bk) {
+						const std::string m = info(focusSlot_)->name;
+						st = "Q-Links: " + m + (m == bk->title ? "" : std::string(" ") + bk->title) + "    ";
+					}
+					st += std::to_string(cables_.size()) + " cables";
 				}
 				setStatus(st);
 			}
@@ -871,7 +1030,13 @@ private:
 	std::atomic<unsigned> touchSeq_{0};
 	unsigned lastSeq_ = 0;
 	Gesture g_;
-	int sel_ = -1, nextColour_ = 0, caseShown_ = 0, pushes_ = 0, statusCounter_ = 0, logLines_ = 0;
+	int sel_ = -1, nextColour_ = 0, first_ = 0, pushes_ = 0, statusCounter_ = 0, logLines_ = 0;
+	int colSlot_[NV] = {}, focusSlot_ = -1, focusBank_ = 0;
+	std::atomic<int> qType_[lay::kQ] = {}, qCtl_[lay::kQ] = {}, prevTaps_{0}, nextTaps_{0};
+	std::atomic<bool> limitSeen_{false}, namesDirty_{false}, resync_{false};
+	std::atomic<long long> loadingSince_{0};
+	std::atomic<int> loadFocus_{-1}, loadBank_{0};
+	long long lastStep_[2] = {};
 	std::vector<int> far_;
 	float plugX_ = 0, plugY_ = 0, budget_ = 0;
 	bool framesDirty_ = true, chainsDirty_ = true, heldDirty_ = true, pumping_ = false, statusDirty_ = true;

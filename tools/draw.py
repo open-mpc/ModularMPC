@@ -131,7 +131,7 @@ def slot(img, cx, y0, y1, wpx, ticks=11, scale="10", tick_w=None, ink_size=None,
         d.line((cx - g - tw, y, cx - g, y), fill=INK + (255,), width=int(lw))
         d.line((cx + g, y, cx + g + tw, y), fill=INK + (255,), width=int(lw))
     s = ink_size or wpx * 1.4
-    labels = {"10": ("10", "5", "0"), "min50": ("MIN", "", "50%"), "long": ("LONG", "", "SHORT"), "pm12": ("+12", "0", "-12")}[scale]
+    labels = {"": ("", "", ""), "10": ("10", "5", "0"), "min50": ("MIN", "", "50%"), "long": ("LONG", "", "SHORT"), "pm12": ("+12", "0", "-12")}[scale]
     for lab, frac in zip(labels, (0, 0.5, 1)):
         if lab:
             y = y0 + wpx + (y1 - y0 - 2 * wpx) * frac

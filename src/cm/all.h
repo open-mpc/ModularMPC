@@ -1,4 +1,5 @@
-// Every module type, in the order of the plugin's module menu (append only: saved patches store this index).
+// Every module type, in the order of the plugin's module menu (append only from the first release: saved patches store this
+// index). OUTPUT and STRIP (the fixed bottom row) are not on the menu.
 #pragma once
 
 #include <memory>
@@ -26,7 +27,7 @@ namespace cm {
 inline const std::vector<std::string> &moduleTypes()
 {
 	// never destroyed: static destructors at dlclose crash the zig builds (as Jupe-6)
-	static const std::vector<std::string> &t = *new std::vector<std::string>{"110", "112", "121", "130", "131", "132", "140", "150", "165", "172", "173", "174", "182", "MIDI-CV", "OUTPUT"};
+	static const std::vector<std::string> &t = *new std::vector<std::string>{"110", "112", "121", "130", "131", "132", "140", "150", "165", "172", "173", "174", "182", "MIDI-CV", "CV EXP"};
 	return t;
 }
 
@@ -46,7 +47,9 @@ inline std::unique_ptr<Module> makeModule(const std::string &type)
 	if (type == "174") return std::make_unique<Module174>();
 	if (type == "182") return std::make_unique<Module182>();
 	if (type == "MIDI-CV") return std::make_unique<MidiCv>();
+	if (type == "CV EXP") return std::make_unique<MidiExp>();
 	if (type == "OUTPUT") return std::make_unique<OutputModule>();
+	if (type == "STRIP") return std::make_unique<StripModule>();
 	return nullptr;
 }
 

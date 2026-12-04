@@ -140,13 +140,13 @@ public:
 		for (int i = 0; i < n; ++i) {
 			double a[2], b[2];
 			for (int k = 0; k < 2; ++k) {
-				Bus bus = m_keys ? m_keys->bus() : Bus();
+				Bus bus = onBus(m_keys ? m_keys->bus() : Bus());
 				a[k] = b[k] = 0;
 				for (int s : m_order) {
 					Module &m = *m_modules[size_t(s)];
 					m.tick(bus);
 					if (&m == m_keys)
-						bus = m_keys->bus();
+						bus = onBus(m_keys->bus());
 				}
 				for (AudioSink *o : m_outputs) {
 					a[k] += o->left;
@@ -159,6 +159,7 @@ public:
 	}
 
 private:
+	Bus onBus(const Bus &b) const { return m_strip ? m_strip->feed(b) : b; }
 	bool valid(JackRef j) const
 	{
 		return j.slot >= 0 && j.slot < slots() && m_modules[size_t(j.slot)] && j.jack >= 0 &&
@@ -233,12 +234,25 @@ private:
 			m_order.push_back(s);
 		};
 		m_keys = nullptr;
-		for (int s = 0; s < slots(); ++s)
+		m_strip = nullptr;
+		for (int s = 0; s < slots(); ++s) {
 			if (auto *k = dynamic_cast<MidiCv *>(m_modules[size_t(s)].get())) {
 				if (!m_keys)
 					m_keys = k; // the first keyboard feeds the case's bus
 				visit(s);
 			}
+			if (auto *b = dynamic_cast<StripModule *>(m_modules[size_t(s)].get()))
+				m_strip = b;
+		}
+		bool expanded = false;
+		for (int s = 0; s < slots(); ++s)
+			if (auto *x = dynamic_cast<MidiExp *>(m_modules[size_t(s)].get())) {
+				x->keys = m_keys;
+				expanded = true;
+				visit(s);
+			}
+		if (m_keys && !expanded)
+			m_keys->poly = false;
 		for (int s = 0; s < slots(); ++s)
 			visit(s);
 		m_outputs.clear();
@@ -253,6 +267,7 @@ private:
 	std::vector<int> m_order;
 	std::vector<AudioSink *> m_outputs;
 	MidiCv *m_keys = nullptr;
+	StripModule *m_strip = nullptr;
 	Decimator m_decL, m_decR;
 };
 

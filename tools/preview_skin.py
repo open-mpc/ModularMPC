@@ -1,37 +1,18 @@
 #!/usr/bin/env python3
-"""Compose the RACK page from skins/TUI.json with some modules in the slots, controls at their defaults.
-    python3 tools/preview_skin.py out.png 110 140 121 150 OUTPUT"""
+"""Compose a page from skins/TUI.json with the parameter values the plugin held (tests/plugin_test.cpp writes them):
+    ./build/plugin_test build/centum_asan.so build/dump && python3 tools/preview_skin.py build/dump/default.txt out.png [tab]"""
 import json, sys, os
 from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from make_skin import read_modules, full_params
+import draw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-mods = read_modules(os.path.join(ROOT, "build", "modules.txt"))
-types = [m["type"] for m in mods]
-params = full_params(types)
-pid = {p[0]: n for n, p in enumerate(params)}
-vals = [0.0] * len(params)
-menu = len(types) + 1
-from cards import CARDS
-vmenu = len(types) + 2          # Empty, the types, Covered
-k = 0
-for t in sys.argv[2:]:
-    if k >= 4:
-        break
-    if t == "-":
-        k += 1
-        continue
-    ti = types.index(t) + 1
-    vals[pid["v%d_module" % k]] = ti / (vmenu - 1)
-    for cn, (name, steps, default) in enumerate(mods[ti - 1]["controls"]):
-        vals[pid["v%d_c%02d" % (k, cn + 1)]] = default / (steps - 1) if steps > 1 else default
-    for c in range(1, CARDS[t][0]):
-        if k + c < 4:
-            vals[pid["v%d_module" % (k + c)]] = 1.0
-    k += CARDS[t][0]
-if os.environ.get("PICK"):
-    vals[pid["ui_open"]] = int(os.environ["PICK"]) / 4.0
+vals, status = {}, ""
+for line in open(sys.argv[1]):
+    k, _, v = line.rstrip("\n").partition(" ")
+    if k == "status": status = v
+    else: vals[int(k)] = float(v)
+tab = int(sys.argv[3]) if len(sys.argv) > 3 else 0
 tui = json.load(open(os.path.join(ROOT, "skins", "TUI.json")))["pageData"]
 defs = {d["key"]: d["value"] for d in tui["componentDefinitions"]["localComponentDefinitions"]}
 def val(h):
@@ -42,7 +23,12 @@ def img(f):
     if f not in cache:
         cache[f] = Image.open(os.path.join(ROOT, "skins", f)).convert("RGBA")
     return cache[f]
-for w in tui["tabs"][0]["componentDefinition"]["componentsData"]:
+def put(im, x, y):          # clipped to the page, as the host does
+    l, t = max(0, -x), max(0, -y)
+    r, b = min(im.width, 1280 - x), min(im.height, 628 - y)
+    if r > l and b > t:
+        page.alpha_composite(im.crop((l, t, r, b)), (x + l, y + t))
+for w in tui["tabs"][tab]["componentDefinition"]["componentsData"]:
     x, y, bw, bh = map(int, w["bounds"]["bounds"].split())
     hidden = False
     for h in w["bounds"].get("additionalInvalidatingHandles", []):
@@ -51,23 +37,31 @@ for w in tui["tabs"][0]["componentDefinition"]["componentsData"]:
     if hidden:
         continue
     cd = w["componentData"]
-    d = cd["data"]
-    typ = cd["type"]
-    if typ in defs and typ.startswith("ctl_"):
+    d, typ = cd["data"], cd["type"]
+    if typ.startswith("ctl_"):
         k = defs[typ]["componentsData"][0]["componentData"]["data"]
-        s = img(k["filmStrip"])
-        n = k["numFrames"]
+        s, n = img(k["filmStrip"]), k["numFrames"]
         fh = s.height // n
         f = round(val(w["handle remapping"]["map"][0]["value"]) * (n - 1))
-        fr = s.crop((0, f * fh, s.width, (f + 1) * fh))
-        page.alpha_composite(fr, (x, y))
+        put(s.crop((0, f * fh, s.width, (f + 1) * fh)), x, y)
     elif typ == "Image":
         if d["imageType"] == "FilmStrip":
-            s = img(d["image"]); n = d["numFrames"]; fh = s.height // n
+            s, n = img(d["image"]), d["numFrames"]
+            fh = s.height // n
             f = round(val(d["handleName"]) * (n - 1))
-            page.alpha_composite(s.crop((0, f * fh, s.width, (f + 1) * fh)), (x, y))
+            put(s.crop((0, f * fh, s.width, (f + 1) * fh)), x, y)
         else:
-            page.alpha_composite(img(d["image"]), (x, y))
+            put(img(d["image"]), x, y)
+    elif typ == "XYPad":
+        if "ResetOnGestureEnd" not in d["xPositionHandle"]:
+            p = img(d["image"])
+            put(p, int(round(x + val(d["xPositionHandle"]) * bw - p.width / 2)), int(round(y + (1 - val(d["yPositionHandle"])) * bh - p.height / 2)))
     elif typ == "Button":
-        page.alpha_composite(img(d["offImage"]), (x, y))
-page.convert("RGB").save(sys.argv[1])
+        on = False
+        if "ResetOnGestureEnd" not in d["handleName"] and d["numButtonsInGroup"] >= 1:
+            n = d["numButtonsInGroup"]
+            on = round(val(d["handleName"]) * (n - 1 if n > 1 else 1)) == d["buttonId"]
+        put(img(d["onImage" if on else "offImage"]), x, y) if img(d["offImage"]).width > 8 else None
+    elif typ == "Label":
+        draw.text(page, status, x, y + bh / 2, 13, colour=(255, 216, 74), align="l", squeeze=1.0)
+page.convert("RGB").save(sys.argv[2])

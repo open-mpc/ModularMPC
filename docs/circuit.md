@@ -93,10 +93,12 @@ The 110's VCA board (180k SIG INs, 100k MOD INs, INITIAL GAIN 150k) twice. EXPON
 - S&H: IC3B buffer, Q6 JFET switch pulsed by C10 / R45 (.0022 uF, 100k: about 0.2 ms), C8 .022 uF, IC4B; LAG TIME 1M (A) into C9
   2.2 uF, IC4A. Samples on the clock's rising edge (> 2 V).
 
-## MIDI-CV and OUTPUT (our own; `midicv.h`, `output.h`)
+## MIDI-CV, CV EXP, STRIP and OUTPUT (our own; `midicv.h`, `output.h`)
 Not circuits, but they copy the 180 keyboard (p.16, read 2026-12-04): CV 1 V/oct with 1 V = 130.8 Hz at 8' (0 V = MIDI 36), GATE
--0.96 / +13.6 V, TRIG +15 V for 2 ms, portamento VR1 2M (A) into C5 1 uF (180: "0 - 10 s"). OUTPUT: 5 V = half
-of full scale at LEVEL 10.
+-0.96 / +13.6 V, TRIG +15 V for 2 ms, portamento VR1 2M (A) into C5 1 uF (180: "0 - 10 s"). MIDI-CV is one voice and feeds the
+case's keyboard bus; CV EXP adds voices 2-4 (MONO / POLY). STRIP is the fixed bottom row, after the 191J's: L / R / MONO and LEVEL
+(5 V = half of full scale at 10), a limit lamp, and the bus on jacks (a cable into CV / GATE / TRIG IN takes that line over, one
+oversampled sample late; the OUT jacks carry the bus). OUTPUT is the strip's output alone, kept for the engine tests.
 
 ## The rack (`rack.h`)
 Runs at 2x the host rate, half-band decimator at the output. Cables make nets; outputs on one net average (equal 1k outputs);

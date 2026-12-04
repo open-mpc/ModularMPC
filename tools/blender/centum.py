@@ -140,6 +140,10 @@ def panel(p):
         led(x, y, tuple(col))
     for x, y in p["screws"]:
         screw(x, y, 2.9 * PXMM, kind="phillips")
+    if p["type"] == "strip":       # the bottom row's wooden end cheeks (after the 191J's case ends)
+        wood = mat("wood", (0.105, 0.040, 0.017), 0.42, spec=0.45, coat=0.3, noise_bump=0.12, noise_col=0.45)
+        for cx in (14, W - 14):
+            rbox("cheek", 28, H + 6, 0.12, cx, H / 2, 0.0, wood, 0.03)
     # the panel's edge: a slightly darker chamfer all round
     for nm, ww, hh, cx, cy in (("en", W, 3, W / 2, 1.5), ("es", W, 3, W / 2, H - 1.5), ("ew", 3, H, 1.5, H / 2), ("ee", 3, H, W - 1.5, H / 2)):
         rbox(nm, ww, hh, 0.004, cx, cy, 0.0, mat("edge", tuple(v * 0.7 for v in GREY), 0.5))
@@ -226,7 +230,7 @@ def render_panel(p):
     clear(); sc.render.film_transparent = False
     (void if p["type"].startswith("blank") else panel)(p)
     set_view(W / 2, H / 2, W, H)
-    sc.render.filepath = os.path.join(OUT, "bg_%s.png" % p["type"].lower().replace("-", "")); bpy.ops.render.render(write_still=True)
+    sc.render.filepath = os.path.join(OUT, "bg_%s.png" % p["type"].lower().replace("-", "").replace(" ", "")); bpy.ops.render.render(write_still=True)
     print("done panel", p["type"])
 
 

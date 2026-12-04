@@ -62,14 +62,36 @@ static std::string chunk()
 	const size_t at = s.find("centum1;");
 	return at == std::string::npos ? "?" : s.substr(at);
 }
-static float jx(int type, int k, int j) { return k * lay::kModW + lay::kType[type].jacks[j].x; }
-static float jy(int type, int j) { return lay::kRackY + lay::kType[type].jacks[j].y; }
+static float jx(int type, int k, int j) { return k * lay::kColW + lay::kType[type].jacks[j].x; }
+static float jy(int type, int j) { return lay::kType[type].jacks[j].y; }
+static float sx(int j) { return lay::kType[lay::kStrip].jacks[j].x; }
+static float sy(int j) { return lay::kStripY + lay::kType[lay::kStrip].jacks[j].y; }
 static int typeIndex(const char *n) { for (int t = 0; t < lay::kTypes; ++t) if (!strcmp(lay::kType[t].name, n)) return t; return -1; }
+static void set(const char *id, float v, int ms = 80) { e->setParameter(e, idx(id), v); sleepMs(ms); }
+static float val(const char *id) { return e->getParameter(e, idx(id)); }
+static std::string text(const char *id, int op)
+{
+	char b[256] = {};
+	e->dispatcher(e, op, idx(id), 0, b, 0);
+	return b;
+}
+static void tapButton(const char *id) { set(id, 1.f, 20); set(id, 0.f, 260); }
+static const char *dumpDir = nullptr;
+static void dump(const char *name) // every parameter, for tools/preview_skin.py
+{
+	if (!dumpDir) return;
+	sleepMs(900);
+	FILE *f = fopen((std::string(dumpDir) + "/" + name + ".txt").c_str(), "w");
+	for (int i = 0; i < prm::kNum; ++i) fprintf(f, "%d %.6f\n", i, double(e->getParameter(e, i)));
+	fprintf(f, "status %s\n", text("status", effGetParamDisplay).c_str());
+	fclose(f);
+}
 
 int main(int argc, char **argv)
 {
 	void *h = dlopen(argv[1], RTLD_NOW);
 	if (!h) { printf("dlopen: %s\n", dlerror()); return 1; }
+	if (argc > 2) dumpDir = argv[2];
 	auto entry = (AEffect * (*)(audioMasterCallback)) dlsym(h, "VSTPluginMain");
 	e = entry(host);
 	check("parameters", e->numParams, prm::kNum, prm::kNum);
@@ -77,74 +99,104 @@ int main(int argc, char **argv)
 	e->dispatcher(e, effSetSampleRate, 0, 0, nullptr, 48000.f);
 	e->dispatcher(e, effSetBlockSize, 0, 256, nullptr, 0);
 	e->dispatcher(e, effMainsChanged, 0, 1, nullptr, 0);
-	sleepMs(100);
-	const int t110 = typeIndex("110"), t140 = typeIndex("140"), tOut = typeIndex("OUTPUT"), tMidi = typeIndex("MIDI-CV");
+	sleepMs(200);
+	const int t110 = typeIndex("110"), t140 = typeIndex("140"), t121 = typeIndex("121"), tMidi = typeIndex("MIDI-CV");
 	const float vmenu = float(lay::kTypes + 1);   // view menu: Empty, the types, Covered
-	check("page 1, position 0: the 110", e->getParameter(e, idx("v0_module")) * vmenu, t110 + 1 - 0.01, t110 + 1 + 0.01);
-	check("positions 1 and 2: covered by it", e->getParameter(e, idx("v1_module")) * vmenu, lay::kCovered - 0.01, lay::kCovered + 0.01);
-	check("position 3: OUTPUT", e->getParameter(e, idx("v3_module")) * vmenu, tOut + 1 - 0.01, tOut + 1 + 0.01);
+	auto view = [&](const char *id) { return double(val(id) * vmenu); };
+	check("column 0: MIDI-CV (half a unit)", view("v0_module"), tMidi + 1 - 0.01, tMidi + 1 + 0.01);
+	check("column 1: the 110", view("v1_module"), t110 + 1 - 0.01, t110 + 1 + 0.01);
+	check("columns 2-6: covered by it", view("v6_module"), lay::kCovered - 0.01, lay::kCovered + 0.01);
+	check("column 7: the 140, cut off at the right edge", view("v7_module"), t140 + 1 - 0.01, t140 + 1 + 0.01);
+	check("default Q-Links: the 110's filter", text("q01", effGetParamName) == "VCF SIG 1", 1, 1);
+	check("their badges and corners shown", val("bv00") + val("cnv"), 2, 2);
 	check("silent with no note", render(0.3), 0, 1e-4);
 	midi(0x90, 57, 100);
-	const double on = render(0.5);
-	check("default patch plays a note, rms", on, 0.01, 0.5);
+	check("default patch plays a note, rms", render(0.5), 0.01, 0.5);
 	midi(0x80, 57, 0);
 	render(1.5);
 	check("released", render(0.3), 0, 2e-3);
+	dump("default");
 	const std::string c0 = chunk();
 	printf("     state: %s\n", c0.c_str());
-	// drag the 110's VCA OUT LOW (jack 6) to OUTPUT's L (jack 0, position 3)
-	const float ax = jx(t110, 0, 6), ay = jy(t110, 6), bx = jx(tOut, 3, 0), by = jy(tOut, 0);
+	// drag the 110's VCA OUT LOW (jack 6) to the bottom row's L (strip jack 0)
+	const float ax = jx(t110, 1, 6), ay = jy(t110, 6), bx = sx(0), by = sy(0);
 	touch(ax, ay);
 	for (int i = 1; i <= 12; ++i) touch(ax + (bx - ax) * i / 12, ay + (by - ay) * i / 12);
 	lift();
 	sleepMs(30);
 	const std::string c1 = chunk();
 	printf("     after the drag: %s\n", c1.c_str());
-	check("drag made a cable", c1.size() > c0.size(), 1, 1);
+	check("drag to the bottom row made a cable", c1.size() > c0.size(), 1, 1);
 	// tap-tap: VCO OUT (1) to VCF SIG IN 2 (3)
-	touch(jx(t110, 0, 1), jy(t110, 1)); lift();
-	touch(jx(t110, 0, 3), jy(t110, 3)); lift();
+	touch(jx(t110, 1, 1), jy(t110, 1)); lift();
+	touch(jx(t110, 1, 3), jy(t110, 3)); lift();
 	sleepMs(30);
 	check("tap-tap made a cable", chunk().size() > c1.size(), 1, 1);
-	// output to output is refused: VCA OUT HIGH (7) to VCO OUT (1)
 	const std::string c2 = chunk();
-	touch(jx(t110, 0, 7), jy(t110, 7)); lift();
-	touch(jx(t110, 0, 1), jy(t110, 1)); lift();
+	touch(jx(t110, 1, 7), jy(t110, 7)); lift();
+	touch(jx(t110, 1, 1), jy(t110, 1)); lift();
 	sleepMs(30);
 	check("output to output refused", chunk() == c2, 1, 1);
-	// page 2 holds MIDI-CV at position 0
-	e->setParameter(e, prm::k_case_view, 1.f / 5.f);
-	sleepMs(60);
-	check("page 2, position 0: MIDI-CV", e->getParameter(e, idx("v0_module")) * vmenu, tMidi + 1 - 0.01, tMidi + 1 + 0.01);
-	// page 3: put a 121 (3 units) at position 0 from the picker
-	e->setParameter(e, prm::k_case_view, 2.f / 5.f);
-	sleepMs(60);
-	const int t121 = typeIndex("121"), t131 = typeIndex("131");
-	e->setParameter(e, idx("ui_open"), 1.f / 4.f);
-	sleepMs(30);
-	e->setParameter(e, idx("v0_module"), float(t121 + 1) / vmenu);
-	sleepMs(60);
-	check("picking a module closes the picker", e->getParameter(e, idx("ui_open")), 0, 0.001);
-	check("slot 8 now a 121", e->getParameter(e, idx("s08_module")) * 15, t121 + 1 - 0.01, t121 + 1 + 0.01);
-	check("its A SIG 1 default (0.85) in the slot parameter", e->getParameter(e, idx("s08_c01")), 0.84, 0.86);
-	check("position 2 now covered", e->getParameter(e, idx("v2_module")) * vmenu, lay::kCovered - 0.01, lay::kCovered + 0.01);
-	// a 131 (2 units) does not fit at position 3: refused, the view shows Empty again
-	e->setParameter(e, idx("v3_module"), float(t131 + 1) / vmenu);
-	sleepMs(60);
-	check("a card that does not fit is refused", e->getParameter(e, idx("s11_module")), 0, 0.001);
-	check("and the view shows the slot as it is", e->getParameter(e, idx("v3_module")), 0, 0.001);
-	// a covered position's plate opens the owner's picker
-	e->setParameter(e, idx("ui_open"), 2.f / 4.f);
-	sleepMs(40);
-	check("covered plate opens the 121's picker", e->getParameter(e, idx("ui_open")) * 4, 0.99, 1.01);
-	e->setParameter(e, idx("ui_open"), 0.f);
-	// moving a view control moves the slot parameter (the 110's CUTOFF: page 1, slot 0, control 6)
-	e->setParameter(e, prm::k_case_view, 0.f);
-	sleepMs(60);
-	e->setParameter(e, idx("v0_c07"), 0.1f);
-	sleepMs(30);
-	check("view control reaches the slot", e->getParameter(e, idx("s00_c07")), 0.099, 0.101);
-	// state round trip into a second instance
+	set("cables", 1.f, 700);
+	dump("full");
+	set("cables", 0.f);
+	// Q-Links: turn the third (the cutoff), then take the VCA section
+	check("Q-Link 3 is the cutoff", text("q03", effGetParamName) == "CUTOFF", 1, 1);
+	set("q03", 0.2f);
+	check("it moves the slot's control (110 CUTOFF)", val("s01_c07"), 0.199, 0.201);
+	check("and the knob on screen", val("v1_c07"), 0.199, 0.201);
+	check("shown as 0-10", text("q03", effGetParamDisplay) == "2.0", 1, 1);
+	set("v1_c07", 0.6f);
+	check("moving the control on screen moves the Q-Link", val("q03"), 0.599, 0.601);
+	const float nreq = float(lay::kCols * lay::kBanks);
+	set("focus_req", float(1 * lay::kBanks + 0 + 1) / nreq, 150); // column 1, first section: VCO
+	check("tap the VCO heading: Q-Links to the VCO", text("q01", effGetParamName).rfind("PW", 0) == 0, 1, 1);
+	std::string names;
+	for (int i = 1; i <= 6; ++i) { char id[8]; snprintf(id, sizeof id, "q%02d", i); names += text(id, effGetParamName) + "=" + text(id, effGetParamDisplay) + "  "; }
+	printf("     VCO Q-Links: %s\n", names.c_str());
+	check("an unused Q-Link says so", text("q16", effGetParamDisplay) == "-", 1, 1);
+	dump("vco");
+	// the arrows: one module at a time
+	tapButton("next");
+	check("> : the 110 at the left edge", view("v0_module"), t110 + 1 - 0.01, t110 + 1 + 0.01);
+	check("the 140 now starts at column 6", view("v6_module"), t140 + 1 - 0.01, t140 + 1 + 0.01);
+	check("scroll parameter follows", val("scroll") * (lay::kSlots - 1), 0.99, 1.01);
+	dump("scrolled");
+	tapButton("prev");
+	check("< : back to MIDI-CV", view("v0_module"), tMidi + 1 - 0.01, tMidi + 1 + 0.01);
+	// jump along the rack bar to an empty slot and add a 121 (3 units) there
+	set("scroll", 10.f / (lay::kSlots - 1));
+	check("jump to slot 11: empty case", view("v0_module"), 0, 0.01);
+	set("ui_open", 1.f / lay::kCols);
+	set("v0_module", float(t121 + 1) / vmenu, 150);
+	check("picking a module closes the picker", val("ui_open"), 0, 0.001);
+	check("slot 11 now a 121", val("s10_module") * lay::kTypes, t121 + 1 - 0.01, t121 + 1 + 0.01);
+	check("its A SIG 1 default (0.85) in the slot parameter", val("s10_c01"), 0.84, 0.86);
+	check("column 5 covered", view("v5_module"), lay::kCovered - 0.01, lay::kCovered + 0.01);
+	check("the new module takes the Q-Links", text("q01", effGetParamName).rfind("A ", 0) == 0, 1, 1);
+	set("ui_open", 2.f / lay::kCols);
+	check("covered plate opens the 121's picker", val("ui_open") * lay::kCols, 0.99, 1.01);
+	set("ui_open", 0.f);
+	set("v6_module", float(t140 + 1) / vmenu, 150);
+	check("a module past it, cut off by the edge", val("s11_module") * lay::kTypes, t140 + 1 - 0.01, t140 + 1 + 0.01);
+	dump("added");
+	set("scroll", 0.f, 150);
+	// the output fader in the bottom row
+	midi(0x90, 60, 100);
+	const double loud = render(0.4);
+	set("out_level", 0.f);
+	render(0.2);
+	check("output fader down: silent", render(0.2), 0, 1e-4);
+	set("out_level", 0.9f);
+	render(0.2);
+	check("and up again", render(0.2), loud * 0.3, loud * 3);
+	midi(0x80, 60, 0);
+	// state round trip into a second instance, with the Q-Links on a section a new instance does not start on
+	set("scroll", 1.f / (lay::kSlots - 1), 150);
+	set("focus_req", float(0 * lay::kBanks + 2 + 1) / float(lay::kCols * lay::kBanks), 150); // column 0, the 110's VCA
+	set("s01_c07", 0.33f);
+	const float cutoff = val("s01_c07"), pw = val("s01_c01"), gain = val("q01");
+	const std::string qn = text("q01", effGetParamName);
 	void *p = nullptr;
 	VstIntPtr n = e->dispatcher(e, effGetChunk, 0, 0, &p, 0);
 	std::vector<char> saved((char *)p, (char *)p + n);
@@ -154,11 +206,14 @@ int main(int argc, char **argv)
 	e2->dispatcher(e2, effSetSampleRate, 0, 0, nullptr, 48000.f);
 	e2->dispatcher(e2, effMainsChanged, 0, 1, nullptr, 0);
 	e2->dispatcher(e2, effSetChunk, 0, VstIntPtr(saved.size()), saved.data(), 0);
-	sleepMs(200);
+	sleepMs(300);
 	std::swap(e, e2);
 	check("second instance: same cables", chunk() == before, 1, 1);
-	check("second instance: slot 8 a 121", e->getParameter(e, idx("s08_module")) * 15, t121 + 1 - 0.01, t121 + 1 + 0.01);
+	check("second instance: slot 11 a 121", val("s10_module") * lay::kTypes, t121 + 1 - 0.01, t121 + 1 + 0.01);
+	check("second instance: same place in the rack", view("v0_module"), t110 + 1 - 0.01, t110 + 1 + 0.01);
 	midi(0x90, 60, 100);
+	check("second instance: controls as saved", std::fabs(val("s01_c07") - cutoff) + std::fabs(val("s01_c01") - pw), 0, 1e-4);
+	check("second instance: Q-Links on the same section", text("q01", effGetParamName) == qn && std::fabs(val("q01") - gain) < 1e-4, 1, 1);
 	check("second instance plays", render(0.5), 0.005, 0.8);
 	e->dispatcher(e, effMainsChanged, 0, 0, nullptr, 0);
 	e->dispatcher(e, effClose, 0, 0, nullptr, 0);

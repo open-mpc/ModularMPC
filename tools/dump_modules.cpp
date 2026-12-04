@@ -4,7 +4,9 @@
 #include "cm/all.h"
 int main()
 {
-	for (auto &m : cm::allModules()) {
+	auto all = cm::allModules();
+	all.push_back(cm::makeModule("STRIP")); // last: the fixed bottom row, not on the menu
+	for (auto &m : all) {
 		std::printf("MODULE %s\n", m->type());
 		for (auto &j : m->jacks)
 			std::printf("J %s|%d\n", j.name, int(j.isOutput));

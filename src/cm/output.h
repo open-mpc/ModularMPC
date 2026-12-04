@@ -55,4 +55,35 @@ private:
 	double m_gain = -1, m_smooth = 1;
 };
 
+// STRIP: the case's bottom row, after the 191J's: the output (L, R, MONO, LEVEL) and the keyboard bus on jacks. A cable into
+// CV / GATE / TRIG IN takes that line of the bus over; the OUT jacks carry what is on the bus.
+class StripModule : public OutputModule {
+public:
+	enum { kCvIn = 3, kGateIn, kTrigIn, kCvOut, kGateOut, kTrigOut };
+	StripModule()
+	{
+		addIn("CV IN");
+		addIn("GATE IN");
+		addIn("TRIG IN");
+		addOut("CV OUT");
+		addOut("GATE OUT");
+		addOut("TRIG OUT");
+	}
+	const char *type() const override { return "STRIP"; }
+	Bus feed(Bus b) const
+	{
+		b.cv = jacks[kCvIn].read(b.cv);
+		b.gate = jacks[kGateIn].read(b.gate);
+		b.trig = jacks[kTrigIn].read(b.trig);
+		return b;
+	}
+	void tick(const Bus &bus) override
+	{
+		OutputModule::tick(bus);
+		jacks[kCvOut].out = bus.cv;
+		jacks[kGateOut].out = bus.gate;
+		jacks[kTrigOut].out = bus.trig;
+	}
+};
+
 } // namespace cm

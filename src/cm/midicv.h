@@ -1,8 +1,7 @@
-// MIDI-CV: our own module, in the 100M's manner: the MPC's MIDI as the voltages a 180 / 184 keyboard would give.
+// MIDI-CV and CV EXP: our own modules, in the 100M's manner: the MPC's MIDI as the voltages a 180 / 184 keyboard would give.
 // CV 1 V/oct with MIDI note 36 (C2) = 0 V: as the 180 (C2 = 2 V with TRANSPOSE at L, 1 V = 130.8 Hz at 8'), so 8' plays at
-// concert pitch. GATE -0.96 / +13.6 V, TRIG +15 V for 2 ms, portamento VR1 2M (A) into 1 uF (Service Notes p.16). Four CV / GATE pairs (MONO: last note on all
-// four; POLY: a note each; UNISON: as MONO with the poly outputs free to detune by patching). The first pair also feeds the
-// case's keyboard bus. Not circuit-modelled.
+// concert pitch. GATE -0.96 / +13.6 V, TRIG +15 V for 2 ms, portamento VR1 2M (A) into 1 uF (Service Notes p.16). MIDI-CV is one voice (CV, GATE) and feeds the case's
+// keyboard bus; the CV EXP expander adds voices 2-4 (MONO: the last note on all four; POLY: a note each). Not circuit-modelled.
 #pragma once
 
 #include <algorithm>
@@ -15,22 +14,18 @@ namespace cm {
 
 class MidiCv : public Module {
 public:
-	enum { kCv1, kGate1 = 4, kTrig = 8, kVel, kMod, kBend };
-	enum { cMode, cPorta, cTranspose, cBendRange };
-	enum Mode { kMono, kPoly };
+	enum { kCv, kGate, kTrig, kVel, kMod, kBend };
+	enum { cPorta, cTranspose, cBendRange };
+	bool poly = false; // set by a CV EXP in POLY
 
 	MidiCv()
 	{
-		static const char *cv[] = {"CV 1", "CV 2", "CV 3", "CV 4"}, *gt[] = {"GATE 1", "GATE 2", "GATE 3", "GATE 4"};
-		for (const char *n : cv)
-			addOut(n);
-		for (const char *n : gt)
-			addOut(n);
+		addOut("CV");
+		addOut("GATE");
 		addOut("TRIG");
 		addOut("VELOCITY");
 		addOut("MOD");
 		addOut("BEND");
-		addControl("MODE", kMono, 2);
 		addControl("PORTAMENTO", 0);
 		addControl("TRANSPOSE", 2, 5); // -2 .. +2 octaves
 		addControl("BEND RANGE", 2, 13); // semitones
@@ -59,7 +54,7 @@ public:
 		const bool legato = !m_held.empty();
 		m_held.push_back(note);
 		m_velocity = velocity / 127.0;
-		if (int(c(cMode)) == kPoly) {
+		if (poly) {
 			int pick = -1;
 			for (int v = 0; v < 4; ++v) // a free voice, longest released first; else the oldest note
 				if (!m_gate[v] && (pick < 0 || m_age[v] < m_age[pick]))
@@ -83,7 +78,7 @@ public:
 	{
 		if (!release(note))
 			return;
-		if (int(c(cMode)) == kPoly) {
+		if (poly) {
 			for (int v = 0; v < 4; ++v)
 				if (m_gate[v] && m_note[v] == note) {
 					m_gate[v] = false;
@@ -115,12 +110,14 @@ public:
 		const double shift = (int(c(cTranspose)) - 2) + m_bend * int(c(cBendRange)) / 12.0;
 		for (int v = 0; v < 4; ++v) {
 			m_cv[v] += a * (volts(m_note[v]) - m_cv[v]);
-			jacks[size_t(kCv1 + v)].out = m_cv[v] + shift;
+			m_out[v] = m_cv[v] + shift;
 			// a retrigger drops the gate for 1 ms so envelopes restart
-			jacks[size_t(kGate1 + v)].out = m_gate[v] && m_gap[v] <= 0 ? kGate : kGateLow;
+			m_gateOut[v] = m_gate[v] && m_gap[v] <= 0 ? cm::kGate : cm::kGateLow;
 			if (m_gap[v] > 0)
 				--m_gap[v];
 		}
+		jacks[kCv].out = m_out[0];
+		jacks[kGate].out = m_gateOut[0];
 		jacks[kTrig].out = m_trig > 0 ? cm::kTrig : 0;
 		if (m_trig > 0)
 			--m_trig;
@@ -129,12 +126,14 @@ public:
 		jacks[kBend].out = 5 * m_bend;
 	}
 
-	Bus bus() const { return {jacks[kCv1].out, jacks[kGate1].out, jacks[kTrig].out}; }
+	Bus bus() const { return {jacks[kCv].out, jacks[kGate].out, jacks[kTrig].out}; }
+	double voiceCv(int v) const { return m_out[v]; } // v 0..3
+	double voiceGate(int v) const { return m_gateOut[v]; }
 
 private:
 	void start(int v, int note)
 	{
-		if (m_gate[v] && int(c(cMode)) == kPoly)
+		if (m_gate[v] && poly)
 			m_gap[v] = int(0.001 * m_fs);
 		m_note[v] = note;
 		m_gate[v] = true;
@@ -152,10 +151,37 @@ private:
 	}
 
 	double m_fs = 96000, m_velocity = 0, m_modw = 0, m_bend = 0, m_cv[4] = {};
+	double m_out[4] = {}, m_gateOut[4] = {};
 	int m_note[4] = {60, 60, 60, 60}, m_gap[4] = {}, m_trig = 0;
 	bool m_gate[4] = {};
 	long m_age[4] = {}, m_clock = 0;
 	std::vector<int> m_held;
+};
+
+// CV EXP: voices 2-4 of the case's first MIDI-CV (the rack wires it up); MODE is the keyboard's.
+class MidiExp : public Module {
+public:
+	enum { kCv2, kGate2, kCv3, kGate3, kCv4, kGate4 };
+	enum { cMode };
+	MidiCv *keys = nullptr; // set by the rack
+
+	MidiExp()
+	{
+		for (const char *n : {"CV 2", "GATE 2", "CV 3", "GATE 3", "CV 4", "GATE 4"})
+			addOut(n);
+		addControl("MODE", 1, 2); // MONO, POLY
+	}
+	const char *type() const override { return "CV EXP"; }
+	void prepare(double) override {}
+	void tick(const Bus &) override
+	{
+		if (keys)
+			keys->poly = int(c(cMode)) == 1;
+		for (int v = 1; v < 4; ++v) {
+			jacks[size_t(2 * v - 2)].out = keys ? keys->voiceCv(v) : 0;
+			jacks[size_t(2 * v - 1)].out = keys ? keys->voiceGate(v) : cm::kGateLow;
+		}
+	}
 };
 
 } // namespace cm

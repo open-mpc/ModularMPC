@@ -53,7 +53,7 @@ struct Synth {
 		v = rack.add(std::make_unique<Module110>());
 		o = rack.add(std::make_unique<OutputModule>());
 		rack.connect(rack.ref(v, "VCA OUT HIGH"), rack.ref(o, "MONO"));
-		rack.connect(rack.ref(k, "GATE 1"), rack.ref(v, "VCA MOD IN 1"));
+		rack.connect(rack.ref(k, "GATE"), rack.ref(v, "VCA MOD IN 1"));
 		m().set("VCA MOD 1", 0.67);
 		m().set("VCF SIG 1", 1);
 		m().set("VCA SIG 1", 1);

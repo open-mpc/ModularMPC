@@ -214,7 +214,7 @@ int main()
 		const int v = rack.add(std::make_unique<Module110>());
 		const int o = rack.add(std::make_unique<OutputModule>());
 		rack.connect(rack.ref(v, "VCA OUT HIGH"), rack.ref(o, "MONO"));
-		rack.connect(rack.ref(k, "GATE 1"), rack.ref(v, "VCA MOD IN 1"));
+		rack.connect(rack.ref(k, "GATE"), rack.ref(v, "VCA MOD IN 1"));
 		rack.module(v).set("VCA MOD 1", 0.67);
 		std::vector<float> l(48000), r(48000);
 		auto play = [&](double secs) {
@@ -231,14 +231,14 @@ int main()
 		midi->noteOff(69);
 		check("note off: silent", play(0.5).rms, 0, 0.002);
 		// a cable overrides a normal: VCO MOD IN 1 from a gate at 0 V reads 0 V, not the keyboard's CV
-		rack.connect(rack.ref(k, "GATE 2"), rack.ref(v, "VCO MOD IN 1"));
+		rack.connect(rack.ref(k, "GATE"), rack.ref(v, "VCO MOD IN 1"));
 		rack.module(v).set("INITIAL GAIN", 0.6);
 		check("cable breaks the keyboard normal: an idle gate (-0.96 V), Hz", play(1).hz, 33, 34.2);
 		// two outputs stacked on one input share it
 		rack.clear();
 		rack.connect(rack.ref(v, "VCA OUT HIGH"), rack.ref(o, "MONO"));
 		const int v2 = rack.add(std::make_unique<Module110>());
-		rack.connect(rack.ref(k, "CV 1"), rack.ref(v2, "VCO MOD IN 1"));
+		rack.connect(rack.ref(k, "CV"), rack.ref(v2, "VCO MOD IN 1"));
 		rack.connect(rack.ref(v2, "VCO OUT"), rack.ref(v, "VCF SIG IN 2"));
 		check("a mult of CV: two inputs, one net", double(rack.cables().size()), 3, 3);
 		// feedback loops run and stay finite
@@ -325,11 +325,45 @@ int main()
 		}
 		check("TRIG level, V (180: +15)", trigMax, 15, 15);
 		check("TRIG length, ms (180: 2)", trigLen * 1000 / kFs, 1.9, 2.1);
-		check("GATE high, V (180: +13.6)", k.jacks[MidiCv::kGate1].out, 13.6, 13.6);
-		check("CV for MIDI 60, V (1 V = 130.8 Hz at 8', as the 180's adjustment)", k.jacks[MidiCv::kCv1].out, 1.999, 2.001);
+		check("GATE high, V (180: +13.6)", k.jacks[MidiCv::kGate].out, 13.6, 13.6);
+		check("CV for MIDI 60, V (1 V = 130.8 Hz at 8', as the 180's adjustment)", k.jacks[MidiCv::kCv].out, 1.999, 2.001);
 		k.noteOff(60);
 		k.tick(Bus());
-		check("GATE low, V (180: -0.96)", k.jacks[MidiCv::kGate1].out, -0.96, -0.96);
+		check("GATE low, V (180: -0.96)", k.jacks[MidiCv::kGate].out, -0.96, -0.96);
+	}
+	std::printf("-- CV EXP and STRIP (the bottom row)\n");
+	{
+		Rack rack;
+		rack.prepare(48000);
+		auto *midi = new MidiCv();
+		rack.add(std::unique_ptr<Module>(midi));
+		const int x = rack.add(std::make_unique<MidiExp>());
+		const int v = rack.add(std::make_unique<Module110>());
+		const int o = rack.add(std::make_unique<StripModule>());
+		std::vector<float> l(4800), r(4800);
+		auto play = [&]() { rack.process(l.data(), r.data(), int(l.size())); };
+		play();
+		midi->noteOn(60, 100);
+		midi->noteOn(72, 100);
+		play();
+		check("expander in POLY: voice 2 holds the second note, V", rack.module(x).jacks[MidiExp::kCv2].out, 2.999, 3.001);
+		check("voice 1 keeps the first, V", midi->jacks[MidiCv::kCv].out, 1.999, 2.001);
+		rack.module(x).set("MODE", 0);
+		play();
+		midi->allOff();
+		midi->noteOn(48, 100);
+		play();
+		check("expander in MONO: voice 3 follows, V", rack.module(x).jacks[MidiExp::kCv3].out, 0.999, 1.001);
+		check("strip CV OUT carries the bus, V", rack.module(o).jacks[StripModule::kCvOut].out, 0.999, 1.001);
+		rack.connect(rack.ref(v, "VCA OUT HIGH"), rack.ref(o, "MONO"));
+		rack.module(v).set("INITIAL GAIN", 0.6);
+		play();
+		play();
+		check("strip output sounds", measure(std::vector<double>(l.begin(), l.end()), 48000).rms, 0.01, 0.8);
+		rack.connect(rack.ref(x, "GATE 2"), rack.ref(o, "CV IN")); // a steady voltage into the bus's CV line
+		midi->allOff();
+		play();
+		check("CV IN takes the bus over: CV OUT follows the cable, V", rack.module(o).jacks[StripModule::kCvOut].out, -0.97, -0.95);
 	}
 	std::printf("-- the voice: MIDI-CV, 140, 110, OUTPUT, one cable for filter and amplifier\n");
 	{
