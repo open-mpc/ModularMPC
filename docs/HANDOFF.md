@@ -23,6 +23,15 @@ Read `docs/DESIGN.md` first (design plus the device results so far). This file i
 - XYPad: absolute position at touch-down, y = 0 at the bottom; `ResetOnGestureEnd/` on both handles = release. No timeouts.
 - Keep plugin-driven parameter updates sparse: ~15,000/s plus `requestDisplayUpdate()` deadlocked MPC (restart needed); 3,000/s ran fine.
 
+## Device feedback 2026-12-04 (user, Live III)
+
+- Loads. FULL cables "work pretty good"; wanted an on / off toggle (done: CABLES button). The MenuOverlay picker opened empty (known:
+  NOTES 2026-09-24; replaced by a drawn tile picker on `ui_open`). Lighting looked like direct sun (softened: sun 1.6, 28 deg, even
+  fill 0.42). Controls far too small to use on the 7" screen: the rack's realistic panels are ~2.5 px/mm (a 21 mm knob is ~6 mm on
+  the glass). Proposal waiting for the user: keep RACK for overview and patching; add a MODULE page per selected slot with custom
+  landscape layouts (~80 px knobs, ~200 px fader travel, same rendered parts). A plain top/bottom split of a panel only reaches 2x
+  and cuts through controls (mock-up build/zoom_110.png).
+
 ## Plugin 0.1.0 (2026-12-04): built, offline-tested, files on the Live III, not yet seen on the device
 
 - `./build.sh test`: module dump -> `tools/panels.py --check` -> `tools/make_skin.py` (panel art, strips, TUI.json, src/params.h,
