@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Centum-M skin: panel art for every module, film strips, TUI.json / Q-Links.json, and src/layout.h + src/params.h for the plugin.
+"""SYSM-100 skin: panel art for every module, film strips, TUI.json / Q-Links.json, and src/layout.h + src/params.h for the plugin.
     python3 tools/make_skin.py            (needs build/modules.txt: g++ -I src tools/dump_modules.cpp ... > build/modules.txt)
 
 One tab, RACK: a page of four unit-wide positions (case_view picks which of the pages is on screen). Modules are cards one to four
@@ -24,7 +24,7 @@ SLOTS = CASES * VIEWS
 NCTL, NJACK = 25, 40
 COLOURS = [(214, 40, 40), (240, 200, 30), (40, 110, 220), (40, 170, 70)]
 NC, NDIR = len(COLOURS), 32
-POOL, HELD = 80, 24
+POOL, HELD = 128, 24
 BOX = 96                                # jack film strip frame (143 frames: 13728 px)
 FR_SINGLE = 1
 FR_PLAIN = FR_SINGLE + NC * NDIR
@@ -83,6 +83,7 @@ def full_params(types):
         for i in range(HELD):
             P.append(("h%d_%02dx" % (c, i), "puck", 0)); P.append(("h%d_%02dy" % (c, i), "puck", 0))
     P.append(("ui_open", "int", (0, VIEWS, 0)))   # the module picker: 0 closed, k + 1 open for slot k on screen (MPC's MenuOverlay is empty for VST2)
+    P.append(("pview", "bool", 0))   # set by the plugin: cables drawn in full (CABLES, MAP, or one in the hand), over the controls
     return P
 
 # ---- art ----------------------------------------------------------------------------------------------------------------------
@@ -101,13 +102,14 @@ def panel_art(t, items, ink=False, units=1):
     d = ImageDraw.Draw(im)
     if not ink:
         d.rectangle((0, 0, im.width - 1, im.height - 1), outline=draw.PANEL_EDGE + (255,), width=S * 2)
-        for x, y in screws(units):
+        for x, y in (screws(units) if t != "" else []):
             draw.screw(im, mm(x), mm(y), mm(2.6))
     wmm = W / PX
     if t:
-        draw.text(im, "CENTUM-M", mm(11), mm(6.2), mm(3.0), align="l", squeeze=0.80)
+        draw.text(im, "SYSM-100", mm(11), mm(6.2), mm(3.0), align="l", squeeze=0.80)
         draw.text(im, t, mm(36), mm(5.8), mm(5.0), align="l", squeeze=0.86)
-    draw.line(im, mm(4), mm(10.6), mm(wmm - 4), mm(10.6), mm(0.55))
+    if t != "":
+        draw.line(im, mm(4), mm(10.6), mm(wmm - 4), mm(10.6), mm(0.55))
     for i in items:
         k = i["kind"]
         if k == "line" and i["x0"] < wmm - 1:
@@ -159,7 +161,8 @@ def panel_art(t, items, ink=False, units=1):
             if not ink:
                 draw.led(im, mm(x), mm(y), mm(1.4), i["colour"])
     if t == "":   # an empty position: a blank plate
-        draw.text(im, "TAP HERE\nFOR A MODULE", mm(wmm / 2), mm(6.0), mm(2.6), colour=(190, 190, 190))
+        d.rounded_rectangle((mm(wmm / 2 - 19), mm(1.9), mm(wmm / 2 + 19), mm(7.3)), radius=mm(0.8), fill=(24, 24, 26, 255))
+        draw.text(im, "+ ADD A MODULE", mm(wmm / 2), mm(4.6), mm(2.4), colour=(215, 215, 210))
     if ink:
         return im.resize((W * 2, H * 2), Image.LANCZOS)
     return im.resize((W, H), Image.LANCZOS).convert("RGB")
@@ -176,13 +179,14 @@ def blender_job(mods):
     job = {"px_mm": PX * 2, "panels": [], "cap": [int(9.0 * PX * 2), int(5.6 * PX * 2)],
            "knob_px": int(round(22 * PX * 2 / 0.92)), "knob_angles": [-135 + 270 * f / 63 for f in range(64)],
            "lever": [int(4.0 * PX * 2), int(5.0 * PX * 2)], "button_px": int(7 * PX * 2)}
-    for t in [m["type"] for m in mods] + ["blank"]:
-        units, items = CARDS[t] if t != "blank" else (1, [])
-        ink = panel_art(t if t != "blank" else "", items, ink=True, units=units)
+    for t in [m["type"] for m in mods] + ["blank", "blank1", "blank2"]:   # three wirings for the empty case, so neighbours differ
+        empty = t.startswith("blank")
+        units, items = (1, []) if empty else CARDS[t]
+        ink = panel_art("" if empty else t, items, ink=True, units=units)
         name = "ink_%s.png" % t.lower().replace("-", "")
         ink.save(os.path.join(d, name))
         p = {"type": t, "ink": name, "w": units * UNIT * 2, "h": CARD_H * 2, "jacks": [], "slots": [], "switches": [], "leds": [], "wells": [],
-             "screws": [[x * PX * 2, y * PX * 2] for x, y in screws(units)]}
+             "screws": [[x * PX * 2, y * PX * 2] for x, y in ([] if empty else screws(units))]}
         for i in items:
             k = i["kind"]
             if k == "jack":
@@ -389,7 +393,7 @@ def main():
     for m in mods:
         t = m["type"]
         arts[t] = save(art(t, CARDS[t][0], lambda t=t: panel_art(t, CARDS[t][1], units=CARDS[t][0])), "card_%s.png" % t.lower().replace("-", ""))
-    blank = save(art("blank", 1, lambda: panel_art("", [], units=1)), "card_blank.png")
+    blanks = [save(art(n, 1, lambda: panel_art("", [], units=1)), "card_%s.png" % n) for n in ("blank", "blank1", "blank2")]
     print("panels:", "rendered" if rendered("bg_110.png") is not None else "flat")
     jstrip = save(jack_strip(6.6 * PX), "jack.png")
 
@@ -471,7 +475,7 @@ def main():
     layout = {}
     for k in range(VIEWS):
         x0 = k * UNIT
-        art_layer.append(image("blank %d" % k, blank, B_(x0, RACK_Y, UNIT, CARD_H), ind=menu_ind(k, 0)))
+        art_layer.append(image("blank %d" % k, blanks[(0, 1, 2, 1)[k % 4]], B_(x0, RACK_Y, UNIT, CARD_H), ind=menu_ind(k, 0)))
         for ti, m in enumerate(mods):
             t = m["type"]
             units = CARDS[t][0]
@@ -570,7 +574,10 @@ def main():
     header.append(label(P["status"], B_(x + 6, 10, PAGE_W - x - 10, 34)))
 
     picker = picker_layer(types, P, {t: CARDS[t][0] for t in types})
-    kids = art_layer + jack_layer + cable_layer + held_layer + touch + ctl_layer + plates + header + picker
+    # full cables go over the controls (with their own touch pad above them); otherwise the controls sit on top of the touch pad
+    touch_top = [xypad("touch top", "ResetOnGestureEnd/" + P["tcx"], "ResetOnGestureEnd/" + P["tcy"], "touch_puck.png", B_(0, 0, PAGE_W, PAGE_H),
+                       ind=["IndexedEnabling/1/2/%s" % P["pview"]])]
+    kids = art_layer + jack_layer + touch + ctl_layer + cable_layer + held_layer + touch_top + plates + header + picker
     replacements = [{"key": P[p[0]], "value": p[2]} for p in params if p[1] == "choice"]
     replacements += [{"key": P[p[0]], "value": ["Off", "On"]} for p in params if p[1] == "bool"]
     DEFS["knob overlay"] = component([entry("overlay", "KnobOverlay", "__KNOB__", "0 0 1280 800", focus="Yes")])
@@ -601,7 +608,7 @@ def main():
         h.append('  {"%s", %s, %d},' % (i, kinds[kind], cnt))
     h.append("};")
     for name in ("status", "patching", "cables", "map", "case_view", "tcx", "tcy", "drag_x", "drag_y", "drag_col", "clear", "quality",
-                 "pv0", "hv0", "s00_module", "v0_module", "p0_000x", "h0_00x", "ui_open"):
+                 "pv0", "hv0", "s00_module", "v0_module", "p0_000x", "h0_00x", "ui_open", "pview"):
         h.append("constexpr int k_%s = %d;" % (name, pid[name]))
     h += ["constexpr int kSlotStride = %d, kViewStride = %d;" % (pid["s01_module"] - pid["s00_module"], pid["v1_module"] - pid["v0_module"]),
           "constexpr int kViewJackOffset = %d;" % (pid["v0_j01"] - pid["v0_module"]), "} // namespace prm", ""]

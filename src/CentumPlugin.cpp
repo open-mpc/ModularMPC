@@ -27,7 +27,7 @@ namespace {
 
 constexpr int NJ = lay::kJacks, NS = lay::kSlots, NV = lay::kViews, NC = lay::kControls;
 constexpr float kDragStart = 12.f;
-constexpr float kMaxSpacing = 14.f;
+
 constexpr int kPaceHz = 3000, kPaceBurst = 120, kHeldMs = 66;
 
 thread_local int t_pushing = -1;
@@ -202,7 +202,7 @@ private:
 	static mpc::PluginInfo makeInfo()
 	{
 		mpc::PluginInfo info;
-		info.name = "Centum-M";
+		info.name = "SYSM-100";
 		info.vendor = "sd88me";
 		info.uniqueId = MPC_FOURCC('C', 'n', 'M', '1');
 		info.version = 1;
@@ -683,8 +683,13 @@ private:
 		if (now) { pushValue(ix, vx); pushValue(ix + 1, vy); }
 		else { want_[size_t(ix)] = vx; want_[size_t(ix + 1)] = vy; }
 	}
+	void updatePatchView() // full cables on screen: the skin puts them over the controls
+	{
+		pushValue(prm::k_pview, getInt(prm::k_cables) == 1 || getBool(prm::k_map) || g_.lifted ? 1.f : 0.f);
+	}
 	void layoutChains()
 	{
+		updatePatchView();
 		const bool on = getInt(prm::k_cables) == 1 || getBool(prm::k_map);
 		std::lock_guard<std::mutex> l(patchMu_);
 		chained_.assign(cables_.size(), false);
@@ -695,7 +700,6 @@ private:
 				const Cable &k = cables_[size_t(c)];
 				if (k.colour != col || !jackExists(k.a) || !jackExists(k.b) || !curveFor(k.a, k.b, curves)) continue;
 				const float len = curves.back().length();
-				if ((total + len) / lay::kPool > kMaxSpacing) { curves.pop_back(); continue; }
 				total += len;
 				chained_[size_t(c)] = true;
 			}
@@ -738,6 +742,7 @@ private:
 	}
 	void updateHeld()
 	{
+		updatePatchView();
 		int col = -1;
 		if (g_.lifted && g_.fixedJack >= 0) {
 			const int j = g_.fixedJack;
@@ -872,7 +877,7 @@ private:
 	bool framesDirty_ = true, chainsDirty_ = true, heldDirty_ = true, pumping_ = false, statusDirty_ = true;
 	bool poolWanted_[lay::kColours] = {};
 	long long t0_ = 0, lastPump_ = 0, lastHeld_ = 0;
-	std::string status_ = "Centum-M", logPath_, notice_;
+	std::string status_ = "SYSM-100", logPath_, notice_;
 	long long noticeUntil_ = 0;
 	FILE *log_ = nullptr;
 	std::thread worker_;

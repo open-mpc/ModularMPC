@@ -3,7 +3,7 @@
 namespace lay {
 constexpr int kCases = 6, kViews = 4, kSlots = 24, kControls = 25, kJacks = 40, kTypes = 15, kCovered = 16;
 constexpr float kModW = 320.f, kModH = 572.f, kRackY = 56.f, kPageW = 1280.f, kPageH = 628.f, kHitR = 22.0f;
-constexpr int kColours = 4, kDirs = 32, kPool = 80, kHeld = 24;
+constexpr int kColours = 4, kDirs = 32, kPool = 128, kHeld = 24;
 constexpr int kFrSingle = 1, kFrPlain = 129, kFrStack = 133, kFrStackPlain = 137, kFrHover = 141, kFrSel = 142, kFrames = 143;
 enum CtlKind { kSlider, kKnob, kSwitch, kButton };
 struct Pt { float x, y; };

@@ -1,4 +1,16 @@
-# Centum-M handoff (2026-12-04)
+# SYSM-100 (was Centum-M) handoff (2026-12-05)
+
+## 2026-12-05, after the user's device test of the flat cards
+- Device verdict: size usable, tile picker and patching work, lighting OK, page response not bad.
+- Fixed (offline tested only): full cables drawn behind knobs (now over the controls while CABLES / MAP / a lifted plug; knobs not
+  touchable then; hidden param `pview` + a second touch pad); tails mixed with full cables (bead pool 128 per colour, no fallback).
+- Renamed to SYSM-100 (uid CnM1 kept, folder "sd88me - VST - SYSM-100"; old folder moved aside on the Live III). The name is close
+  to Roland's: revisit before publishing.
+- Empty positions render as the open case (rails, black inside, supply wiring), 3 variants.
+- Proposed, waiting for the user: half-unit widths (MIDI-CV one CV / gate pair, poly via an expander); a 191J-style bottom row with
+  output (horizontal level fader, L / R / mono, limit LED) and navigation, CABLES / MAP / CLEAR / patching on a SETTINGS tab; scroll
+  by one card per arrow; Q-Links following a tapped module section with outline and numbers (check the Q-Link readout names);
+  realism: rendered plugs / cables, lit LEDs, case cheeks, paint wear, knob shadows. Mock up first.
 
 Read `docs/DESIGN.md` first (design plus the device results so far). This file is the "next steps" snapshot.
 

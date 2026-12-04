@@ -1,5 +1,5 @@
 #!/bin/sh
-# Centum-M: engine tests, panel check, skin, plugin build (native + arm32 + arm64 into build/sd88me - VST - Centum-M/).
+# SYSM-100: engine tests, panel check, skin, plugin build (native + arm32 + arm64 into build/sd88me - VST - SYSM-100/).
 set -e
 cd "$(dirname "$0")"
 SDK=${SDK:-$HOME/mpc-plugin-builder-sdk-next}

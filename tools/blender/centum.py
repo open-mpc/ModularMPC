@@ -145,12 +145,86 @@ def panel(p):
         rbox(nm, ww, hh, 0.004, cx, cy, 0.0, mat("edge", tuple(v * 0.7 for v in GREY), 0.5))
 
 
+RAIL = 9.6     # mm: the case's rails, top and bottom
+
+
+def wire(name, pts, r_mm, m):
+    """A cable through pts (card px, z in Blender units), level where it leaves each point."""
+    cu = bpy.data.curves.new(name, "CURVE"); cu.dimensions = "3D"; cu.bevel_depth = r_mm * PXMM / 100.0; cu.bevel_resolution = 6; cu.resolution_u = 48
+    sp = cu.splines.new("BEZIER"); sp.bezier_points.add(len(pts) - 1)
+    for i, (x, y, z) in enumerate(pts):
+        b = sp.bezier_points[i]; b.co = (X(x), Y(y), z)
+        d = (pts[min(i + 1, len(pts) - 1)][0] - pts[max(i - 1, 0)][0]) / 100.0 / 6 or 0.5
+        b.handle_left = (X(x) - d, Y(y), z); b.handle_right = (X(x) + d, Y(y), z)
+    o = bpy.data.objects.new(name, cu); sc.collection.objects.link(o); cu.materials.append(m); return o
+
+
+def void(p):
+    """An empty position: the open case, its two rails, the black inside and the supply wiring running along it. Everything that
+    crosses a side edge does so level and at the same height on both sides, so empty positions join up."""
+    v = {"blank": 0, "blank1": 1, "blank2": 2}[p["type"]]
+    slack = (1.0, 0.55, 1.45)[v]
+    back = mat("caseback", (0.0035, 0.0035, 0.004), 0.85, spec=0.15, noise_bump=0.3)
+    rbox("back", W + 80, H + 40, 0.02, W / 2, H / 2, -1.5, back)
+    rail = mat("rail", (0.19, 0.196, 0.205), 0.42, metal=0.85, spec=0.5, noise_bump=0.12, noise_col=0.05)
+    dark = mat("railgroove", (0.045, 0.046, 0.05), 0.5, metal=0.7)
+    h = RAIL * PXMM
+    for cy, s in ((h / 2, 1), (H - h / 2, -1)):
+        rbox("rail", W + 80, h, 0.16, W / 2, cy, -0.20, rail, 0.014)
+        rbox("lip", W + 80, 0.14 * h, 0.03, W / 2, cy + s * 0.40 * h, -0.05, rail, 0.006)
+        rbox("groove", W + 80, 0.07 * h, 0.004, W / 2, cy + s * 0.22 * h, -0.039, dark)
+        for k in range(4):                       # tapped holes for the module screws, evenly spaced across the edges
+            x = W * (k + 0.5) / 4
+            ring = cylinder("tap", 1.9 * PXMM / 100.0, 0.012, 0, rail, 48); ring.location = (X(x), Y(cy - s * 0.06 * h), -0.04); smooth(ring); bevel(ring, 0.004, 2)
+            hole = cylinder("taphole", 1.15 * PXMM / 100.0, 0.004, 0, M_HOLE, 48); hole.location = (X(x), Y(cy - s * 0.06 * h), -0.027)
+    def ins(n, c):
+        return mat(n, c, 0.34, spec=0.5, coat=0.25)
+    cols = [ins("w_red", (0.30, 0.012, 0.008)), ins("w_yel", (0.42, 0.27, 0.015)), ins("w_blu", (0.012, 0.035, 0.20)),
+            ins("w_blk", (0.010, 0.010, 0.011)), ins("w_wht", (0.34, 0.34, 0.31))]
+    for i, m in enumerate(cols):                 # the DC supply loom: a loose bundle sagging between two ties
+        y = H * 0.60 + i * 2.1 * PXMM
+        sag = (9 + 3.5 * ((i * 3 + v * 2) % 5)) * slack * PXMM
+        wire("dc%d" % i, [(-60, y, -0.85), (0, y, -0.85), (W * (0.5, 0.40, 0.62)[v] + (i - 2) * 26, y + sag, -0.95 - 0.04 * (i % 3)), (W, y, -0.85), (W + 60, y, -0.85)], 0.85, m)
+    lead = mat("w_mains", (0.014, 0.014, 0.015), 0.42, spec=0.45, noise_bump=0.15)
+    y = H * 0.25
+    wire("mains", [(-60, y, -1.05), (0, y, -1.05), (W * (0.34, 0.45, 0.28)[v], y + (17, -6, 10)[v] * PXMM, -1.15), (W * (0.70, 0.74, 0.62)[v], y + (-7, 9, 4)[v] * PXMM, -1.0), (W, y, -1.05), (W + 60, y, -1.05)], 2.6, lead)
+    y = H * 0.82
+    wire("earth", [(-60, y, -1.2), (0, y, -1.2), (W * (0.55, 0.30, 0.68)[v], y - (11, 5, 8)[v] * PXMM, -1.1), (W, y, -1.2), (W + 60, y, -1.2)], 1.2, ins("w_grn", (0.02, 0.16, 0.035)))
+    tie = mat("tie", (0.42, 0.42, 0.39), 0.45, spec=0.4)
+    for x in (14, W - 14):                       # cable ties near the edges
+        rbox("tie", 2.6 * PXMM, 11.5 * PXMM, 0.16, x, H * 0.60 + 4.2 * PXMM, -0.87, tie, 0.02)
+    if v != 1:                                   # not every bay has a spare lead
+        plug = mat("molex", (0.55, 0.54, 0.47), 0.5, spec=0.35)
+        px, py = W * (0.5, 0.5, 0.33)[v], H * (0.43, 0.43, 0.47)[v]                   # a spare module power lead with its white connector
+        for i, m in enumerate((cols[0], cols[3], cols[2])):
+            dx = (i - 1) * 2.3 * PXMM
+            wire("tail%d" % i, [(px + dx - 130, H * 0.73, -1.25), (px + dx - 34, H * 0.57, -0.75), (px + dx, py + 5 * PXMM, -0.62)], 0.65, m)
+        rbox("molex", 9.5 * PXMM, 8 * PXMM, 0.26, px, py, -0.76, plug, 0.025)
+        for i in range(3):
+            rbox("pin", 1.4 * PXMM, 1.4 * PXMM, 0.006, px + (i - 1) * 2.5 * PXMM, py - 1.8 * PXMM, -0.497, M_HOLE)
+    # the printed layer ("ADD A MODULE") on the top rail
+    plate = plane_uv("label", W, H, decal(os.path.join(SKIN, p["ink"]))); plate.location.z = -0.015
+    plate.visible_shadow = False
+
+
+def decal(ink_path):
+    m = bpy.data.materials.new("decal"); m.use_nodes = True; nt = m.node_tree; Lk = nt.links.new
+    out = nt.nodes["Material Output"]; ink = nt.nodes["Principled BSDF"]; ink.inputs["Roughness"].default_value = 0.6
+    img = nt.nodes.new("ShaderNodeTexImage"); img.image = bpy.data.images.load(ink_path); img.image.alpha_mode = "STRAIGHT"
+    uv = nt.nodes.new("ShaderNodeTexCoord"); Lk(uv.outputs["UV"], img.inputs["Vector"])
+    Lk(img.outputs["Color"], ink.inputs["Base Color"])
+    tr = nt.nodes.new("ShaderNodeBsdfTransparent"); mix = nt.nodes.new("ShaderNodeMixShader")
+    Lk(img.outputs["Alpha"], mix.inputs["Fac"]); Lk(tr.outputs[0], mix.inputs[1]); Lk(ink.outputs[0], mix.inputs[2])
+    Lk(mix.outputs[0], out.inputs["Surface"])
+    return m
+
+
 def render_panel(p):
     global W, H
     W, H = p["w"], p["h"]
     lib.PW, lib.PH = W, H          # lib's X() / Y() map card pixels to Blender units
     clear(); sc.render.film_transparent = False
-    panel(p)
+    (void if p["type"].startswith("blank") else panel)(p)
     set_view(W / 2, H / 2, W, H)
     sc.render.filepath = os.path.join(OUT, "bg_%s.png" % p["type"].lower().replace("-", "")); bpy.ops.render.render(write_still=True)
     print("done panel", p["type"])
