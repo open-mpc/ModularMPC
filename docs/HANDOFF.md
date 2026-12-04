@@ -23,6 +23,22 @@ Read `docs/DESIGN.md` first (design plus the device results so far). This file i
 - XYPad: absolute position at touch-down, y = 0 at the bottom; `ResetOnGestureEnd/` on both handles = release. No timeouts.
 - Keep plugin-driven parameter updates sparse: ~15,000/s plus `requestDisplayUpdate()` deadlocked MPC (restart needed); 3,000/s ran fine.
 
+## Plugin 0.1.0 (2026-12-04): built, offline-tested, files on the Live III, not yet seen on the device
+
+- `./build.sh test`: module dump -> `tools/panels.py --check` -> `tools/make_skin.py` (panel art, strips, TUI.json, src/params.h,
+  src/layout.h) -> engine tests -> SDK build -> ASan host test (`tests/plugin_test.cpp`: default patch plays, drag and tap patching,
+  output-to-output refused, module menu, view sync across cases, state into a second instance). All pass.
+- uid CnM1, "sd88me - VST - Centum-M", 1702 parameters, 2377 widgets, TUI.json 1.8 MB, package 3.7 MB. Installed with
+  `mpc_remote.py update`; a new plugin needs an MPC restart to be listed (ask the user first).
+- Structure: 4 cases x 5 slots (s<nn>_module, s<nn>_c01..25: automatable); one RACK tab whose controls / jacks are bound to view
+  parameters (v<k>_*) mirrored from the case on screen; module menu = tap the number plate (MenuOverlay on v<k>_module); Q-Links: one
+  sub-page per slot (the validator warns "5 tab entries"; check on the device). Cables in the extra state ("centum1;a,b,colour;").
+- Default patch: MIDI-CV, 110, 140, OUTPUT in case 1 (ENV-1 -> VCF MOD IN 2, which also opens the VCA; VCA OUT HIGH -> OUTPUT MONO).
+- host_sim: teardown crashed until the module tables were made never-destroyed (static destructors at dlclose, as Jupe-6). Its random
+  state round-trip flags view parameters (they are re-synced from the slots): expected.
+- Watch on the device: page load time and responsiveness with 2377 widgets; the menu overlay; switch / stepped controls; CPU;
+  the 131 / 132 / 182 panels are provisional (photos wanted).
+
 ## Engine (2026-12-04, offline only; started while the user was away)
 
 `src/cm/` (header-only, AGPL-3.0, no MPC dependency yet): `m110.h` (+ `vco110.h`, `vcf110.h`), `m112.h`, `m121.h`, `m130.h`, `m140.h`, `m150.h` (shared: `parts.h`, `lfo140.h`), `midicv.h`, `output.h`,
