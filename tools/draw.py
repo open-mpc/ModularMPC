@@ -62,9 +62,10 @@ def jack_socket(img, cx, cy, r, big=False):
         d.ellipse((cx - i, cy - i, cx + i, cy + i), fill=c + (255,))
     d.ellipse((cx - ro, cy - ro, cx + ro, cy + ro), outline=(30, 30, 32, 255), width=max(1, SS))
 
-def slot(img, cx, y0, y1, wpx, ticks=11, scale="10", tick_w=None, ink_size=None):
+def slot(img, cx, y0, y1, wpx, ticks=11, scale="10", tick_w=None, ink_size=None, slot=True):
     d = ImageDraw.Draw(img)
-    d.rounded_rectangle((cx - wpx / 2, y0, cx + wpx / 2, y1), radius=wpx / 2, fill=(14, 14, 15, 255))
+    if slot:
+        d.rounded_rectangle((cx - wpx / 2, y0, cx + wpx / 2, y1), radius=wpx / 2, fill=(14, 14, 15, 255))
     tw = tick_w or wpx * 3.2
     for i in range(ticks):
         y = y0 + wpx + (y1 - y0 - 2 * wpx) * i / (ticks - 1)
@@ -83,13 +84,15 @@ def knob_scale(img, cx, cy, r, marks, size_px):
     n = 11 if not marks or len(marks) <= 3 else len(marks)
     for i in range(n):
         a = math.radians(-225 + 270 * i / (n - 1))
-        x0, y0 = cx + math.cos(a) * r * 1.18, cy + math.sin(a) * r * 1.18
-        x1, y1 = cx + math.cos(a) * r * 1.36, cy + math.sin(a) * r * 1.36
+        r0, r1 = r + size_px * 0.35, r + size_px * 1.0     # ticks just outside the skirt (absolute, any knob size)
+        x0, y0 = cx + math.cos(a) * r0, cy + math.sin(a) * r0
+        x1, y1 = cx + math.cos(a) * r1, cy + math.sin(a) * r1
         d.line((x0, y0, x1, y1), fill=INK + (255,), width=int(SS * 1.1))
     if marks:
         for i, m in enumerate(marks):
             a = math.radians(-225 + 270 * i / (len(marks) - 1))
-            text(img, m, cx + math.cos(a) * r * 1.65, cy + math.sin(a) * r * 1.62, size_px)
+            rt = r + size_px * (1.75 + 0.25 * max(0, len(m) - 2))
+            text(img, m, cx + math.cos(a) * rt, cy + math.sin(a) * rt, size_px)
 
 def led(img, cx, cy, r, colour, on=False):
     d = ImageDraw.Draw(img)

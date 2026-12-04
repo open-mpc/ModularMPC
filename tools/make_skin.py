@@ -87,12 +87,14 @@ def full_params(types):
 def mm(v):
     return v * PX * draw.SS
 
-def panel_art(t, items):
+def panel_art(t, items, ink=False):
+    """The panel as flat art; ink=True: only what is printed on it (transparent elsewhere), as Blender's texture."""
     S = draw.SS
-    im = Image.new("RGBA", (MOD_W * S, MOD_H * S), draw.PANEL + (255,))
+    im = Image.new("RGBA", (MOD_W * S, MOD_H * S), (0, 0, 0, 0) if ink else draw.PANEL + (255,))
     d = ImageDraw.Draw(im)
-    d.rectangle((0, 0, im.width - 1, im.height - 1), outline=draw.PANEL_EDGE + (255,), width=S * 2)
-    draw.screw(im, mm(52), mm(3.5), mm(2.6)); draw.screw(im, mm(52), mm(226.5), mm(2.6))
+    if not ink:
+        d.rectangle((0, 0, im.width - 1, im.height - 1), outline=draw.PANEL_EDGE + (255,), width=S * 2)
+        draw.screw(im, mm(52), mm(3.5), mm(2.6)); draw.screw(im, mm(52), mm(226.5), mm(2.6))
     draw.text(im, "CENTUM-M", mm(5), mm(7.5), mm(3.0), align="l", squeeze=0.78)
     draw.text(im, t, mm(30), mm(7.0), mm(5.0), align="l", squeeze=0.85)
     draw.line(im, mm(4), mm(11.5), mm(100), mm(11.5), mm(0.55))
@@ -108,19 +110,21 @@ def panel_art(t, items):
         x, y = i.get("x"), i.get("y")
         lab = i.get("label")
         if k == "jack":
-            draw.jack_socket(im, mm(x), mm(y), mm(2.9), i["big"])
+            if not ink:
+                draw.jack_socket(im, mm(x), mm(y), mm(2.9), i["big"])
             if lab:
                 dx, dy = {"above": (0, -6.2), "below": (0, 6.4), "left": (-7.5, 0), "right": (6.5, 0)}[i["lpos"]]
                 n = lab.count("\n")
                 draw.text(im, lab, mm(x + dx), mm(y + dy - (n * 1.2 if i["lpos"] == "above" else 0)), mm(2.2))
         elif k == "slider":
-            draw.slot(im, mm(x), mm(i["y0"]), mm(i["y1"]), mm(1.5), scale=i["scale"], tick_w=mm(2.6), ink_size=mm(1.9))
+            draw.slot(im, mm(x), mm(i["y0"]), mm(i["y1"]), mm(1.5), scale=i["scale"], tick_w=mm(2.6), ink_size=mm(1.9), slot=not ink)
             if lab:
                 draw.text(im, lab, mm(x), mm(i["y0"] - 3.4 - lab.count("\n") * 1.2), mm(2.2))
         elif k == "knob":
             draw.knob_scale(im, mm(x), mm(y), mm(i["d"] / 2), i["marks"], mm(1.9))
             if lab:
-                draw.text(im, lab, mm(x), mm(y - i["d"] / 2 - 5.2 - lab.count("\n") * 1.2), mm(2.2))
+                top = i["marks"] and len(i["marks"]) % 2 == 1          # a mark at the top: the label goes above it
+                draw.text(im, lab, mm(x), mm(y - i["d"] / 2 - (1.9 * 1.75 + 3.3 if top else 3.6) - lab.count("\n") * 1.2), mm(2.2))
         elif k == "switch":
             n = len(i["values"])
             if i["orient"] == "v":
@@ -134,7 +138,8 @@ def panel_art(t, items):
             else:
                 w = 4.4 * n + 3
                 for p, s in enumerate(i["labels"]):
-                    xx = x - w / 2 - 4 if p == 0 else x + w / 2 + 4
+                    off = w / 2 + 1.6 + len(s) * 0.75
+                    xx = x - off if p == 0 else x + off
                     draw.text(im, s, mm(xx), mm(y), mm(2.0))
                 if i.get("label"):
                     draw.text(im, i["label"], mm(x), mm(y - 5.5), mm(2.2))
@@ -142,7 +147,10 @@ def panel_art(t, items):
             if lab:
                 draw.text(im, lab, mm(x), mm(y - 6.5), mm(2.2))
         elif k == "led":
-            draw.led(im, mm(x), mm(y), mm(1.4), i["colour"])
+            if not ink:
+                draw.led(im, mm(x), mm(y), mm(1.4), i["colour"])
+    if ink:
+        return im.resize((MOD_W * 2, MOD_H * 2), Image.LANCZOS)
     return im.resize((MOD_W, MOD_H), Image.LANCZOS).convert("RGB")
 
 def blank_art():
@@ -152,6 +160,51 @@ def blank_art():
     draw.screw(im, mm(52), mm(3.5), mm(2.6)); draw.screw(im, mm(52), mm(226.5), mm(2.6))
     draw.text(im, "TAP HERE FOR A MODULE", mm(52), mm(7.5), mm(2.4), colour=(150, 150, 150))
     return im.resize((MOD_W, MOD_H), Image.LANCZOS).convert("RGB")
+
+# ---- Blender: the printed layer and the geometry for tools/blender/centum.py (2x the skin's size) ----------------------------
+RENDER = os.path.join(ROOT, "build", "skin", "render")
+
+def switch_size(n, orient):
+    return (2.8 * PX, (3.6 * n + 2) * PX) if orient == "v" else ((4.4 * n + 3) * PX, 3.2 * PX)
+
+def blender_job(mods):
+    d = os.path.join(ROOT, "build", "skin")
+    os.makedirs(d, exist_ok=True)
+    job = {"w": MOD_W * 2, "h": MOD_H * 2, "px_mm": PX * 2, "panels": [], "cap": [int(5.6 * PX * 2), int(4.0 * PX * 2)],
+           "knob_px": int(round(20 * PX * 0.92 * 2)) + 2, "knob_angles": [-135 + 270 * f / 63 for f in range(64)],
+           "lever": [int(2.8 * PX * 2), int(3.0 * PX * 2)], "button_px": int(7 * PX * 2)}
+    for t in [m["type"] for m in mods] + ["blank"]:
+        items = PANELS.get(t, [])
+        ink = panel_art(t, items, ink=True) if t != "blank" else Image.new("RGBA", (MOD_W * 2, MOD_H * 2), (0, 0, 0, 0))
+        if t == "blank":
+            from PIL import ImageDraw as _D
+            big = Image.new("RGBA", (MOD_W * draw.SS, MOD_H * draw.SS), (0, 0, 0, 0))
+            draw.text(big, "TAP HERE FOR A MODULE", mm(52), mm(7.5), mm(2.4), colour=(170, 170, 170))
+            ink = big.resize((MOD_W * 2, MOD_H * 2), Image.LANCZOS)
+        name = "ink_%s.png" % t.lower().replace("-", "")
+        ink.save(os.path.join(d, name))
+        p = {"type": t, "ink": name, "jacks": [], "slots": [], "switches": [], "leds": [], "wells": [],
+             "screws": [[52 * PX * 2, 3.5 * PX * 2], [52 * PX * 2, 226.5 * PX * 2]]}
+        for i in items:
+            k = i["kind"]
+            if k == "jack":
+                p["jacks"].append([i["x"] * PX * 2, i["y"] * PX * 2, 1 if i["big"] else 0])
+            elif k == "slider":
+                p["slots"].append([i["x"] * PX * 2, i["y0"] * PX * 2, i["y1"] * PX * 2, 1.5 * PX * 2])
+            elif k == "switch":
+                w, h = switch_size(len(i["values"]), i["orient"])
+                p["switches"].append([i["x"] * PX * 2, i["y"] * PX * 2, w * 2, h * 2])
+            elif k == "led":
+                p["leds"].append([i["x"] * PX * 2, i["y"] * PX * 2] + list(i["colour"]))
+            elif k == "button":
+                p["wells"].append([i["x"] * PX * 2, i["y"] * PX * 2, 7.8 * PX * 2])
+        job["panels"].append(p)
+    json.dump(job, open(os.path.join(d, "layout.json"), "w"), indent=1)
+    print("blender job written:", len(job["panels"]), "panels")
+
+def rendered(name):
+    f = os.path.join(RENDER, name)
+    return Image.open(f).convert("RGBA") if os.path.exists(f) else None
 
 # ---- jack film strip (plug with tail per colour and direction, plain, stacked, hover, selected) ------------------------------
 def plug(d, cx, cy, dia, colour, ss=4):
@@ -276,6 +329,9 @@ def save(im, name):
 # ---- build ----------------------------------------------------------------------------------------------------------------------
 def main():
     mods = read_modules(os.path.join(ROOT, "build", "modules.txt"))
+    if len(sys.argv) > 1 and sys.argv[1] == "blender":
+        blender_job(mods)
+        return
     types = [m["type"] for m in mods]
     os.makedirs(OUT, exist_ok=True)
     for f in os.listdir(OUT):
@@ -287,19 +343,28 @@ def main():
 
     # art
     arts = {}
+    def art(t, flat):
+        r = rendered("bg_%s.png" % t.lower().replace("-", ""))   # the Blender render (tools/blender/centum.py), else flat art
+        return r.resize((MOD_W, MOD_H), Image.LANCZOS).convert("RGB") if r is not None else flat()
     for m in mods:
-        arts[m["type"]] = save(panel_art(m["type"], PANELS[m["type"]]), "panel_%s.png" % m["type"].lower().replace("-", ""))
-    blank = save(blank_art(), "panel_blank.png")
+        arts[m["type"]] = save(art(m["type"], lambda t=m["type"]: panel_art(t, PANELS[t])), "panel_%s.png" % m["type"].lower().replace("-", ""))
+    blank = save(art("blank", blank_art), "panel_blank.png")
+    print("panels:", "rendered" if rendered("bg_110.png") is not None else "flat")
     jstrip = save(jack_strip(6.6 * PX), "jack.png")
 
     strips = {}
     def slider_strip(track_px):
         key = ("s", track_px)
         if key not in strips:
-            cw, ch = int(5.6 * PX), int(4.0 * PX)
+            r = rendered("cap.png")
+            if r is not None:   # rendered at 2x with a margin for its shadow
+                cap = r.resize((r.width // 2, r.height // 2), Image.LANCZOS)
+                cw, ch = cap.size
+            else:
+                cw, ch = int(5.6 * PX), int(4.0 * PX)
+                cap = draw.slider_cap(cw, ch)
             fh = track_px + ch
             im = Image.new("RGBA", (cw, fh * 64), (0, 0, 0, 0))
-            cap = draw.slider_cap(cw, ch)
             for f in range(64):
                 im.alpha_composite(cap, (0, f * fh + int(track_px * (1 - f / 63))))
             strips[key] = (save(im, "slider_%d.png" % track_px), cw, fh, 64)
@@ -308,9 +373,15 @@ def main():
         key = ("k", dmm)
         if key not in strips:
             dpx = int(round(dmm * PX * 0.92))
+            frames = [rendered("knob_%02d.png" % f) for f in range(64)]
+            if all(fr is not None for fr in frames):   # rendered for a 20 mm knob at 2x: scale to this one
+                dpx = int(round(frames[0].width / 2 * dmm / 20.0))
+                frames = [fr.resize((dpx, dpx), Image.LANCZOS) for fr in frames]
+            else:
+                frames = [draw.knob_frame(dpx, -135 + 270 * f / 63) for f in range(64)]
             im = Image.new("RGBA", (dpx, dpx * 64), (0, 0, 0, 0))
             for f in range(64):
-                im.alpha_composite(draw.knob_frame(dpx, -135 + 270 * f / 63), (0, f * dpx))
+                im.alpha_composite(frames[f], (0, f * dpx))
             strips[key] = (save(im, "knob_%d.png" % dpx), dpx, dpx, 64)
         return strips[key]
     def switch_strip(values, orient):
@@ -319,8 +390,24 @@ def main():
         if key not in strips:
             w, h = (int(2.8 * PX), int((3.6 * n + 2) * PX)) if orient == "v" else (int((4.4 * n + 3) * PX), int(3.2 * PX))
             im = Image.new("RGBA", (w, h * n), (0, 0, 0, 0))
+            lev = rendered("lever.png")
+            if lev is not None:
+                lev = lev.resize((lev.width // 2, lev.height // 2), Image.LANCZOS)
+                if orient == "h":
+                    lev = lev.rotate(90, expand=True)
             for f in range(n):              # frame f = engine value f: the lever at the position that value sits at
-                im.alpha_composite(draw.switch_frame(w, h, values.index(f), n, orient), (0, f * h))
+                pos = values.index(f)
+                if lev is None:
+                    im.alpha_composite(draw.switch_frame(w, h, pos, n, orient), (0, f * h))
+                    continue
+                fr = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+                if orient == "v":
+                    cy = (h - h / max(2, n) * 1.15) * pos / max(1, n - 1) + h / max(2, n) * 0.575
+                    fr.alpha_composite(lev, (int(w / 2 - lev.width / 2), int(cy - lev.height / 2)))
+                else:
+                    cx = (w - w / max(2, n) * 1.15) * pos / max(1, n - 1) + w / max(2, n) * 0.575
+                    fr.alpha_composite(lev, (int(cx - lev.width / 2), int(h / 2 - lev.height / 2)))
+                im.alpha_composite(fr, (0, f * h))
             strips[key] = (save(im, "switch_%s_%s.png" % (orient, "".join(map(str, values)))), w, h, n)
         return strips[key]
     btn_imgs = {}
@@ -328,8 +415,13 @@ def main():
         key = tuple(colour)
         if key not in btn_imgs:
             dpx = int(7 * PX)
-            btn_imgs[key] = (save(draw.button_frame(dpx, colour, True), "btn_%02x%02x%02x_on.png" % key),
-                             save(draw.button_frame(dpx, colour, False), "btn_%02x%02x%02x_off.png" % key), dpx)
+            on, off = rendered("button_on.png"), rendered("button_off.png")
+            if on is not None and off is not None:
+                dpx = on.width // 2
+                on, off = on.resize((dpx, dpx), Image.LANCZOS), off.resize((dpx, dpx), Image.LANCZOS)
+            else:
+                on, off = draw.button_frame(dpx, colour, True), draw.button_frame(dpx, colour, False)
+            btn_imgs[key] = (save(on, "btn_%02x%02x%02x_on.png" % key), save(off, "btn_%02x%02x%02x_off.png" % key), dpx)
         return btn_imgs[key]
 
     # widgets

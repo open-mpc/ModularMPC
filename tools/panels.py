@@ -230,11 +230,11 @@ PANELS = {
            J("TRIG IN", 70, 202, "TRIG IN"), J("TEMPO CV IN", 92, 202, "TEMPO CV")],
     # ---- our own modules ----
     "MIDI-CV": [
-        T("MIDI-CV", 52, 15, 3.2, pill=True), T("MPC MIDI TO CV", 52, 22, 2.2),
-        W_("MODE", 22, 40, [0, 1], ["MONO", "POLY"], label="ASSIGN"),
-        K("TRANSPOSE", 52, 40, 14, "TRANSPOSE", marks=["-2", "-1", "0", "+1", "+2"], steps=5),
-        K("BEND RANGE", 82, 40, 14, "BEND RANGE", marks=["0", "12"], steps=13),
-        K("PORTAMENTO", 22, 72, 14, "PORTAMENTO", marks=["0", "10"]), R(4, 92, 100, 92),
+        T("MIDI-CV", 52, 15, 3.2, pill=True), T("MPC MIDI TO CV", 52, 21.5, 2.0),
+        W_("MODE", 20, 48, [0, 1], ["MONO", "POLY"], label="ASSIGN"),
+        K("TRANSPOSE", 52, 48, 14, "TRANSPOSE", marks=["-2", "-1", "0", "+1", "+2"], steps=5),
+        K("BEND RANGE", 84, 48, 14, "BEND RANGE", marks=["0", "12"], steps=13),
+        K("PORTAMENTO", 52, 78, 12, "PORTAMENTO", marks=["0", "10"]), R(4, 92, 100, 92),
         T("CV", 30, 98, 2.4), T("GATE", 74, 98, 2.4),
     ] + [it for i in range(4) for it in [
             J("CV %d" % (i + 1), 30, 108 + i * 16, str(i + 1), lpos="left"), J("GATE %d" % (i + 1), 74, 108 + i * 16, str(i + 1), lpos="right")]]
