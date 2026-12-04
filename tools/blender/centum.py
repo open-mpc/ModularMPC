@@ -17,6 +17,20 @@ lib.PW, lib.PH = J["w"], J["h"]
 W, H, PXMM = J["w"], J["h"], J["px_mm"]
 SKIN = "/w/build/skin"
 
+# Lighting: every module can sit in any slot, so no panel may carry a gradient of its own. lib's area lights and softbox (placed for
+# one wide page) are replaced by a sun from the upper left (the same direction and strength at every point: consistent shadows across
+# the rack) and an even world fill.
+for o in list(bpy.data.objects):
+    if o.type == "LIGHT" or o.name.startswith("softbox"):
+        bpy.data.objects.remove(o, do_unlink=True)
+_sun = bpy.data.lights.new("sun", "SUN"); _sun.energy = 4.0; _sun.angle = math.radians(6)
+_so = bpy.data.objects.new("sun", _sun); _so.rotation_euler = (math.radians(38), math.radians(-30), math.radians(0)); sc.collection.objects.link(_so)
+world.node_tree.nodes["Background"].inputs[1].default_value = 0.0
+_ramp = [n for n in world.node_tree.nodes if n.type == "VALTORGB"][0]
+for _e in _ramp.color_ramp.elements:
+    _e.color = (0.20, 0.20, 0.21, 1)
+world.node_tree.nodes["Background"].inputs[1].default_value = 1.0
+
 GREY = (0.088, 0.092, 0.104)      # linear: the photos' anodised grey (about 86 / 88 / 94 sRGB)
 
 
@@ -90,7 +104,7 @@ def rbox(name, w_px, h_px, d, cx_px, cy_px, z0, m, bev=None):
 
 def mini_jack(x, y, big):
     """The 100M's mini-jack: a flat nickel nut (knurled rim), a short threaded bushing, the dark hole."""
-    r = (3.6 if big else 2.9) * PXMM
+    r = (4.2 if big else 3.4) * PXMM      # the nut: about 7 mm across (8.4 for the large ones), from the photos
     nut = jack(x, y, r)
     return nut
 
@@ -125,7 +139,7 @@ def panel(p):
     for x, y, *col in p["leds"]:
         led(x, y, tuple(col))
     for x, y in p["screws"]:
-        screw(x, y, 2.4 * PXMM, kind="phillips")
+        screw(x, y, 2.9 * PXMM, kind="phillips")
     # the panel's edge: a slightly darker chamfer all round
     for nm, ww, hh, cx, cy in (("en", W, 3, W / 2, 1.5), ("es", W, 3, W / 2, H - 1.5), ("ew", 3, H, 1.5, H / 2), ("ee", 3, H, W - 1.5, H / 2)):
         rbox(nm, ww, hh, 0.004, cx, cy, 0.0, mat("edge", tuple(v * 0.7 for v in GREY), 0.5))
@@ -140,9 +154,12 @@ def render_panel(p):
 
 
 # ---- parts ----------------------------------------------------------------------------------------------------------------
+KNOB_MARGIN = 1.4   # the frame is this much wider than the knob's own box, so its shadow is not cut off (make_skin.py knows)
+
+
 def knob():
     """N-127: a black knob, the lower part a knurled flared skirt, the top a smooth slightly domed cap with a red pointer stripe."""
-    R = J["knob_px"] / 200.0 * 0.92
+    R = J["knob_px"] / 200.0 * 0.92       # the skirt fills 92 % of the frame
     ribs, n = 44, 44 * 6
     bm = bmesh.new(); rings = []
     prof = [(1.00, 0.0), (1.00, 0.10), (0.90, 0.18), (0.86, 0.46), (0.80, 0.52)]   # (radius, height) up the side
@@ -203,7 +220,7 @@ if what in ("all", "panels"):
         if only and p["type"] not in only: continue
         render_panel(p)
 if what in ("all", "parts"):
-    shoot_part("knob", knob, J["knob_px"], [("%02d" % i, (lambda a: lambda o: turn(o, a))(a)) for i, a in enumerate(J["knob_angles"])])
+    shoot_part("knob", knob, int(J["knob_px"] * KNOB_MARGIN), [("%02d" % i, (lambda a: lambda o: turn(o, a))(a)) for i, a in enumerate(J["knob_angles"])])
     shoot_part("cap", cap, max(J["cap"]) + 24)
     shoot_part("lever", lever, max(J["lever"]) + 20)
     shoot_part("button_off", lambda: button(False), J["button_px"] + 12)

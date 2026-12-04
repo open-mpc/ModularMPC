@@ -70,14 +70,15 @@ def slot(img, cx, y0, y1, wpx, ticks=11, scale="10", tick_w=None, ink_size=None,
     for i in range(ticks):
         y = y0 + wpx + (y1 - y0 - 2 * wpx) * i / (ticks - 1)
         lw = SS * (1.2 if i in (0, ticks // 2, ticks - 1) else 0.8)
-        d.line((cx - wpx * 0.9 - tw, y, cx - wpx * 0.9, y), fill=INK + (255,), width=int(lw))
-        d.line((cx + wpx * 0.9, y, cx + wpx * 0.9 + tw, y), fill=INK + (255,), width=int(lw))
+        g = wpx * 0.75
+        d.line((cx - g - tw, y, cx - g, y), fill=INK + (255,), width=int(lw))
+        d.line((cx + g, y, cx + g + tw, y), fill=INK + (255,), width=int(lw))
     s = ink_size or wpx * 1.4
     labels = {"10": ("10", "5", "0"), "min50": ("MIN", "", "50%"), "long": ("LONG", "", "SHORT"), "pm12": ("+12", "0", "-12")}[scale]
     for lab, frac in zip(labels, (0, 0.5, 1)):
         if lab:
             y = y0 + wpx + (y1 - y0 - 2 * wpx) * frac
-            text(img, lab, cx + wpx * 0.9 + tw + s * 0.9 + len(lab) * s * 0.25, y, s)
+            text(img, lab, cx + wpx * 0.75 + tw + s * 0.7 + len(lab) * s * 0.25, y, s)
 
 def knob_scale(img, cx, cy, r, marks, size_px):
     d = ImageDraw.Draw(img)

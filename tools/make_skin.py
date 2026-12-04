@@ -117,7 +117,7 @@ def panel_art(t, items, ink=False):
                 n = lab.count("\n")
                 draw.text(im, lab, mm(x + dx), mm(y + dy - (n * 1.2 if i["lpos"] == "above" else 0)), mm(2.2))
         elif k == "slider":
-            draw.slot(im, mm(x), mm(i["y0"]), mm(i["y1"]), mm(1.5), scale=i["scale"], tick_w=mm(2.6), ink_size=mm(1.9), slot=not ink)
+            draw.slot(im, mm(x), mm(i["y0"]), mm(i["y1"]), mm(3.0), scale=i["scale"], tick_w=mm(2.2), ink_size=mm(1.9), slot=not ink)
             if lab:
                 draw.text(im, lab, mm(x), mm(i["y0"] - 3.4 - lab.count("\n") * 1.2), mm(2.2))
         elif k == "knob":
@@ -128,15 +128,15 @@ def panel_art(t, items, ink=False):
         elif k == "switch":
             n = len(i["values"])
             if i["orient"] == "v":
-                h = 3.6 * n + 2
+                h = 4.6 * n + 2
                 for p, s in enumerate(i["labels"]):
                     yy = y - h / 2 + 1 + (h - 2) * (p + 0.5) / n
-                    draw.text(im, s, mm(x + 3.6), mm(yy), mm(1.9), align="l")
-                    ImageDraw.Draw(im).ellipse((mm(x - 3.2) - S * 2, mm(yy) - S * 2, mm(x - 3.2) + S * 2, mm(yy) + S * 2), fill=draw.INK + (255,))
+                    draw.text(im, s, mm(x + 4.4), mm(yy), mm(1.9), align="l")
+                    ImageDraw.Draw(im).ellipse((mm(x - 4.2) - S * 2, mm(yy) - S * 2, mm(x - 4.2) + S * 2, mm(yy) + S * 2), fill=draw.INK + (255,))
                 if i.get("label"):
                     draw.text(im, i["label"], mm(x), mm(y - h / 2 - 3.5 - i["label"].count("\n") * 1.2), mm(2.2))
             else:
-                w = 4.4 * n + 3
+                w = 5.2 * n + 3
                 for p, s in enumerate(i["labels"]):
                     off = w / 2 + 1.6 + len(s) * 0.75
                     xx = x - off if p == 0 else x + off
@@ -165,14 +165,14 @@ def blank_art():
 RENDER = os.path.join(ROOT, "build", "skin", "render")
 
 def switch_size(n, orient):
-    return (2.8 * PX, (3.6 * n + 2) * PX) if orient == "v" else ((4.4 * n + 3) * PX, 3.2 * PX)
+    return (5.0 * PX, (4.6 * n + 2) * PX) if orient == "v" else ((5.2 * n + 3) * PX, 5.0 * PX)
 
 def blender_job(mods):
     d = os.path.join(ROOT, "build", "skin")
     os.makedirs(d, exist_ok=True)
-    job = {"w": MOD_W * 2, "h": MOD_H * 2, "px_mm": PX * 2, "panels": [], "cap": [int(5.6 * PX * 2), int(4.0 * PX * 2)],
-           "knob_px": int(round(20 * PX * 0.92 * 2)) + 2, "knob_angles": [-135 + 270 * f / 63 for f in range(64)],
-           "lever": [int(2.8 * PX * 2), int(3.0 * PX * 2)], "button_px": int(7 * PX * 2)}
+    job = {"w": MOD_W * 2, "h": MOD_H * 2, "px_mm": PX * 2, "panels": [], "cap": [int(9.0 * PX * 2), int(5.6 * PX * 2)],
+           "knob_px": int(round(22 * PX * 2 / 0.92)), "knob_angles": [-135 + 270 * f / 63 for f in range(64)],
+           "lever": [int(4.0 * PX * 2), int(5.0 * PX * 2)], "button_px": int(7 * PX * 2)}
     for t in [m["type"] for m in mods] + ["blank"]:
         items = PANELS.get(t, [])
         ink = panel_art(t, items, ink=True) if t != "blank" else Image.new("RGBA", (MOD_W * 2, MOD_H * 2), (0, 0, 0, 0))
@@ -190,7 +190,7 @@ def blender_job(mods):
             if k == "jack":
                 p["jacks"].append([i["x"] * PX * 2, i["y"] * PX * 2, 1 if i["big"] else 0])
             elif k == "slider":
-                p["slots"].append([i["x"] * PX * 2, i["y0"] * PX * 2, i["y1"] * PX * 2, 1.5 * PX * 2])
+                p["slots"].append([i["x"] * PX * 2, i["y0"] * PX * 2, i["y1"] * PX * 2, 3.0 * PX * 2])
             elif k == "switch":
                 w, h = switch_size(len(i["values"]), i["orient"])
                 p["switches"].append([i["x"] * PX * 2, i["y"] * PX * 2, w * 2, h * 2])
@@ -375,7 +375,7 @@ def main():
             dpx = int(round(dmm * PX * 0.92))
             frames = [rendered("knob_%02d.png" % f) for f in range(64)]
             if all(fr is not None for fr in frames):   # rendered for a 20 mm knob at 2x: scale to this one
-                dpx = int(round(frames[0].width / 2 * dmm / 20.0))
+                dpx = int(round(frames[0].width / 2 * dmm / 22.0))   # (the frame includes a margin for the shadow: same scale)
                 frames = [fr.resize((dpx, dpx), Image.LANCZOS) for fr in frames]
             else:
                 frames = [draw.knob_frame(dpx, -135 + 270 * f / 63) for f in range(64)]
@@ -388,7 +388,7 @@ def main():
         n = len(values)
         key = ("w", tuple(values), orient)
         if key not in strips:
-            w, h = (int(2.8 * PX), int((3.6 * n + 2) * PX)) if orient == "v" else (int((4.4 * n + 3) * PX), int(3.2 * PX))
+            w, h = (int(v) for v in switch_size(n, orient))
             im = Image.new("RGBA", (w, h * n), (0, 0, 0, 0))
             lev = rendered("lever.png")
             if lev is not None:
