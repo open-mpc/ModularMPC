@@ -122,7 +122,7 @@ public:
 					if (&m == m_keys)
 						bus = m_keys->bus();
 				}
-				for (OutputModule *o : m_outputs) {
+				for (AudioSink *o : m_outputs) {
 					a[k] += o->left;
 					b[k] += o->right;
 				}
@@ -197,7 +197,7 @@ private:
 			visit(s);
 		m_outputs.clear();
 		for (auto &m : m_modules)
-			if (auto *o = dynamic_cast<OutputModule *>(m.get()))
+			if (auto *o = dynamic_cast<AudioSink *>(m.get()))
 				m_outputs.push_back(o);
 	}
 
@@ -205,7 +205,7 @@ private:
 	std::vector<std::unique_ptr<Module>> m_modules;
 	std::vector<Cable> m_cables;
 	std::vector<int> m_order;
-	std::vector<OutputModule *> m_outputs;
+	std::vector<AudioSink *> m_outputs;
 	MidiCv *m_keys = nullptr;
 	Decimator m_decL, m_decR;
 };

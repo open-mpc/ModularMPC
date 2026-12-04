@@ -10,6 +10,15 @@
 
 namespace cm {
 
+// An op amp's output on +-15 V: linear to 12 V, then rounding off to 13.5 V.
+inline double opRail(double v)
+{
+	const double a = std::fabs(v);
+	if (a <= 12.0)
+		return v;
+	return std::copysign(12.0 + 1.5 * fastTanh((a - 12.0) / 1.5), v);
+}
+
 // a first-order high-pass (a coupling capacitor); a = exp(-2 pi f / fs)
 struct Coupling {
 	double a = 0, dc = 0;

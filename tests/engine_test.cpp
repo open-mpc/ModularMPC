@@ -11,6 +11,8 @@
 #include "cm/m112.h"
 #include "cm/m121.h"
 #include "cm/m130.h"
+#include "cm/m131.h"
+#include "cm/m132.h"
 #include "cm/m140.h"
 #include "cm/m150.h"
 #include "cm/rack.h"
@@ -516,6 +518,60 @@ int main()
 			srcB.out = t >= 0.5 && t < 0.501 ? 10 : 0;
 		});
 		check("S&H holds the value at the clock's edge, V", sh.back(), 3.95, 4.05);
+	}
+	std::printf("-- 131\n");
+	{
+		Module131 m;
+		auto rms = [&](double pan, int jack, int osc = 0) {
+			m.prepare(kFs);
+			if (!osc)
+				wire(m, Module131::kIn1, srcA);
+			else
+				m.jacks[Module131::kIn1].plugged = false;
+			m.set("VOLUME 1", 1);
+			m.set("PANPOT 1", pan);
+			m.set("MASTER VOLUME", 1);
+			m.set("STANDARD OSC", osc);
+			m.set("MIXING LEVEL", osc ? 1 : 0);
+			std::vector<double> x;
+			for (int i = 0; i < int(1.0 * kFs); ++i) {
+				srcA.out = 5 * std::sin(2 * M_PI * 1000 * i / kFs);
+				m.tick(Bus());
+				if (i > int(0.5 * kFs))
+					x.push_back(m.jacks[size_t(jack)].out);
+			}
+			return measure(x, kFs);
+		};
+		const double c = rms(0.5, Module131::kLeft).rms;
+		check("10 Vpp in, centre: line out, V rms (spec 0.775)", c, 0.6, 1.1);
+		check("pan centre: left equals right", rms(0.5, Module131::kRight).rms / c, 0.99, 1.01);
+		check("pan centre against full left, dB (circuit: about -1.6)", 20 * std::log10(c / rms(0, Module131::kLeft).rms), -2.5, -0.8);
+		check("pan full left: right silent", rms(0, Module131::kRight).rms, 0, 0.001);
+		check("mono = 0.56 (L + R)", rms(0.5, Module131::kMono).rms / c, 1.10, 1.14);
+		const Meas o = rms(0.5, Module131::kLeft, Module131::kOsc440);
+		check("standard oscillator 440, Hz", o.hz, 438, 441);
+	}
+	std::printf("-- 132\n");
+	{
+		Module132 m;
+		m.prepare(kFs);
+		wire(m, Module132::kIn1, srcA);
+		srcA.out = 3;
+		m.set("MIXER 1 LEVEL 1", 1);
+		for (int i = 0; i < 2000; ++i)
+			m.tick(Bus());
+		check("mixer: 3 V at full, INV OUT", m.jacks[Module132::kInv1].out, -3.05, -2.95);
+		check("mixer: NON INV OUT", m.jacks[Module132::kNon1].out, 2.95, 3.05);
+		m.set("MIXER 1 LEVEL 3", 0.5);
+		for (int i = 0; i < 4000; ++i)
+			m.tick(Bus());
+		check("input 3 unplugged = +10 V offset (half: 4 V with pot loading)", m.jacks[Module132::kNon1].out - 3, 3.5, 4.5);
+		m.set("+10V", 1);
+		m.set("-10V", 0.5);
+		for (int i = 0; i < 4000; ++i)
+			m.tick(Bus());
+		check("+10V source at 10", m.jacks[Module132::kPlus10].out, 9.99, 10.01);
+		check("-10V source at 5", m.jacks[Module132::kMinus10].out, -5.01, -4.99);
 	}
 	std::printf("-- cost (this PC)\n");
 	{

@@ -8,7 +8,13 @@
 
 namespace cm {
 
-class OutputModule : public Module {
+// A module whose signal reaches the plugin's audio output.
+struct AudioSink {
+	virtual ~AudioSink() = default;
+	double left = 0, right = 0, limit = 0;
+};
+
+class OutputModule : public Module, public AudioSink {
 public:
 	enum { kInL, kInR, kInMono };
 	enum { cLevel };
@@ -36,8 +42,6 @@ public:
 		right = clip((jacks[kInR].read() + mono) * m_gain);
 		limit *= 0.9999;
 	}
-
-	double left = 0, right = 0, limit = 0;
 
 private:
 	double clip(double x)
