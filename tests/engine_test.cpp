@@ -13,6 +13,7 @@
 #include "cm/m130.h"
 #include "cm/m131.h"
 #include "cm/m132.h"
+#include "cm/m172.h"
 #include "cm/m182.h"
 #include "cm/m140.h"
 #include "cm/m150.h"
@@ -653,6 +654,68 @@ int main()
 		srcA.out = 0;
 		runFor(0.5, nullptr, &ends);
 		check("SINGLE from TRIG IN: one pass, then stopped", double(m.running()) + ends, 1, 1);
+	}
+	std::printf("-- 172\n");
+	{
+		Module172 m;
+		auto gainAt = [&](int in, int out, double hz, const std::function<void()> &setup) {
+			m.prepare(kFs);
+			setup();
+			wire(m, in, srcA);
+			std::vector<double> x;
+			for (int i = 0; i < int(0.6 * kFs); ++i) {
+				srcA.out = 1.0 * std::sin(2 * M_PI * hz * i / kFs);
+				m.tick(Bus());
+				if (i > int(0.4 * kFs))
+					x.push_back(m.jacks[size_t(out)].out);
+			}
+			return measure(x, kFs).rms * std::sqrt(2.0);
+		};
+		auto still = [&] {
+			m.set("PHASE MOD INTENSITY", 0);
+			m.set("PHASE RESONANCE", 0);
+			m.set("DELAY MOD INTENSITY", 0);
+			m.set("DELAY RESONANCE", 0);
+		};
+		// SHIFT FREQ at 0 (200 Hz): six all-passes against the dry signal notch at fc tan 15, fc, fc tan 75 degrees
+		auto ps = [&](double hz) { return gainAt(Module172::kPsIn, Module172::kPsOut, hz, [&] { still(); m.set("SHIFT FREQ", 0); }); };
+		check("notch at 54 Hz", ps(200 * std::tan(M_PI / 12)), 0, 0.05);
+		check("notch at 200 Hz", ps(200), 0, 0.05);
+		check("notch at 746 Hz", ps(200 * std::tan(5 * M_PI / 12)), 0, 0.05);
+		check("between notches (400 Hz): passes", ps(400), 0.6, 1.05);
+		check("delay passes low audio", gainAt(Module172::kDlIn, Module172::kDlOut, 100, [&] { still(); m.set("DELAY TIME", 0); }), 0.95, 1.05);
+		check("12 kHz: the BBD's filters remove the wet half (dry 0.5 left)", gainAt(Module172::kDlIn, Module172::kDlOut, 12000, [&] { still(); }), 0.45, 0.56);
+		// gate delay: threshold 0.3, delay at 0.3, gate time at 0.3: delay then a gate
+		m.prepare(kFs);
+		wire(m, Module172::kGateIn, srcA);
+		m.set("GATE DELAY TIME", 0.5);
+		m.set("GATE TIME", 0.5);
+		srcA.out = 0;
+		for (int i = 0; i < 1000; ++i)
+			m.tick(Bus());
+		srcA.out = 5;
+		int first = -1, len = 0;
+		for (int i = 0; i < int(2 * kFs); ++i) {
+			m.tick(Bus());
+			if (m.jacks[Module172::kGateOut].out > 7) {
+				if (first < 0)
+					first = i;
+				++len;
+			}
+		}
+		const double expect = 1.1 * (audioTaper(0.5) * 2e6 + 100) * 2.2e-6;
+		check("gate delay at 5, s (1.1 R C)", first / kFs, expect * 0.98, expect * 1.02);
+		check("gate time at 5, s", len / kFs, expect * 0.98, expect * 1.02);
+		m.prepare(kFs);
+		m.set("LFO FREQ", 1);
+		std::vector<double> x;
+		for (int i = 0; i < int(2 * kFs); ++i) {
+			m.tick(Bus());
+			x.push_back(m.jacks[Module172::kLfoA].out);
+		}
+		const Meas l = measure(x, kFs);
+		check("LFO at 10: Hz", l.hz, 9.8, 10.2);
+		check("LFO at 10: peak to peak, V (spec 0.4)", l.max - l.min, 0.35, 0.45);
 	}
 	std::printf("-- cost (this PC)\n");
 	{
