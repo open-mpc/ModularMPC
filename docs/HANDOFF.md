@@ -34,7 +34,7 @@ shown case plus one to the other), CLEAR (hold), CASE 1/2. Four cable colours (f
 - MAP: panel dimmed behind all chains (works in TAILS or FULL).
 - 1296 parameters, 744 widgets, about 4 MB package.
 
-Offline (2026-12-04): gesture tests 13/13; a full redraw of the demo patch is about 900 pushes in 0.26 s; previews with
+Offline (2026-12-04): gesture tests 12/12; a full redraw of the demo patch is about 900 pushes in 0.26 s; previews with
 `python3 tools/preview.py build/view_full.txt out.png` (dumps written by the gesture test). Installed on the Live III with
 `mpc_remote.py update`; **device not yet verified** (check the log says "1296 params"; if the old page shows, an MPC restart is
 needed: ask first). Watch for: sluggish page redraws with 576 pucks, freezes, puck/jack alignment near the page edges.
