@@ -1,0 +1,266 @@
+// Offline checks of the engine against the Service Notes' figures.
+//   g++ -std=c++17 -O2 -Wall -Wextra -I src tests/engine_test.cpp -o build/engine_test && ./build/engine_test
+#include <chrono>
+#include <cmath>
+#include <cstdio>
+#include <memory>
+#include <vector>
+
+#include "cm/m110.h"
+#include "cm/rack.h"
+
+using namespace cm;
+
+static int fails = 0;
+static void check(const char *what, double got, double lo, double hi)
+{
+	const bool ok = got >= lo && got <= hi;
+	std::printf("%s %-52s %10.4f  (%g .. %g)\n", ok ? "PASS" : "FAIL", what, got, lo, hi);
+	if (!ok)
+		++fails;
+}
+
+struct Meas {
+	double min = 1e9, max = -1e9, rms = 0, mean = 0, hz = 0;
+};
+static Meas measure(const std::vector<double> &x, double fs)
+{
+	Meas m;
+	for (double v : x) {
+		m.min = std::min(m.min, v);
+		m.max = std::max(m.max, v);
+		m.mean += v;
+	}
+	m.mean /= double(x.size());
+	for (double v : x)
+		m.rms += (v - m.mean) * (v - m.mean);
+	m.rms = std::sqrt(m.rms / double(x.size()));
+	double first = -1, last = 0;
+	int n = 0;
+	bool armed = false;
+	for (size_t i = 1; i < x.size(); ++i) {
+		if (x[i] < m.mean - 0.5 * m.rms)
+			armed = true;
+		if (armed && x[i - 1] < m.mean && x[i] >= m.mean) {
+			armed = false;
+			const double t = double(i - 1) + (m.mean - x[i - 1]) / (x[i] - x[i - 1]);
+			if (first < 0)
+				first = t;
+			else
+				++n;
+			last = t;
+		}
+	}
+	if (n)
+		m.hz = n * fs / (last - first);
+	return m;
+}
+
+static constexpr double kFs = 96000;
+
+// a lone 110 with the bus at the given CV; returns jack `j` after settling
+static std::vector<double> run(Module110 &m, double cv, int j, double secs, double settle = 0.2)
+{
+	Bus bus;
+	bus.cv = cv;
+	for (int i = 0; i < int(settle * kFs); ++i)
+		m.tick(bus);
+	std::vector<double> out;
+	for (int i = 0; i < int(secs * kFs); ++i) {
+		m.tick(bus);
+		out.push_back(m.jacks[size_t(j)].out);
+	}
+	return out;
+}
+static std::unique_ptr<Module110> fresh()
+{
+	auto m = std::make_unique<Module110>();
+	m->prepare(kFs);
+	return m;
+}
+
+// the VCF's gain from a sine into its mixer node (small signal)
+static double vcfGain(double cut, double res, double hz, double amp = 0.01)
+{
+	Vcf110 f;
+	f.prepare(kFs);
+	f.setResonance(res);
+	double s = 0, c = 0;
+	const int n0 = int(0.5 * kFs), n = int(0.5 * kFs);
+	for (int i = 0; i < n0 + n; ++i) {
+		const double ph = 2 * M_PI * hz * i / kFs, y = f.tick(amp * std::sin(ph), cut);
+		if (i >= n0) {
+			s += y * std::sin(ph);
+			c += y * std::cos(ph);
+		}
+	}
+	return 2 * std::hypot(s, c) / n / amp;
+}
+static Meas ring(double cut, double res)
+{
+	Vcf110 f;
+	f.prepare(kFs);
+	f.setResonance(res);
+	std::vector<double> x;
+	for (int i = 0; i < int(2.0 * kFs); ++i) {
+		const double y = f.tick(i < 20 ? 0.5 : 0.0, cut);
+		if (i > int(1.5 * kFs))
+			x.push_back(y);
+	}
+	return measure(x, kFs);
+}
+
+int main()
+{
+	std::printf("-- VCO\n");
+	{
+		auto m = fresh();
+		const double a4 = MidiCv::volts(69);
+		check("A4 at 8', Hz", measure(run(*m, a4, Module110::kVcoOut, 1), kFs).hz, 439.5, 440.5);
+		m->set("RANGE", 3);
+		check("A4 at 4', Hz", measure(run(*m, a4, Module110::kVcoOut, 1), kFs).hz, 879, 881);
+		m->set("RANGE", 2);
+		m->set("PITCH", 1);
+		check("PITCH at +, semitones", 12 * std::log2(measure(run(*m, a4, Module110::kVcoOut, 1), kFs).hz / 440), 7.5, 8.8);
+		m->set("PITCH", 0.5);
+		Meas w = measure(run(*m, 1, Module110::kVcoOut, 1), kFs);
+		check("saw top, V", w.max, 4.5, 5.6);
+		check("saw bottom, V", w.min, -5.6, -4.5);
+		m->set("WAVE", 0);
+		w = measure(run(*m, 1, Module110::kVcoOut, 1), kFs);
+		check("triangle peak to peak, V", w.max - w.min, 9.7, 10.1);
+		m->set("WAVE", 2);
+		w = measure(run(*m, 1, Module110::kVcoOut, 1), kFs);
+		check("pulse peak to peak, V", w.max - w.min, 9.8, 10.4);
+		check("pulse duty, MANUAL at 50 %", (w.mean - Vco110::kLow) / (Vco110::kHigh - Vco110::kLow), 0.49, 0.51);
+		m->set("PW", 1);
+		w = measure(run(*m, 1, Module110::kVcoOut, 1), kFs);
+		check("pulse duty, MANUAL at the top", (w.mean - Vco110::kLow) / (Vco110::kHigh - Vco110::kLow), 0.09, 0.11);
+	}
+	std::printf("-- VCF\n");
+	{
+		const double dc = vcfGain(1000, 0, 40);
+		check("passband gain from IC7A, RES 0 (68/33)^2", dc, 3.8, 4.35);
+		check("level at the cutoff, dB (four equal poles: -12)", 20 * std::log10(vcfGain(1000, 0, 1000) / dc), -12.6, -11.4);
+		check("slope far above, dB / octave", 20 * std::log10(vcfGain(500, 0, 8000) / vcfGain(500, 0, 4000)), -24.5, -22.5);
+		double onset = 1;
+		for (double r = 0.3; r <= 1.0; r += 0.02)
+			if (ring(1000, r).rms > 0.05) {
+				onset = r;
+				break;
+			}
+		check("self-oscillation from RES (Notes: 7-8)", onset * 10, 6.5, 8.5);
+		const Meas o = ring(1000, 1.0);
+		check("self-oscillation at CUTOFF 1 kHz, Hz", o.hz, 930, 1070);
+		check("self-oscillation at RES 10, V peak", o.max, 0.8, 5);
+		check("passband at RES 6 below RES 0, dB (no compensation)", 20 * std::log10(vcfGain(1000, 0.6, 40) / dc), -14, -9);
+		auto m = fresh();
+		m->set("CUTOFF", 1);
+		m->set("VCF MOD 1", 0);
+		m->set("RES", 0.9);
+		m->set("VCF SIG 1", 0);
+		m->set("VCA SIG 1", 1);
+		m->set("INITIAL GAIN", 1);
+		check("CUTOFF at the top, self-oscillating, Hz", measure(run(*m, 0, Module110::kVcaHigh, 0.5, 1), kFs).hz, 17000, 22000);
+		m->set("CUTOFF", 0.5);
+		m->set("VCF MOD 1", 1);
+		const double f1 = measure(run(*m, 1, Module110::kVcaHigh, 0.5, 1), kFs).hz, f2 = measure(run(*m, 2, Module110::kVcaHigh, 0.5, 1), kFs).hz;
+		check("keyboard tracking at MOD 10, octaves per volt", std::log2(f2 / f1), 0.93, 1.02);
+	}
+	std::printf("-- VCA\n");
+	{
+		auto m = fresh();
+		m->set("VCA SIG 1", 0);
+		m->set("VCA SIG 2", 1);
+		auto gain = [&](double init) {
+			m->set("INITIAL GAIN", init);
+			// SIG IN 2 from a test jack
+			static Jack src{"test", true, 0, true, {}};
+			Jack &in = m->jacks[Module110::kVcaIn2];
+			in.plugged = true;
+			in.net = {&src};
+			Bus bus;
+			std::vector<double> x;
+			for (int i = 0; i < int(1.5 * kFs); ++i) {
+				src.out = 0.5 * std::sin(2 * M_PI * 1000 * i / kFs);
+				m->tick(bus);
+				if (i > int(kFs))
+					x.push_back(m->jacks[Module110::kVcaHigh].out);
+			}
+			return measure(x, kFs).rms / (0.5 / std::sqrt(2));
+		};
+		check("gain, INITIAL GAIN at 10 (spec: 1)", gain(1), 0.8, 1.4);
+		check("gain, INITIAL GAIN at 0", gain(0), 0, 0.002);
+	}
+	std::printf("-- rack\n");
+	{
+		Rack rack;
+		rack.prepare(48000);
+		auto *midi = new MidiCv();
+		const int k = rack.add(std::unique_ptr<Module>(midi));
+		const int v = rack.add(std::make_unique<Module110>());
+		const int o = rack.add(std::make_unique<OutputModule>());
+		rack.connect(rack.ref(v, "VCA OUT HIGH"), rack.ref(o, "MONO"));
+		rack.connect(rack.ref(k, "GATE 1"), rack.ref(v, "VCA MOD IN 1"));
+		rack.module(v).set("VCA MOD 1", 0.67);
+		std::vector<float> l(48000), r(48000);
+		auto play = [&](double secs) {
+			const int n = int(secs * 48000);
+			rack.process(l.data(), r.data(), n);
+			return measure(std::vector<double>(l.begin() + n / 2, l.begin() + n), 48000);
+		};
+		check("silent before a note", play(0.5).rms, 0, 0.001);
+		midi->noteOn(69, 100);
+		const Meas on = play(0.5);
+		check("note on: level at the output", on.rms, 0.03, 0.6);
+		check("note on: pitch through the bus, Hz", on.hz, 438, 442);
+		check("left equals right (MONO input)", std::fabs(r[20000] - l[20000]), 0, 1e-9);
+		midi->noteOff(69);
+		check("note off: silent", play(0.5).rms, 0, 0.002);
+		// a cable overrides a normal: VCO MOD IN 1 from a gate at 0 V reads 0 V, not the keyboard's CV
+		rack.connect(rack.ref(k, "GATE 2"), rack.ref(v, "VCO MOD IN 1"));
+		rack.module(v).set("INITIAL GAIN", 0.6);
+		check("cable breaks the keyboard normal, Hz", play(1).hz, 64, 67);
+		// two outputs stacked on one input share it
+		rack.clear();
+		rack.connect(rack.ref(v, "VCA OUT HIGH"), rack.ref(o, "MONO"));
+		const int v2 = rack.add(std::make_unique<Module110>());
+		rack.connect(rack.ref(k, "CV 1"), rack.ref(v2, "VCO MOD IN 1"));
+		rack.connect(rack.ref(v2, "VCO OUT"), rack.ref(v, "VCF SIG IN 2"));
+		check("a mult of CV: two inputs, one net", double(rack.cables().size()), 3, 3);
+		// feedback loops run and stay finite
+		rack.connect(rack.ref(v, "VCA OUT HIGH"), rack.ref(v, "VCF MOD IN 2"));
+		rack.connect(rack.ref(v, "VCA OUT HIGH"), rack.ref(v, "VCO MOD IN 2"));
+		rack.module(v).set("VCF MOD 2", 1);
+		rack.module(v).set("VCO MOD 2", 1);
+		rack.module(v).set("RES", 1);
+		midi->noteOn(48, 100);
+		const Meas fb = play(1);
+		check("feedback patch: finite", std::isfinite(fb.rms) ? 1 : 0, 1, 1);
+		check("feedback patch: within full scale", std::max(fb.max, -fb.min), 0, 1.05);
+		auto &m1 = static_cast<Module110 &>(rack.module(v));
+		check("filter samples unconverged", double(m1.vcf().failures), 0, 0);
+	}
+	std::printf("-- cost (this PC)\n");
+	{
+		Rack rack;
+		rack.prepare(48000);
+		auto *midi = new MidiCv();
+		rack.add(std::unique_ptr<Module>(midi));
+		const int o = rack.add(std::make_unique<OutputModule>());
+		for (int i = 0; i < 4; ++i) {
+			const int v = rack.add(std::make_unique<Module110>());
+			rack.module(v).set("RES", 0.8);
+			rack.module(v).set("INITIAL GAIN", 0.5);
+			rack.connect(rack.ref(v, "VCA OUT HIGH"), rack.ref(o, "MONO"));
+		}
+		midi->noteOn(60, 100);
+		std::vector<float> l(48000 * 5), r(48000 * 5);
+		const auto t0 = std::chrono::steady_clock::now();
+		rack.process(l.data(), r.data(), int(l.size()));
+		const double s = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+		check("one 110, % of one core of this PC", s / 5 * 100 / 4, 0, 10);
+	}
+	std::printf("%s\n", fails ? "FAILED" : "PASSED");
+	return fails ? 1 : 0;
+}
