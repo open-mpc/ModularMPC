@@ -3,10 +3,12 @@
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <functional>
 #include <memory>
 #include <vector>
 
 #include "cm/m110.h"
+#include "cm/m140.h"
 #include "cm/rack.h"
 
 using namespace cm;
@@ -240,6 +242,90 @@ int main()
 		check("feedback patch: within full scale", std::max(fb.max, -fb.min), 0, 1.05);
 		auto &m1 = static_cast<Module110 &>(rack.module(v));
 		check("filter samples unconverged", double(m1.vcf().failures), 0, 0);
+	}
+	std::printf("-- 140\n");
+	{
+		Module140 m;
+		auto fresh140 = [&](double a, double d, double s, double r) {
+			m.prepare(kFs);
+			m.set("ENV-1 ATTACK", a);
+			m.set("ENV-1 DECAY", d);
+			m.set("ENV-1 SUSTAIN", s);
+			m.set("ENV-1 RELEASE", r);
+		};
+		auto until = [&](const Bus &b, const std::function<bool(double)> &done) {
+			for (int i = 1; i < int(40 * kFs); ++i) {
+				m.tick(b);
+				if (done(m.jacks[Module140::kEnv1A].out))
+					return i / kFs;
+			}
+			return 99.0;
+		};
+		const Bus on{0, kGate, 0}, off{0, 0, 0};
+		fresh140(0, 0, 0, 0);
+		check("attack at 0, ms (spec 1.5)", 1000 * until(on, [](double v) { return v >= 10.19; }), 1.2, 2.0);
+		check("decay at 0 to 10 %, ms (spec 4)", 1000 * until(on, [](double v) { return v < 1.06; }), 2, 5);
+		fresh140(1, 1, 0, 1);
+		check("attack at 10, s (spec 7.5)", until(on, [](double v) { return v >= 10.19; }), 6.5, 8.0);
+		check("decay at 10 to 10 %, s (spec 15)", until(on, [](double v) { return v < 1.06; }), 13, 17);
+		fresh140(0, 0, 0.5, 1);
+		until(on, [](double v) { return v >= 10.19; });
+		for (int i = 0; i < int(0.5 * kFs); ++i)
+			m.tick(on);
+		check("sustain at 5, V", m.jacks[Module140::kEnv1A].out, 4.9, 5.4);
+		check("inverted output", m.jacks[Module140::kEnv1Inv].out + m.jacks[Module140::kEnv1A].out, -1e-9, 1e-9);
+		check("release at 10 to 10 %, s (spec 15)", until(off, [](double v) { return v < 0.51; }), 13, 17);
+
+		auto lfo = [&](int range, double freq, double secs) {
+			m.prepare(kFs);
+			m.set("FREQ RANGE", range);
+			m.set("FREQ", freq);
+			std::vector<double> x;
+			for (int i = 0; i < int(secs * kFs); ++i) {
+				m.tick(off);
+				x.push_back(m.jacks[Module140::kLfo1].out);
+			}
+			return measure(x, kFs);
+		};
+		check("LFO top (H, 10), Hz (spec 30)", lfo(2, 1, 2).hz, 29.5, 30.5);
+		lfo(0, 0, 0.01);
+		check("LFO bottom (L, 0), Hz (spec 0.05)", m.lfoHz(), 0.035, 0.055);
+		const Meas t = lfo(2, 0.8, 2);
+		check("LFO triangle peak to peak, V", t.max - t.min, 9.9, 10.1);
+		m.set("WAVEFORM", Module140::kSine);
+		const Meas s = lfo(1, 0.5, 4);
+		check("LFO sine peak to peak, V", s.max - s.min, 9.3, 10.1);
+		check("LFO sine rms / peak (sine 0.707, triangle 0.577)", s.rms / (0.5 * (s.max - s.min)), 0.65, 0.74);
+		m.set("WAVEFORM", Module140::kSquare);
+		const Meas q = lfo(1, 0.5, 4);
+		check("LFO square 0 .. 10 V", q.max - q.min + std::fabs(q.min), 9.99, 10.01);
+	}
+	std::printf("-- the voice: MIDI-CV, 140, 110, OUTPUT, one cable for filter and amplifier\n");
+	{
+		Rack rack;
+		rack.prepare(48000);
+		auto *midi = new MidiCv();
+		rack.add(std::unique_ptr<Module>(midi));
+		const int e = rack.add(std::make_unique<Module140>());
+		const int v = rack.add(std::make_unique<Module110>());
+		const int o = rack.add(std::make_unique<OutputModule>());
+		rack.connect(rack.ref(v, "VCA OUT HIGH"), rack.ref(o, "MONO"));
+		rack.connect(rack.ref(e, "ENV-1 OUT 1"), rack.ref(v, "VCF MOD IN 2"));
+		rack.module(v).set("VCA MOD 1", 0.9);
+		rack.module(v).set("VCF MOD 2", 0.4);
+		rack.module(v).set("CUTOFF", 0.45);
+		std::vector<float> l(48000), r(48000);
+		auto play = [&](double secs) {
+			const int n = int(secs * 48000);
+			rack.process(l.data(), r.data(), n);
+			return measure(std::vector<double>(l.begin(), l.begin() + n), 48000);
+		};
+		check("silent before a note", play(0.5).rms, 0, 0.001);
+		midi->noteOn(57, 100);
+		check("one cable (VCF MOD IN 2) opens the VCA too", play(0.5).rms, 0.03, 0.6);
+		midi->noteOff(57);
+		play(1.0);
+		check("released", play(0.5).rms, 0, 0.003);
 	}
 	std::printf("-- cost (this PC)\n");
 	{

@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "cm/m110.h"
+#include "cm/m140.h"
 #include "cm/rack.h"
 
 using namespace cm;
@@ -106,6 +107,31 @@ int main()
 		s.m().set("VCF MOD 1", 1);
 		const auto x = s.line(8, [&](double t) { s.m().set("RES", 0.3 + 0.7 * t); });
 		wav("build/110_resonance.wav", x);
+	}
+	{ // the 140's envelope on filter and amplifier through one cable, its LFO on the pulse width
+		Synth s;
+		const int e = s.rack.add(std::make_unique<Module140>());
+		s.rack.disconnect(1); // the bare gate into the VCA
+		s.rack.connect(s.rack.ref(e, "ENV-1 OUT 1"), s.rack.ref(s.v, "VCF MOD IN 2"));
+		s.rack.connect(s.rack.ref(e, "LFO OUT 1"), s.rack.ref(s.v, "EXT PW MOD"));
+		Module &env = s.rack.module(e);
+		env.set("ENV-1 ATTACK", 0);
+		env.set("ENV-1 DECAY", 0.45);
+		env.set("ENV-1 SUSTAIN", 0.25);
+		env.set("ENV-1 RELEASE", 0.3);
+		env.set("FREQ", 0.35);
+		s.m().set("WAVE", 2);
+		s.m().set("PW", 0.5);
+		s.m().set("VCA MOD 1", 0.9);
+		s.m().set("VCF MOD 2", 0.55);
+		s.m().set("CUTOFF", 0.35);
+		s.m().set("RES", 0.62);
+		const auto x = s.line(16, [&](double t) { s.m().set("CUTOFF", 0.3 + 0.2 * std::sin(M_PI * t)); });
+		wav("build/voice_110_140.wav", x);
+		float pk = 0;
+		for (float v : x)
+			pk = std::max(pk, std::fabs(v));
+		std::printf("build/voice_110_140.wav peak %.3f\n", pk);
 	}
 	return 0;
 }

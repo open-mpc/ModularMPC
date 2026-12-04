@@ -114,18 +114,13 @@ public:
 		for (int i = 0; i < n; ++i) {
 			double a[2], b[2];
 			for (int k = 0; k < 2; ++k) {
-				Bus bus;
-				for (auto &m : m_modules)
-					if (auto *mc = dynamic_cast<MidiCv *>(m.get())) {
-						bus = mc->bus();
-						break;
-					}
+				Bus bus = m_keys ? m_keys->bus() : Bus();
 				a[k] = b[k] = 0;
 				for (int s : m_order) {
 					Module &m = *m_modules[size_t(s)];
 					m.tick(bus);
-					if (auto *mc = dynamic_cast<MidiCv *>(&m))
-						bus = mc->bus();
+					if (&m == m_keys)
+						bus = m_keys->bus();
 				}
 				for (OutputModule *o : m_outputs) {
 					a[k] += o->left;
@@ -191,9 +186,13 @@ private:
 					visit(t);
 			m_order.push_back(s);
 		};
+		m_keys = nullptr;
 		for (int s = 0; s < slots(); ++s)
-			if (dynamic_cast<MidiCv *>(m_modules[size_t(s)].get()))
+			if (auto *k = dynamic_cast<MidiCv *>(m_modules[size_t(s)].get())) {
+				if (!m_keys)
+					m_keys = k; // the first keyboard feeds the case's bus
 				visit(s);
+			}
 		for (int s = 0; s < slots(); ++s)
 			visit(s);
 		m_outputs.clear();
@@ -207,6 +206,7 @@ private:
 	std::vector<Cable> m_cables;
 	std::vector<int> m_order;
 	std::vector<OutputModule *> m_outputs;
+	MidiCv *m_keys = nullptr;
 	Decimator m_decL, m_decR;
 };
 

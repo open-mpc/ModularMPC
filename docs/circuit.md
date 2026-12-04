@@ -43,6 +43,26 @@ GAIN. Each pot's wiper is loaded by its summing resistor (`potCurrent`). The A l
   current in R124 6.8k, trimmed to cut off at 0 V.
 - Gain with INITIAL GAIN at 10: **1.28** (spec: 1). Output limit 15 Vpp (spec), its shape **assumed**.
 
+## 140: two ADSRs and an LFO (p.8; `m140.h`)
+
+Behaviour computed from the circuit's values, not solved node by node.
+
+### ADSR
+- C1 3.3 uF. ATTACK 1M (D) charges it from about 11.5 V (Q3 / Q5 / D7, **estimated**) to the comparator's 10.2 V (R12 47k over
+  SUSTAIN 100k on +15 V); DECAY 2M (D) + 330 discharges to the SUSTAIN voltage through Q6 / Q8, RELEASE 2M (D) + 330 to ground
+  through Q10. Q8 only sinks, so raising SUSTAIN during a held note does not raise the level.
+- Against the printed times: attack 1.6 ms - 7.2 s (1.5 ms - 7.5 s); decay to 10 % 2.5 ms - 15.2 s (4 ms - 15 s); release 15.3 s
+  (15 s). The attack's 220 ohm minimum is **set from the spec**; the D law (10 % at mid) is **assumed**.
+- Gate inputs switch above 3.25 V (Q1; "3 V min"). GATE+TRIG restarts the attack on each TRIG. OUT 1 / 2 and the inverted OUT.
+
+### LFO
+- Frequency: FREQ 100k via R62 390k, RANGE H R60 270k / M R61 470k / L none, FREQ CV R63 100k, 1 V/oct; 30 Hz at the top (adjustment).
+  The currents alone give **0.044 Hz** at the bottom (spec 0.05).
+- Waves: sine +-5 (triangle through D17 / D18, IC6A x11 with C5), triangle +-5, square 0..10, ramp up and saw down 0..10. OUTPUT
+  LEVEL x1/10 is R121 47k / R122 5.6k. KYBD TRIG restarts the wave on the bus gate.
+- DELAY: C7 4.7 uF through 2M (A). The fade's law through Q30 is **assumed** (half level at 7 s at 10, the spec's "0 - 7 s").
+- The diode sine's shape (rms / peak 0.68) has not been compared with a unit.
+
 ## MIDI-CV and OUTPUT (our own; `midicv.h`, `output.h`)
 Not circuits. 0 V = MIDI note 36; GATE / TRIG 15 V (as DESIGN.md; **assumed** for the real keyboards); TRIG 4 ms. OUTPUT: 5 V = half
 of full scale at LEVEL 10.
@@ -53,8 +73,8 @@ modules run in patch order, loops close with one sample of delay.
 
 ## Checks and cost
 `tests/engine_test.cpp` (2026-12-04, offline, x86): tuning, wave levels, PW, filter gain / slope / resonance / tracking, VCA gain,
-MIDI to output through the rack. Cost: about **4 % of one core of the development PC per 110** at 48 kHz (2x inside); on an MPC this
+MIDI to output through the rack, the 140's times and LFO. Cost: about **4 % of one core of the development PC per 110** at 48 kHz (2x inside); on an MPC this
 will be several times more, to be measured. Most of it is the filter solver; a 1x ECO mode is the first saving to try.
 
 ## Next
-140 (dual ADSR + LFO, p.8), then 121, 112, 130, 150 ... (DESIGN.md section 8).
+121, 112, 130, 150 ... (DESIGN.md section 8).
