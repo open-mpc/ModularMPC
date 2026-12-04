@@ -12,6 +12,7 @@
 #include "cm/m121.h"
 #include "cm/m130.h"
 #include "cm/m140.h"
+#include "cm/m150.h"
 #include "cm/rack.h"
 
 using namespace cm;
@@ -424,6 +425,77 @@ int main()
 		check("linear, half the CV: -6 dB", gain(0, 5) - gain(0, 10), -6.4, -5.7);
 		check("exponential at 10 V equals linear at 10 V, dB", gain(1, 10) - gain(0, 10), -0.3, 0.3);
 		check("exponential, dB per volt (spec 10)", (gain(1, 9) - gain(1, 5)) / 4, 9, 11);
+	}
+	std::printf("-- 150\n");
+	{
+		Module150 m;
+		auto go = [&](int jackOut, double secs, const std::function<void(double)> &drive) {
+			std::vector<double> x;
+			for (int i = 0; i < int(secs * kFs); ++i) {
+				drive(i / kFs);
+				m.tick(Bus());
+				if (i > int(0.2 * kFs))
+					x.push_back(m.jacks[size_t(jackOut)].out);
+			}
+			return x;
+		};
+		auto none = [](double) {};
+		m.prepare(kFs);
+		const Meas w = measure(go(Module150::kWhite1, 3, none), kFs);
+		check("white noise rms, V", w.rms, 2.5, 3.5);
+		check("white noise peak to peak, V (adjustment 18)", w.max - w.min, 15, 24.5);
+		check("pink below white, dB", 20 * std::log10(measure(go(Module150::kPink1, 3, none), kFs).rms / w.rms), -14, -2);
+		auto level = [&](const std::vector<double> &x, double hz) {
+			double a = 0, b = 0;
+			for (size_t i = 0; i < x.size(); ++i) {
+				a += x[i] * std::cos(2 * M_PI * hz * double(i) / kFs);
+				b += x[i] * std::sin(2 * M_PI * hz * double(i) / kFs);
+			}
+			return 2 * std::hypot(a, b) / double(x.size());
+		};
+		m.prepare(kFs);
+		wire(m, Module150::kRingX, srcA);
+		wire(m, Module150::kRingY, srcB);
+		const auto ring = go(Module150::kRingOut, 1.2, [&](double t) {
+			srcA.out = 5 * std::sin(2 * M_PI * 1000 * t);
+			srcB.out = 5 * std::sin(2 * M_PI * 300 * t);
+		});
+		check("ring mod: sum frequency, V", level(ring, 1300), 1.8, 3.2);
+		check("ring mod: difference frequency, V", level(ring, 700), 1.8, 3.2);
+		check("ring mod: carrier leak, V", level(ring, 1000) + level(ring, 300), 0, 0.02);
+		auto clockHz = [&](double rate) {
+			m.prepare(kFs);
+			m.set("CLOCK RATE", rate);
+			int edges = 0;
+			double last = 0, first = -1, end = 0;
+			for (int i = 0; i < int(30 * kFs); ++i) {
+				m.tick(Bus());
+				const double v = m.jacks[Module150::kClockOut].out;
+				if (v > 5 && last <= 5) {
+					if (first < 0)
+						first = i;
+					else
+						++edges;
+					end = i;
+				}
+				last = v;
+			}
+			return edges * kFs / (end - first);
+		};
+		for (int j : {Module150::kRingX, Module150::kRingY})
+			m.jacks[size_t(j)].plugged = false;
+		check("clock at 0, Hz (spec 0.2)", clockHz(0), 0.18, 0.32);
+		check("clock at 10, Hz (spec 25)", clockHz(1), 22, 42);
+		m.prepare(kFs);
+		wire(m, Module150::kShIn, srcA);
+		wire(m, Module150::kClockIn, srcB);
+		m.set("S&H SOURCE", Module150::kExt);
+		m.set("LAG TIME", 0);
+		const auto sh = go(Module150::kShOut, 1.0, [&](double t) {
+			srcA.out = 8 * t;
+			srcB.out = t >= 0.5 && t < 0.501 ? 10 : 0;
+		});
+		check("S&H holds the value at the clock's edge, V", sh.back(), 3.95, 4.05);
 	}
 	std::printf("-- cost (this PC)\n");
 	{

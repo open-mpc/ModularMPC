@@ -25,16 +25,17 @@ Read `docs/DESIGN.md` first (design plus the device results so far). This file i
 
 ## Engine (2026-12-04, offline only; started while the user was away)
 
-`src/cm/` (header-only, AGPL-3.0, no MPC dependency yet): `m110.h` (+ `vco110.h`, `vcf110.h`), `m140.h`, `midicv.h`, `output.h`,
+`src/cm/` (header-only, AGPL-3.0, no MPC dependency yet): `m110.h` (+ `vco110.h`, `vcf110.h`), `m112.h`, `m121.h`, `m130.h`, `m140.h`, `m150.h` (shared: `parts.h`, `lfo140.h`), `midicv.h`, `output.h`,
 `rack.h` (jack nets, patch order, 2x oversampling). Values and assumptions: `docs/circuit.md`.
 
     g++ -std=c++17 -O2 -I src tests/engine_test.cpp -o build/engine_test && ./build/engine_test      # all PASS
     g++ -std=c++17 -O2 -I src tests/vcf_dump.cpp -o build/vcf_dump && python3 tools/spice/vcf110_check.py   # -40 dB or better
     g++ -std=c++17 -O2 -I src tools/render.cpp -o build/render && ./build/render                      # build/*.wav
 
-Open: CPU (about 4 % of a PC core per 110: bench on both devices early, try a 1x ECO); the VCO is polyBLEP, not a solved
+Open: CPU benched on both devices (docs/circuit.md; a 110+140 voice is 5-10 % of an A76, 22-34 % of the Force's A17), try a 1x ECO; the VCO is polyBLEP, not a solved
 circuit; connect / add are not audio-thread safe;
-no smoothing or state save yet. Next modules: 121, 112, 130, 150. Then the plugin itself (rack UI from Patch Lab).
+no smoothing or state save yet. 110, 112, 121, 130, 140, 150 done (the case in photo 1.jpg plus the 110). Next: 131 / 132 (mixers), 182, 172, 165, 173, 174.
+Open checks: the 150's clock (38 Hz vs spec 25) and its 800 Hz high-pass on WHITE. Or first the plugin itself (rack UI from Patch Lab).
 
 ## Cable looks: built, awaiting the user's verdict (2026-12-04)
 

@@ -63,6 +63,31 @@ Behaviour computed from the circuit's values, not solved node by node.
 - DELAY: C7 4.7 uF through 2M (A). The fade's law through Q30 is **assumed** (half level at 7 s at 10, the spec's "0 - 7 s").
 - The diode sine's shape (rms / peak 0.68) has not been compared with a unit.
 
+## 112: two VCOs (p.3; `m112.h`)
+The 110's VCO twice (`vco110.h`) with three MOD INs each (all taken as A taper: the drawing marks one B, read as a slip),
+an EXT PW MOD slider (100k B, R5 220k) adding its current to MANUAL's, and SYNC OUT = the pulse.
+- SYNC IN: C4 100 pF / R30 100k pass only fast rising edges to Q4, which pulls the reset comparator's reference to ground
+  (**STRONG**) or through R31 15k to 3.75 V (**WEAK**: resets only in the last quarter of the cycle).
+- The sync edge's time within a sample is interpolated; Q4's threshold (0.65 V after C4) is **assumed**.
+
+## 121: two VCFs (p.4; `m121.h`)
+The 110's filter board (same values) twice, three SIG INs and three MOD INs each. HPF: C1 .0047 / C2 .0022 / C3 .001 uF in series
+into R11 33k and its node: 1.0 / 2.2 / 4.7 kHz (spec 1 / 2 / 5). Peak lamps not modelled.
+
+## 130: two VCAs (p.5; `m130.h`)
+The 110's VCA board (180k SIG INs, 100k MOD INs, INITIAL GAIN 150k) twice. EXPONENTIAL: R18 22k / R20 1k into Q2 / Q3 gives
+**10.0 dB per volt** (spec 10); VR9 is taken as set to equal the linear gain at 10 V.
+
+## 150: ring modulator, noise, S&H, LFO (p.9; `m150.h`)
+- LFO: the 140's circuit (`lfo140.h`).
+- Noise: one flat source through C4. WHITE through C5 .001 uF into R29 + R30 (an 800 Hz high-pass **as drawn**; check against a
+  unit), PINK through R33 10k / C6 .01 uF (a 1.75 kHz low-pass, not true pink). WHITE's level from the adjustment's 18 Vp-p.
+- Ring modulator: LM1496; X through R1 100k / 500 ohm into the carrier port (mild tanh), Y linear. +-5 by +-5 V giving +-5 V is
+  **assumed**. Balance trimmed. X normal WHITE, Y normal LFO.
+- Clock: IC3A, C11 1 uF, CLOCK RATE 1M (A, rheostat) + 6.8k, thresholds R52 / R53: 0.25 - 38 Hz from these values (spec
+  0.2 - 25; component tolerance or a misread, unresolved). CLOCK OUT a 0.5 ms pulse (width **assumed**).
+- S&H: samples on the clock's rising edge (> 2 V); LAG TIME 1M (A) into C9 2.2 uF.
+
 ## MIDI-CV and OUTPUT (our own; `midicv.h`, `output.h`)
 Not circuits. 0 V = MIDI note 36; GATE / TRIG 15 V (as DESIGN.md; **assumed** for the real keyboards); TRIG 4 ms. OUTPUT: 5 V = half
 of full scale at LEVEL 10.
@@ -76,5 +101,16 @@ modules run in patch order, loops close with one sample of delay.
 MIDI to output through the rack, the 140's times and LFO. Cost: about **4 % of one core of the development PC per 110** at 48 kHz (2x inside); on an MPC this
 will be several times more, to be measured. Most of it is the filter solver; a 1x ECO mode is the first saving to try.
 
+## CPU on the devices (2026-12-04, `tests/bench.cpp` over ssh with MPC running, zig -O3, one core, 48 kHz, 2x inside)
+
+| patch | Live III (A76) | Live III (A55) | Force (A17) |
+| --- | --- | --- | --- |
+| 1 x 110, RES 3 | 4.5 % | 16 % | 17 % |
+| 110 + 140, RES 9 (oscillating) | 9.5 % | 28 % | 34 % |
+| 4 x (110 + 140), RES 3 | 18 % | 66 % | 71 % |
+
+Mean of 4 s; the worst 128-frame block was about 1.2 x the mean (single outliers higher: 49 % on the A76, 124 % in the Force's first
+run). Which core MPC gives the plugin's audio is not measured here. A 1x ECO mode is still worth having for the Force.
+
 ## Next
-121, 112, 130, 150 ... (DESIGN.md section 8).
+131, 132, 182, 172, 165, 173, 174 (DESIGN.md section 8).
