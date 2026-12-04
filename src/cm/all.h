@@ -25,7 +25,8 @@ namespace cm {
 
 inline const std::vector<std::string> &moduleTypes()
 {
-	static const std::vector<std::string> t = {"110", "112", "121", "130", "131", "132", "140", "150", "165", "172", "173", "174", "182", "MIDI-CV", "OUTPUT"};
+	// never destroyed: static destructors at dlclose crash the zig builds (as Jupe-6)
+	static const std::vector<std::string> &t = *new std::vector<std::string>{"110", "112", "121", "130", "131", "132", "140", "150", "165", "172", "173", "174", "182", "MIDI-CV", "OUTPUT"};
 	return t;
 }
 

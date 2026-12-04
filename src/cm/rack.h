@@ -73,6 +73,7 @@ public:
 		m_decL = Decimator();
 		m_decR = Decimator();
 	}
+	double rate() const { return m_fs; }
 
 	int add(std::unique_ptr<Module> m) // returns the slot
 	{
@@ -81,7 +82,32 @@ public:
 		patch();
 		return int(m_modules.size()) - 1;
 	}
+
+	// A rack of fixed slots (the plugin's cases): empty slots are null.
+	void resize(int slots)
+	{
+		m_modules.resize(size_t(slots));
+		patch();
+	}
+	// Put a module (already prepared at rate(), or null) into a slot; returns the old one so the caller can free it off the
+	// audio thread. Cables to the slot stay in the list; those whose jacks no longer exist are ignored.
+	std::unique_ptr<Module> setModule(int slot, std::unique_ptr<Module> m)
+	{
+		std::unique_ptr<Module> old = std::move(m_modules[size_t(slot)]);
+		m_modules[size_t(slot)] = std::move(m);
+		patch();
+		return old;
+	}
+	void setCables(const std::vector<Cable> &cables)
+	{
+		m_cables.clear();
+		for (const Cable &c : cables)
+			if (valid(c.a) && valid(c.b) && !(c.a == c.b))
+				m_cables.push_back(c);
+		patch();
+	}
 	Module &module(int slot) { return *m_modules[size_t(slot)]; }
+	Module *get(int slot) { return slot >= 0 && slot < slots() ? m_modules[size_t(slot)].get() : nullptr; }
 	int slots() const { return int(m_modules.size()); }
 
 	JackRef ref(int slot, const std::string &jack) const { return {slot, m_modules[size_t(slot)]->jack(jack)}; }
@@ -135,7 +161,8 @@ public:
 private:
 	bool valid(JackRef j) const
 	{
-		return j.slot >= 0 && j.slot < slots() && j.jack >= 0 && j.jack < int(m_modules[size_t(j.slot)]->jacks.size());
+		return j.slot >= 0 && j.slot < slots() && m_modules[size_t(j.slot)] && j.jack >= 0 &&
+		       j.jack < int(m_modules[size_t(j.slot)]->jacks.size());
 	}
 	Jack &jackAt(JackRef j) { return m_modules[size_t(j.slot)]->jacks[size_t(j.jack)]; }
 
@@ -146,6 +173,8 @@ private:
 		int total = 0;
 		for (auto &m : m_modules) {
 			base.push_back(total);
+			if (!m)
+				continue;
 			total += int(m->jacks.size());
 			for (Jack &j : m->jacks) {
 				j.plugged = false;
@@ -156,33 +185,46 @@ private:
 		std::iota(up.begin(), up.end(), 0);
 		std::function<int(int)> find = [&](int x) { return up[size_t(x)] == x ? x : up[size_t(x)] = find(up[size_t(x)]); };
 		for (int s = 0; s < slots(); ++s)
-			for (const std::vector<int> &g : m_modules[size_t(s)]->links)
-				for (size_t k = 1; k < g.size(); ++k)
-					up[size_t(find(base[size_t(s)] + g[k]))] = find(base[size_t(s)] + g[0]);
+			if (m_modules[size_t(s)])
+				for (const std::vector<int> &g : m_modules[size_t(s)]->links)
+					for (size_t k = 1; k < g.size(); ++k)
+						up[size_t(find(base[size_t(s)] + g[k]))] = find(base[size_t(s)] + g[0]);
 		for (const Cable &c : m_cables) {
+			if (!valid(c.a) || !valid(c.b))
+				continue;
 			jackAt(c.a).plugged = jackAt(c.b).plugged = true;
 			up[size_t(find(base[size_t(c.a.slot)] + c.a.jack))] = find(base[size_t(c.b.slot)] + c.b.jack);
 		}
+		// every output by its net's root
+		std::vector<std::pair<int, std::pair<int, const Jack *>>> outs; // root, (slot, jack)
+		for (int t = 0; t < slots(); ++t)
+			if (m_modules[size_t(t)])
+				for (size_t k = 0; k < m_modules[size_t(t)]->jacks.size(); ++k) {
+					const Jack &o = m_modules[size_t(t)]->jacks[k];
+					if (o.isOutput && o.plugged)
+						outs.push_back({find(base[size_t(t)] + int(k)), {t, &o}});
+				}
 		std::vector<std::vector<bool>> feeds(m_modules.size(), std::vector<bool>(m_modules.size(), false));
-		for (int s = 0; s < slots(); ++s)
+		for (int s = 0; s < slots(); ++s) {
+			if (!m_modules[size_t(s)])
+				continue;
 			for (size_t j = 0; j < m_modules[size_t(s)]->jacks.size(); ++j) {
 				Jack &in = m_modules[size_t(s)]->jacks[j];
 				if (in.isOutput || !in.plugged)
 					continue;
-				for (int t = 0; t < slots(); ++t)
-					for (size_t k = 0; k < m_modules[size_t(t)]->jacks.size(); ++k) {
-						const Jack &o = m_modules[size_t(t)]->jacks[k];
-						if (o.isOutput && o.plugged && find(base[size_t(t)] + int(k)) == find(base[size_t(s)] + int(j))) {
-							in.net.push_back(&o);
-							feeds[size_t(t)][size_t(s)] = true;
-						}
+				const int root = find(base[size_t(s)] + int(j));
+				for (const auto &o : outs)
+					if (o.first == root) {
+						in.net.push_back(o.second.second);
+						feeds[size_t(o.second.first)][size_t(s)] = true;
 					}
 			}
+		}
 		// order: the keyboard first, then depth first along the feeds
 		m_order.clear();
 		std::vector<int> state(m_modules.size(), 0);
 		std::function<void(int)> visit = [&](int s) {
-			if (state[size_t(s)])
+			if (state[size_t(s)] || !m_modules[size_t(s)])
 				return;
 			state[size_t(s)] = 1;
 			for (int t = 0; t < slots(); ++t)

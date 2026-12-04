@@ -1,0 +1,16 @@
+{
+  "name": "Centum-M",
+  "manufacturer": "sd88me",
+  "version": "0.1.0",
+  "format": "vst2",
+  "kind": "instrument",
+  "uid": "CnM1",
+  "numInputs": 0,
+  "numOutputs": 2,
+  "category": "Synth",
+  "file32": "VST/centum-m-arm32.so",
+  "file64": "VST/centum-m-arm64.so",
+  "description": "Modular synthesizer after the System 100M: circuit-modelled modules in patchable cases.",
+  "author": "sd88me",
+  "license": "AGPL-3.0-only"
+}

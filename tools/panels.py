@@ -140,7 +140,7 @@ PANELS = {
         J("PINK 2", 30.4, 130.7, "PINK", lpos="below"),
         J("S&H EXT SIG", 48.1, 30.9, "EXT SIG"), J("CLOCK OUT", 69.3, 30.9, "CLOCK\nOUT"), J("S&H OUT", 83.2, 31.3, "S&H\nOUT"),
         W_("S&H SOURCE", 47.5, 59, [2, 1, 0], ["EXT", "LFO", "NOISE"]),
-        S("CLOCK RATE", 69.5, 47, 70, "CLOCK RATE"), S("LAG TIME", 83, 47, 70, "LAG TIME"), L("CLOCK LED", 68, 90),
+        S("CLOCK RATE", 69.5, 47, 70, "CLOCK\nRATE"), S("LAG TIME", 83, 47, 70, "LAG\nTIME"), L("CLOCK LED", 68, 90),
         T("S&H", 68, 110, 3.0), J("EXT CLOCK IN", 67.4, 130.7, "EXT CLOCK IN", lpos="below"),
         J("FREQ CV IN", 29.7, 201.4, "FREQ CV IN", lpos="below"),
         J("LFO OUT 1", 73.2, 201.4, "1", lpos="below"), J("LFO OUT 2", 87.1, 201.4, "2", lpos="below"), T("LFO OUT", 80, 208, 2.2),
