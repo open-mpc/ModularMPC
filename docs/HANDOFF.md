@@ -82,6 +82,21 @@ half, 1.5 and 2-unit cards anywhere. Grid-snapped panels and a focus view were d
    Manager's approach), install / remove, re-add prompt. A small test catalog first.
 5. **Second family** (a code-named pack after another maker's modular), so racks can mix.
 
+## VCV Rack modules as packs (tested 2026-12-05)
+
+Question from the user: build our own ecosystem, or use VCV Rack's? Proposed answer: **our own core, plus a shim so open-source
+Rack modules can be packs**. Rack itself cannot be the host: MPC skins cannot draw its panels, and its library ships no ARM
+Linux builds. [`tests/rack-shim/`](../tests/rack-shim/README.md) built Fundamental's VCO, VCF, ADSR and VCA-1 unchanged (DSP)
+with a ~40-line shim and ran them in SYSM-100's rack on the Live III and the Force: CPU about the same as our models (16.9 % vs
+18.2 % of an A76 for 4 voices; 83 % vs 66 % of the Force's A17).
+
+- Panels are ours to draw: Fundamental's panel design is CC BY-NC-ND (no derivatives), so cards cannot be rendered from its
+  SVGs. Other packs need a per-pack check. No "VCV" in names.
+- Each pack still needs: a card layout (control and jack positions can be read from its widget code), descriptions, Q-Links.
+- Core questions it raises (settle in plan step 2): polyphonic cables; per-module sample rate (these could run at 48 kHz).
+- Licences: Rack and Fundamental code GPL-3; an MPC-Rack with them stays AGPL-3 / GPL-3 compatible and must ship source.
+- The user has not yet decided whether this replaces or joins plan step 5.
+
 Open questions for the user: catalog hosting; whether MPC-Rack is also built for Gen1 (memory); which family comes second; the
 history rewrite for the old device address.
 
@@ -90,6 +105,7 @@ history rewrite for the old device address.
 | Path | What |
 | --- | --- |
 | `sysm-100/` | the SYSM-100 plugin: `./build.sh test`, `./render.sh`, `tools/screenshots.sh`; manual in its README |
+| `tests/rack-shim/` | VCV Fundamental modules in SYSM-100's rack: CPU benchmark (command line) |
 | `tests/widget-scale/` | the scale and install tests (installed on the Live III in the Patch Lab slot, uid `S1Lb`; it is a test plugin, safe to overwrite) |
 | `docs/HANDOFF.md` | this file |
 

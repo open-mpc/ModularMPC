@@ -16,6 +16,7 @@ and later one combined plugin whose rack takes modules from every family.
 
 - Plan and handoff: [`docs/HANDOFF.md`](docs/HANDOFF.md).
 - A device test of how big a combined skin can get: [`tests/widget-scale/`](tests/widget-scale/README.md).
+- A test of open-source VCV Rack modules running in SYSM-100's rack: [`tests/rack-shim/`](tests/rack-shim/README.md).
 - Split the shared parts of SYSM-100 (rack, cables, keyboard bus, presets, skin builder) into a common core.
 - Each family keeps its own folder, plugin and releases.
 - The combined plugin takes every family's modules, with a picker filtered by family and type (oscillators, filters, amplifiers,

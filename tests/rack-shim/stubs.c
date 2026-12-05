@@ -1,0 +1,20 @@
+/* link-only stand-ins for jansson, nanovg and tinyexpr (patch files, drawing, typed values): never called */
+void json_array(void) {}
+void json_array_append_new(void) {}
+void json_array_get(void) {}
+void json_array_size(void) {}
+void json_integer(void) {}
+void json_integer_value(void) {}
+void json_number_value(void) {}
+void json_object(void) {}
+void json_object_get(void) {}
+void json_object_set_new(void) {}
+void json_real(void) {}
+void json_string(void) {}
+void json_string_value(void) {}
+void json_true(void) {}
+void nvgRGB(void) {}
+void nvgRGBA(void) {}
+void te_compile(void) {}
+void te_eval(void) {}
+void te_free(void) {}

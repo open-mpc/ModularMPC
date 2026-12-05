@@ -1,0 +1,14 @@
+#!/bin/sh
+# Upstream sources at the tested commits, into build/ (never committed).
+set -e
+cd "$(dirname "$0")" && mkdir -p build/inc && cd build
+get() { # dir url commit
+	[ -d "$1" ] || { git init -q "$1" && git -C "$1" remote add origin "$2" && git -C "$1" fetch -q --depth 1 origin "$3" && git -C "$1" checkout -q FETCH_HEAD; }
+}
+get Rack https://github.com/VCVRack/Rack.git 061ccf63c1758599396ac1bb10d47345d9d34076
+get Fundamental https://github.com/VCVRack/Fundamental.git ce3326407eb49ba188509b07912d58772b22e284
+get jansson https://github.com/akheron/jansson.git 71c4e8ec215afa225ac20eed269a14963cd37b50
+git -C Rack submodule update -q --init --depth 1 dep/nanovg dep/nanosvg dep/simde dep/glfw dep/pffft dep/speexdsp dep/filesystem \
+	dep/oui-blendish dep/osdialog dep/fuzzysearchdatabase dep/rtaudio dep/rtmidi dep/tinyexpr
+cp jansson/src/jansson.h inc/
+sed -e 's/@JSON_INLINE@/inline/' -e 's/@json_inline@/inline/' -e 's/@[a-zA-Z_]*@/1/g' jansson/src/jansson_config.h.in > inc/jansson_config.h
