@@ -1,4 +1,4 @@
-# ModularMPC (working title)
+# MPC-Rack (working title)
 
 Modular synthesizer plugins for Akai MPC OS standalone devices: circuit-modelled module families, each released as its own plugin,
 and later one combined plugin whose rack takes modules from every family.
@@ -13,6 +13,8 @@ and later one combined plugin whose rack takes modules from every family.
 | [`sysm-100/`](sysm-100/README.md) | SYSM-100 | the Roland System 100M | in development; manual and screenshots in its README |
 
 ## Plan
+
+- A device test of how big a combined skin can get: [`tests/widget-scale/`](tests/widget-scale/README.md).
 
 - Split the shared parts of SYSM-100 (rack, cables, keyboard bus, presets, skin builder) into a common core.
 - Each family keeps its own folder, plugin and releases.

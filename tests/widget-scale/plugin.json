@@ -1,0 +1,16 @@
+{
+  "name": "Patch Lab",
+  "manufacturer": "sd88me",
+  "version": "0.0.2",
+  "format": "vst2",
+  "kind": "instrument",
+  "uid": "S1Lb",
+  "numInputs": 0,
+  "numOutputs": 2,
+  "category": "Synth",
+  "file32": "VST/patchlab-arm32.so",
+  "file64": "VST/patchlab-arm64.so",
+  "description": "Local device test: how big a modular skin can get (not for release).",
+  "author": "sd88me",
+  "license": "AGPL-3.0-only"
+}
