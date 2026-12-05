@@ -48,8 +48,11 @@ public:
 		addControl("THRESHOLD", 0.3);
 		addControl("GATE DELAY TIME", 0.3);
 		addControl("GATE TIME", 0.3);
+		addLamps({"LFO LED", "GATE LED"});
 	}
 	const char *type() const override { return "172"; }
+
+	unsigned lamps() const override { return (m_lfo > 0.25 && m_lfo < 0.75 ? 1u : 0u) | (m_flash.lit() ? 2u : 0u); }
 
 	void prepare(double fs) override
 	{
@@ -67,6 +70,7 @@ public:
 		m_lfo = 0.25;
 		m_cmpWas = false;
 		m_delayLeft = m_gateLeft = 0;
+		m_flash = Flash();
 		for (Coupling &k : m_ac)
 			k.prepare(3, fs);
 	}
@@ -135,6 +139,7 @@ public:
 			if (m_gateLeft > 0)
 				--m_gateLeft;
 			jacks[kGateOut].out = m_gateLeft > 0 ? 15.0 : 0.0;
+			m_flash.tick(m_gateLeft > 0, m_fs);
 		}
 	}
 
@@ -162,6 +167,7 @@ private:
 			return lp;
 		}
 	};
+	Flash m_flash;
 	double m_fs = 96000, m_ap[6] = {}, m_psFb = 0, m_dlFb = 0, m_lfo = 0.25, m_delayLeft = 0, m_gateLeft = 0;
 	std::vector<double> m_buf;
 	size_t m_w = 0;

@@ -12,5 +12,7 @@ int main()
 			std::printf("J %s|%d\n", j.name, int(j.isOutput));
 		for (auto &c : m->controls)
 			std::printf("C %s|%d|%g\n", c.name, c.steps, c.value);
+		for (const char *l : m->lampNames)
+			std::printf("L %s\n", l);
 	}
 }

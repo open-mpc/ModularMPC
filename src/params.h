@@ -3,7 +3,7 @@
 namespace prm {
 enum Kind { kInt, kChoice, kBool, kFloat, kFrame, kPuck };
 struct Def { const char *id; Kind kind; int count; };
-constexpr int kNum = 2501;
+constexpr int kNum = 2623;
 constexpr Def kDefs[kNum] = {
   {"status", kInt, 1024},
   {"patching", kChoice, 3},
@@ -817,6 +817,14 @@ constexpr Def kDefs[kNum] = {
   {"v0_j38", kFrame, 143},
   {"v0_j39", kFrame, 143},
   {"v0_j40", kFrame, 143},
+  {"v0_l1", kFrame, 2},
+  {"v0_l2", kFrame, 2},
+  {"v0_l3", kFrame, 2},
+  {"v0_l4", kFrame, 2},
+  {"v0_l5", kFrame, 2},
+  {"v0_l6", kFrame, 2},
+  {"v0_l7", kFrame, 2},
+  {"v0_l8", kFrame, 2},
   {"v1_module", kChoice, 17},
   {"v1_c01", kFloat, 0},
   {"v1_c02", kFloat, 0},
@@ -883,6 +891,14 @@ constexpr Def kDefs[kNum] = {
   {"v1_j38", kFrame, 143},
   {"v1_j39", kFrame, 143},
   {"v1_j40", kFrame, 143},
+  {"v1_l1", kFrame, 2},
+  {"v1_l2", kFrame, 2},
+  {"v1_l3", kFrame, 2},
+  {"v1_l4", kFrame, 2},
+  {"v1_l5", kFrame, 2},
+  {"v1_l6", kFrame, 2},
+  {"v1_l7", kFrame, 2},
+  {"v1_l8", kFrame, 2},
   {"v2_module", kChoice, 17},
   {"v2_c01", kFloat, 0},
   {"v2_c02", kFloat, 0},
@@ -949,6 +965,14 @@ constexpr Def kDefs[kNum] = {
   {"v2_j38", kFrame, 143},
   {"v2_j39", kFrame, 143},
   {"v2_j40", kFrame, 143},
+  {"v2_l1", kFrame, 2},
+  {"v2_l2", kFrame, 2},
+  {"v2_l3", kFrame, 2},
+  {"v2_l4", kFrame, 2},
+  {"v2_l5", kFrame, 2},
+  {"v2_l6", kFrame, 2},
+  {"v2_l7", kFrame, 2},
+  {"v2_l8", kFrame, 2},
   {"v3_module", kChoice, 17},
   {"v3_c01", kFloat, 0},
   {"v3_c02", kFloat, 0},
@@ -1015,6 +1039,14 @@ constexpr Def kDefs[kNum] = {
   {"v3_j38", kFrame, 143},
   {"v3_j39", kFrame, 143},
   {"v3_j40", kFrame, 143},
+  {"v3_l1", kFrame, 2},
+  {"v3_l2", kFrame, 2},
+  {"v3_l3", kFrame, 2},
+  {"v3_l4", kFrame, 2},
+  {"v3_l5", kFrame, 2},
+  {"v3_l6", kFrame, 2},
+  {"v3_l7", kFrame, 2},
+  {"v3_l8", kFrame, 2},
   {"v4_module", kChoice, 17},
   {"v4_c01", kFloat, 0},
   {"v4_c02", kFloat, 0},
@@ -1081,6 +1113,14 @@ constexpr Def kDefs[kNum] = {
   {"v4_j38", kFrame, 143},
   {"v4_j39", kFrame, 143},
   {"v4_j40", kFrame, 143},
+  {"v4_l1", kFrame, 2},
+  {"v4_l2", kFrame, 2},
+  {"v4_l3", kFrame, 2},
+  {"v4_l4", kFrame, 2},
+  {"v4_l5", kFrame, 2},
+  {"v4_l6", kFrame, 2},
+  {"v4_l7", kFrame, 2},
+  {"v4_l8", kFrame, 2},
   {"v5_module", kChoice, 17},
   {"v5_c01", kFloat, 0},
   {"v5_c02", kFloat, 0},
@@ -1147,6 +1187,14 @@ constexpr Def kDefs[kNum] = {
   {"v5_j38", kFrame, 143},
   {"v5_j39", kFrame, 143},
   {"v5_j40", kFrame, 143},
+  {"v5_l1", kFrame, 2},
+  {"v5_l2", kFrame, 2},
+  {"v5_l3", kFrame, 2},
+  {"v5_l4", kFrame, 2},
+  {"v5_l5", kFrame, 2},
+  {"v5_l6", kFrame, 2},
+  {"v5_l7", kFrame, 2},
+  {"v5_l8", kFrame, 2},
   {"v6_module", kChoice, 17},
   {"v6_c01", kFloat, 0},
   {"v6_c02", kFloat, 0},
@@ -1213,6 +1261,14 @@ constexpr Def kDefs[kNum] = {
   {"v6_j38", kFrame, 143},
   {"v6_j39", kFrame, 143},
   {"v6_j40", kFrame, 143},
+  {"v6_l1", kFrame, 2},
+  {"v6_l2", kFrame, 2},
+  {"v6_l3", kFrame, 2},
+  {"v6_l4", kFrame, 2},
+  {"v6_l5", kFrame, 2},
+  {"v6_l6", kFrame, 2},
+  {"v6_l7", kFrame, 2},
+  {"v6_l8", kFrame, 2},
   {"v7_module", kChoice, 17},
   {"v7_c01", kFloat, 0},
   {"v7_c02", kFloat, 0},
@@ -1279,6 +1335,14 @@ constexpr Def kDefs[kNum] = {
   {"v7_j38", kFrame, 143},
   {"v7_j39", kFrame, 143},
   {"v7_j40", kFrame, 143},
+  {"v7_l1", kFrame, 2},
+  {"v7_l2", kFrame, 2},
+  {"v7_l3", kFrame, 2},
+  {"v7_l4", kFrame, 2},
+  {"v7_l5", kFrame, 2},
+  {"v7_l6", kFrame, 2},
+  {"v7_l7", kFrame, 2},
+  {"v7_l8", kFrame, 2},
   {"x_j01", kFrame, 143},
   {"x_j02", kFrame, 143},
   {"x_j03", kFrame, 143},
@@ -2506,6 +2570,64 @@ constexpr Def kDefs[kNum] = {
   {"h3_23y", kPuck, 0},
   {"ui_open", kInt, 9},
   {"pview", kBool, 0},
+  {"kb_open", kBool, 0},
+  {"kb_name", kInt, 1024},
+  {"pr_sel", kInt, 9},
+  {"pr_info", kInt, 1024},
+  {"pr_row0", kInt, 1024},
+  {"pr_row1", kInt, 1024},
+  {"pr_row2", kInt, 1024},
+  {"pr_row3", kInt, 1024},
+  {"pr_row4", kInt, 1024},
+  {"pr_row5", kInt, 1024},
+  {"pr_row6", kInt, 1024},
+  {"pr_row7", kInt, 1024},
+  {"pr_prev", kBool, 0},
+  {"pr_next", kBool, 0},
+  {"pr_load", kBool, 0},
+  {"pr_del", kBool, 0},
+  {"pr_save", kBool, 0},
+  {"kb_k00", kBool, 0},
+  {"kb_k01", kBool, 0},
+  {"kb_k02", kBool, 0},
+  {"kb_k03", kBool, 0},
+  {"kb_k04", kBool, 0},
+  {"kb_k05", kBool, 0},
+  {"kb_k06", kBool, 0},
+  {"kb_k07", kBool, 0},
+  {"kb_k08", kBool, 0},
+  {"kb_k09", kBool, 0},
+  {"kb_k10", kBool, 0},
+  {"kb_k11", kBool, 0},
+  {"kb_k12", kBool, 0},
+  {"kb_k13", kBool, 0},
+  {"kb_k14", kBool, 0},
+  {"kb_k15", kBool, 0},
+  {"kb_k16", kBool, 0},
+  {"kb_k17", kBool, 0},
+  {"kb_k18", kBool, 0},
+  {"kb_k19", kBool, 0},
+  {"kb_k20", kBool, 0},
+  {"kb_k21", kBool, 0},
+  {"kb_k22", kBool, 0},
+  {"kb_k23", kBool, 0},
+  {"kb_k24", kBool, 0},
+  {"kb_k25", kBool, 0},
+  {"kb_k26", kBool, 0},
+  {"kb_k27", kBool, 0},
+  {"kb_k28", kBool, 0},
+  {"kb_k29", kBool, 0},
+  {"kb_k30", kBool, 0},
+  {"kb_k31", kBool, 0},
+  {"kb_k32", kBool, 0},
+  {"kb_k33", kBool, 0},
+  {"kb_k34", kBool, 0},
+  {"kb_k35", kBool, 0},
+  {"kb_k36", kBool, 0},
+  {"kb_k37", kBool, 0},
+  {"kb_k38", kBool, 0},
+  {"kb_k39", kBool, 0},
+  {"kb_k40", kBool, 0},
 };
 constexpr int k_status = 0;
 constexpr int k_patching = 1;
@@ -2534,11 +2656,18 @@ constexpr int k_q01 = 82;
 constexpr int k_w00 = 98;
 constexpr int k_s00_module = 122;
 constexpr int k_v0_module = 746;
-constexpr int k_x_j01 = 1274;
-constexpr int k_p0_000x = 1283;
-constexpr int k_h0_00x = 2307;
-constexpr int k_ui_open = 2499;
-constexpr int k_pview = 2500;
-constexpr int kSlotStride = 26, kViewStride = 66;
-constexpr int kViewJackOffset = 26;
+constexpr int k_x_j01 = 1338;
+constexpr int k_p0_000x = 1347;
+constexpr int k_h0_00x = 2371;
+constexpr int k_ui_open = 2563;
+constexpr int k_pview = 2564;
+constexpr int k_kb_open = 2565;
+constexpr int k_kb_name = 2566;
+constexpr int k_pr_sel = 2567;
+constexpr int k_pr_info = 2568;
+constexpr int k_pr_row0 = 2569;
+constexpr int k_pr_prev = 2577;
+constexpr int k_kb_k00 = 2582;
+constexpr int kSlotStride = 26, kViewStride = 74;
+constexpr int kViewJackOffset = 26, kViewLampOffset = 66, kViewLamps = 8;
 } // namespace prm

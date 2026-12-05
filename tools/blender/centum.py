@@ -6,7 +6,7 @@ bezels, Phillips screws top and bottom; the light grey slider caps, the black kn
 slide-switch lever, the red push buttons. Parts are rendered over a shadow catcher in the panel's finish.
    docker run --rm -u $(id -u) -e SCALE=1 -v $PWD:/w analogspice-blender blender -b -P tools/blender/centum.py -- /w/build/skin/render all 48
 """
-import json, os, sys
+import json, math, os, sys, zlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 from lib import *          # noqa: F401,F403
@@ -39,7 +39,55 @@ def anodised(name="anodised"):
     return mat(name, GREY, 0.50, metal=0.25, spec=0.45, noise_bump=0.16, noise_col=0.06)
 
 
-def printed(ink_path, base=GREY):
+def worn(nt, shader, ink_img, seed, base):
+    """Forty years in a studio, lightly: mottled paint, fine scratches that catch the light, dust specks, and edges rubbed towards the
+    bare aluminium. seed moves the pattern, so no two panels are alike."""
+    N, Lk = nt.nodes.new, nt.links.new
+    uv = N("ShaderNodeTexCoord"); geo = N("ShaderNodeNewGeometry")     # positions in Blender units: 100 render px each
+    def noise(scale, sx=1.0, sy=1.0, rot=0.0, detail=2.0):
+        turn = N("ShaderNodeMapping"); turn.inputs["Location"].default_value = (seed * 1.37, seed * 2.11, 0)
+        turn.inputs["Rotation"].default_value = (0, 0, rot)
+        Lk(geo.outputs["Position"], turn.inputs["Vector"])
+        st = N("ShaderNodeMapping"); st.inputs["Scale"].default_value = (sx, sy, 1); Lk(turn.outputs["Vector"], st.inputs["Vector"])
+        t = N("ShaderNodeTexNoise"); t.inputs["Scale"].default_value = scale; t.inputs["Detail"].default_value = detail
+        Lk(st.outputs["Vector"], t.inputs["Vector"]); return t.outputs["Fac"]
+    def ramp(sock, lo, hi, top=1.0):
+        r = N("ShaderNodeMapRange"); r.inputs["From Min"].default_value = lo; r.inputs["From Max"].default_value = hi
+        r.inputs["To Max"].default_value = top; r.clamp = True
+        Lk(sock, r.inputs["Value"]); return r.outputs["Result"]
+    def op(kind, a, b):
+        m = N("ShaderNodeMath"); m.operation = kind
+        for i, v in enumerate((a, b)):
+            if isinstance(v, float): m.inputs[i].default_value = v
+            else: Lk(v, m.inputs[i])
+        return m.outputs[0]
+    def layer(under, colour, rough, metal, mask):
+        s = N("ShaderNodeBsdfPrincipled")
+        s.inputs["Base Color"].default_value = (*colour, 1); s.inputs["Roughness"].default_value = rough; s.inputs["Metallic"].default_value = metal
+        x = N("ShaderNodeMixShader"); Lk(mask, x.inputs["Fac"]); Lk(under, x.inputs[1]); Lk(s.outputs[0], x.inputs[2]); return x.outputs[0]
+    dark = base == BLACK
+    # grime: broad darker clouds; sheen: broad lighter ones
+    shader = layer(shader, (0.012, 0.010, 0.008), 0.75, 0.0, ramp(noise(0.28, detail=6.0), 0.50, 0.76, 0.22))
+    shader = layer(shader, tuple(v * 1.9 for v in base), 0.40, 0.2, ramp(noise(0.45, detail=4.0), 0.54, 0.78, 0.16))
+    # scratches: fine lines (noise squeezed across, drawn out along), several directions, each only in a few patches
+    for n, rot in enumerate((0.45, -1.15, 1.9, 0.12)):
+        line = ramp(noise(1.0, 0.55 + 0.1 * n, 17.0 + 3 * n, rot, 0.0), 0.760, 0.790)
+        patch = ramp(noise(0.42, rot=n * 2.3, detail=1.0), 0.57, 0.66)
+        shader = layer(shader, (0.36, 0.37, 0.38), 0.30, 0.8, op("MULTIPLY", op("MULTIPLY", line, patch), 0.26 if dark else 0.40))
+    # dust specks and small chips
+    shader = layer(shader, (0.42, 0.40, 0.36), 0.8, 0.0, ramp(noise(13.0, detail=1.0), 0.775, 0.815, 0.6))
+    # rubbed edges
+    sep = N("ShaderNodeSeparateXYZ"); Lk(uv.outputs["UV"], sep.inputs[0])
+    def near(axis, size):      # 1 at either edge of that axis, 0 from 9 px in
+        u = sep.outputs[axis]
+        d = op("MINIMUM", u, op("SUBTRACT", 1.0, u))
+        return ramp(op("MULTIPLY", d, float(size)), 9.0, 1.0)
+    edge = op("MAXIMUM", near("X", W), near("Y", H))
+    shader = layer(shader, (0.46, 0.47, 0.48), 0.34, 0.9, op("MULTIPLY", edge, ramp(noise(1.6, detail=7.0), 0.50, 0.68, 0.85)))
+    return shader
+
+
+def printed(ink_path, base=GREY, seed=0):
     """The anodised plate with the printed layer: the ink's alpha mixes in a white, slightly glossier and raised finish."""
     m = bpy.data.materials.new("printed"); m.use_nodes = True; nt = m.node_tree; Lk = nt.links.new
     out = nt.nodes["Material Output"]; paint = nt.nodes["Principled BSDF"]
@@ -65,7 +113,7 @@ def printed(ink_path, base=GREY):
     Lk(gain.outputs[2], ink.inputs["Base Color"])
     mix = nt.nodes.new("ShaderNodeMixShader")
     Lk(img.outputs["Alpha"], mix.inputs["Fac"]); Lk(paint.outputs[0], mix.inputs[1]); Lk(ink.outputs[0], mix.inputs[2])
-    Lk(mix.outputs[0], out.inputs["Surface"])
+    Lk(worn(nt, mix.outputs[0], img, seed, base), out.inputs["Surface"])
     return m
 
 
@@ -124,7 +172,7 @@ def led(x, y, colour):
 
 def panel(p):
     base = BLACK if p["type"] == "strip" else GREY
-    plate = plane_uv("plate", W, H, printed(os.path.join(SKIN, p["ink"]), base))
+    plate = plane_uv("plate", W, H, printed(os.path.join(SKIN, p["ink"]), base, zlib.crc32(p["type"].encode()) % 97 / 10.0))
     sol = plate.modifiers.new("solid", "SOLIDIFY"); sol.thickness = 0.03; sol.offset = -1
     cutters = []
     def cutter(cx, cy, w, h):
@@ -305,6 +353,66 @@ if what in ("all", "panels"):
     for p in J["panels"]:
         if only and p["type"] not in only: continue
         render_panel(p)
+# ---- patch plugs: one render per jack film strip frame (make_skin.py: BOX 96 px, the plug 6.6 mm across) ---------------------------
+PLUG_COL = [(214, 40, 40), (240, 200, 30), (40, 110, 220), (40, 170, 70)]
+PLUG_BOX = 96
+
+
+def plug(colour, angle, tail=True, stacked=False):
+    """A mini plug seen head on: nickel collar, moulded body in the cable's colour, and (tail) the lead bending away towards angle
+    (screen radians, 0 = right, down positive) and sagging. stacked: a second, grey body under it, offset."""
+    S = 2 / 100.0                      # skin px -> Blender units (renders are 2x)
+    dia = 6.6 * (J["px_mm"] / 2)       # skin px
+    c = tuple((v / 255.0) ** 2.2 * 0.85 for v in colour)
+    body = mat("plug%d%d%d" % colour, c, 0.30, spec=0.5, coat=0.35)
+    boot = mat("boot%d%d%d" % colour, tuple(v * 0.55 for v in c), 0.45, spec=0.4)
+    nickel = mat("nickel", (0.55, 0.56, 0.57), 0.28, metal=1.0)
+    def disc(name, r, h, z, m, x=0.0, y=0.0, taper=1.0, bev=0.0):
+        o = cylinder(name, r * S, h * S, 0, m, 64, r * S * taper); o.location = (x * S, -y * S, z * S); smooth(o)
+        if bev: bevel(o, bev * S, 3)
+        return o
+    ox = oy = 0.0
+    if stacked:
+        under = mat("under", (0.045, 0.045, 0.05), 0.35, spec=0.5, coat=0.3)
+        disc("under", dia * 0.52, 6, 0, under, dia * 0.13, dia * 0.13, 0.9, 1.5)
+        ox = oy = -dia * 0.05
+    lift = 5 if stacked else 0
+    disc("collar", dia * 0.50, 2.5, lift, nickel, ox, oy, 1.0, 0.6)
+    disc("body", dia * 0.43, 9, lift + 2.5, body, ox, oy, 0.86, 1.8)
+    disc("cap", dia * 0.20, 1.2, lift + 11.5, boot, ox, oy, 0.9, 0.5)
+    if tail:
+        ux, uy = math.cos(angle), math.sin(angle)
+        reach = PLUG_BOX / 2 - 4
+        droop = 9.0 * (1 - max(0.0, -uy) * 0.55)
+        pts = [(ux * dia * 0.20, uy * dia * 0.20, lift + 8.5), (ux * reach * 0.50, uy * reach * 0.50 + droop * 0.12, lift + 9.0),
+               (ux * reach * 0.78, uy * reach * 0.78 + droop * 0.55, lift + 5.0), (ux * reach * 0.94, min(uy * reach * 0.94 + droop * 1.3, PLUG_BOX / 2 - 3), 1.5)]
+        def curve(name, p, r, m):
+            cu = bpy.data.curves.new(name, "CURVE"); cu.dimensions = "3D"; cu.bevel_depth = r * S; cu.bevel_resolution = 8; cu.resolution_u = 32
+            cu.use_fill_caps = True
+            sp = cu.splines.new("BEZIER"); sp.bezier_points.add(len(p) - 1)
+            for i, (x, y, z) in enumerate(p):
+                b = sp.bezier_points[i]; b.co = (x * S, -y * S, z * S); b.handle_left_type = b.handle_right_type = "AUTO"
+            o = bpy.data.objects.new(name, cu); sc.collection.objects.link(o); cu.materials.append(m); return o
+        curve("lead", pts, dia * 0.135, body)
+        curve("relief", [(ux * dia * 0.25, uy * dia * 0.25, lift + 8.5), (ux * dia * 0.72, uy * dia * 0.72, lift + 8.3)], dia * 0.18, boot)
+
+
+def shoot_plugs():
+    for c, col in enumerate(PLUG_COL):
+        jobs = [("plug%d_%02d" % (c, k), 2 * math.pi * k / 32, True, False) for k in range(32)]
+        jobs += [("plug%d_plain" % c, 0.0, False, False), ("plug%d_stack" % c, math.pi / 2, True, True), ("plug%d_stackp" % c, 0.0, False, True)]
+        for name, a, tl, st in jobs:
+            clear(); sc.render.film_transparent = True
+            catcher(PAINT)
+            plug(col, a, tl, st)
+            size = PLUG_BOX * 2
+            cam_d.ortho_scale = size / 100.0; cam.location = (0, 0, 20); sc.render.resolution_x = sc.render.resolution_y = size
+            sc.render.filepath = os.path.join(OUT, name + ".png"); bpy.ops.render.render(write_still=True)
+        print("done plugs", c)
+
+
+if what in ("all", "plugs"):
+    shoot_plugs()
 if what in ("all", "parts"):
     shoot_part("knob", knob, int(J["knob_px"] * KNOB_MARGIN), [("%02d" % i, (lambda a: lambda o: turn(o, a))(a)) for i, a in enumerate(J["knob_angles"])])
     shoot_part("cap", cap, max(J["cap"]) + 24)

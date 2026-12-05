@@ -7,10 +7,13 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import draw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-vals, status = {}, ""
+vals, status, texts = {}, "", {}
 for line in open(sys.argv[1]):
     k, _, v = line.rstrip("\n").partition(" ")
     if k == "status": status = v
+    elif k == "text":
+        n, _, t = v.partition(" ")
+        texts[int(n)] = t
     else: vals[int(k)] = float(v)
 tab = int(sys.argv[3]) if len(sys.argv) > 3 else 0
 tui = json.load(open(os.path.join(ROOT, "skins", "TUI.json")))["pageData"]
@@ -63,5 +66,5 @@ for w in tui["tabs"][tab]["componentDefinition"]["componentsData"]:
             on = round(val(d["handleName"]) * (n - 1 if n > 1 else 1)) == d["buttonId"]
         put(img(d["onImage" if on else "offImage"]), x, y) if img(d["offImage"]).width > 8 else None
     elif typ == "Label":
-        draw.text(page, status, x, y + bh / 2, 13, colour=(255, 216, 74), align="l", squeeze=1.0)
+        draw.text(page, texts.get(int(d["handleName"].split("Parameter ")[1]), status) or " ", x, y + bh / 2, 13, colour=(255, 216, 74), align="l", squeeze=1.0)
 page.convert("RGB").save(sys.argv[2])

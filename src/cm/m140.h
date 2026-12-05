@@ -105,6 +105,7 @@ public:
 		addControl("WAVEFORM", kTriangle, 5);
 		addControl("OUTPUT LEVEL", 1, 2); // 0 x1/10, 1 x1
 		addControl("KYBD TRIG", 0, 2);
+		addLamps({"LFO LED"});
 	}
 	const char *type() const override { return "140"; }
 
@@ -133,6 +134,7 @@ public:
 	}
 
 	double lfoHz() const { return m_lfo.hz(); }
+	unsigned lamps() const override { return m_lfo.lamp() ? 1u : 0u; }
 
 private:
 	static constexpr const char *kNames1[6] = {"ENV-1 GATE", "ENV-1 MANUAL", "ENV-1 ATTACK", "ENV-1 DECAY", "ENV-1 SUSTAIN", "ENV-1 RELEASE"};

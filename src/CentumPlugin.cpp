@@ -13,6 +13,7 @@
 #include "cm/rack.h"
 #include "layout.h"
 #include "params.h"
+#include "preset_ui.h"
 
 #include <atomic>
 #include <chrono>
@@ -114,6 +115,7 @@ public:
 		log_ = std::fopen(logPath_.c_str(), "w");
 		t0_ = nowMs();
 		defaultPatch();
+		initPresets();
 		worker_ = std::thread(&Centum::workerMain, this);
 	}
 
@@ -138,6 +140,10 @@ public:
 		}
 		if (index == prm::k_prev || index == prm::k_next) { // counted here: a tap can be over before the worker looks
 			if (getBool(index)) (index == prm::k_prev ? prevTaps_ : nextTaps_).fetch_add(1);
+			return;
+		}
+		if (index >= prm::k_pr_prev && index < prm::k_pr_prev + kTaps) { // the preset buttons and keys: counted, like the arrows
+			if (getBool(index)) taps_[index - prm::k_pr_prev].fetch_add(1);
 			return;
 		}
 		if (index == prm::k_tcx || index == prm::k_tcy) {
@@ -168,6 +174,10 @@ public:
 			}
 			return true;
 		}
+		if (index == prm::k_kb_name || index == prm::k_pr_info || (index >= prm::k_pr_row0 && index < prm::k_pr_row0 + cm::PresetUi::kRows)) {
+			out = presets_.text(index == prm::k_kb_name ? cm::PresetUi::kName : index == prm::k_pr_info ? cm::PresetUi::kInfo : index - prm::k_pr_row0);
+			return true;
+		}
 		if (index == prm::k_status) {
 			std::lock_guard<std::mutex> l(statusMu_);
 			out = status_;
@@ -180,7 +190,7 @@ public:
 	{
 		std::lock_guard<std::mutex> l(patchMu_);
 		std::string s = "centum1;f" + std::to_string(focusSlot_) + "," + std::to_string(focusBank_) + ";";
-		for (const Cable &c : cables_)
+		for (const Cable &c : havePending_ ? pending_ : cables_)
 			s += std::to_string(c.a) + "," + std::to_string(c.b) + "," + std::to_string(c.colour) + ";";
 		out.assign(s.begin(), s.end());
 	}
@@ -206,13 +216,16 @@ public:
 		}
 		{
 			std::lock_guard<std::mutex> l(patchMu_);
-			cables_ = v;
+			pending_ = v; // put in once every slot has its module (a module change pulls the slot's cables)
+			havePending_ = true;
 		}
 		// what the screen and the Q-Links held is rebuilt from the slots, never applied to them
 		for (int i = prm::k_v0_module; i < prm::k_v0_module + NV * prm::kViewStride; ++i) dirty_[size_t(i)].store(0);
 		for (int i = 0; i < lay::kQ; ++i) dirty_[size_t(prm::k_q01 + i)].store(0);
 		for (int i : {int(prm::k_ui_open), int(prm::k_focus_req), int(prm::k_clear)}) dirty_[size_t(i)].store(0);
-		cablesDirty_.store(true);
+		for (int i = prm::k_kb_open; i < prm::k_kb_k00 + cm::PresetUi::kKeys; ++i) dirty_[size_t(i)].store(0);
+		for (int i = 0; i < kTaps; ++i) taps_[i].store(0);
+		closeKeyboard_.store(true);
 		std::fill(pushed_.begin(), pushed_.end(), -1.f);
 		resync_.store(true);
 		anyDirty_.store(true);
@@ -246,6 +259,10 @@ public:
 		}
 		if (auto *out = dynamic_cast<cm::OutputModule *>(rack_.get(kStripSlot)))
 			if (out->limit > 0.5) limitSeen_.store(true);
+		for (int s = 0; s < NS; ++s) { // the panel lamps, for the worker
+			const cm::Module *m = rack_.get(s);
+			lamps_[s].store(m ? m->lamps() : 0u, std::memory_order_relaxed);
+		}
 		if (namesDirty_.exchange(false))
 			requestDisplayUpdate(); // the Q-Links' names changed
 	}
@@ -860,6 +877,13 @@ private:
 	{
 		budget_ = std::min(float(kPaceBurst), budget_ + float(now - lastPump_) * kPaceHz / 1000.f);
 		lastPump_ = now;
+		while (!tell_.empty() && budget_ >= 1.f) {
+			const int i = tell_.back();
+			tell_.pop_back();
+			pushed_[size_t(i)] = -1.f;
+			pushValue(i, get(i));
+			budget_ -= 1.f;
+		}
 		if (!pumping_) return;
 		for (int col = 0; col < lay::kColours; ++col) {
 			if (!poolWanted_[col]) continue;
@@ -917,6 +941,8 @@ private:
 				}
 			} else if (i == prm::k_scroll) {
 				if (getInt(i) != first_) scrollTo(getInt(i));
+			} else if (i == prm::k_pr_sel) {
+				presets_.pickRow(getInt(i) - 1);
 			} else if (i == prm::k_focus_req) {
 				const int v = getInt(i) - 1;
 				if (v >= 0 && v / lay::kBanks < NV && colSlot_[v / lay::kBanks] >= 0) setFocus(colSlot_[v / lay::kBanks], v % lay::kBanks);
@@ -952,11 +978,106 @@ private:
 				else if (o <= NC && s >= 0) setControl(s, o - 1, get(i), i);
 			}
 		}
-		if (resync_.exchange(false)) { // after a load: everything on screen from the slots
+		if (resync_.exchange(false)) { // after a load: the modules and their settings, then the cables, then the screen
+			for (int s = 0; s < NS; ++s) {
+				setSlotModule(s, getInt(slotModuleParam(s)), false);
+				if (const TypeInfo *ti = info(s))
+					for (int c = 0; c < int(ti->steps.size()); ++c) applyControl(s, c, get(slotControlParam(s, c)));
+			}
+			{
+				std::lock_guard<std::mutex> l(patchMu_);
+				if (havePending_) {
+					cables_.clear();
+					for (const Cable &c : pending_)
+						if (jackExists(c.a) && jackExists(c.b)) cables_.push_back(c);
+					havePending_ = false;
+					nextColour_ = int(cables_.size()) % lay::kColours;
+					sel_ = -1;
+					far_.clear();
+				}
+			}
+			rebuildRack();
+			chainsDirty_ = framesDirty_ = true;
+			if (tellHost_.exchange(false)) { // loaded from the plugin's own page: the host has not seen these values
+				tell_.clear();
+				for (int i = prm::k_s00_module; i < prm::k_v0_module; ++i) tell_.push_back(i);
+				for (int i : {int(prm::k_scroll), int(prm::k_out_level)}) tell_.push_back(i);
+			}
 			applyControl(kStripSlot, 0, get(prm::k_out_level));
 			first_ = std::clamp(getInt(prm::k_scroll), 0, NS - 1);
 			syncAll();
 			setFocus(loadFocus_.load(), loadBank_.load());
+		}
+	}
+
+	void initPresets()
+	{
+		xplkit::Info in;
+		const mpc::PluginInfo pi = makeInfo();
+		in.name = pi.name;
+		in.vendor = pi.vendor;
+		in.uid = uint32_t(pi.uniqueId);
+		in.version = pi.version;
+		in.folder = mpc::detail::computePluginFolder();
+		in.library = mpc::detail::libraryPath();
+		xplkit::retargetPresets(in.folder, in.library); // a folder copied by hand still has the SDK's placeholder
+		presets_.init(in);
+		presets_.snapshot = [this] {
+			std::vector<xplkit::Value> v;
+			for (int i = 0; i < prm::kNum; ++i) {
+				const bool ui = i >= prm::k_kb_open; // the preset page itself: saved closed
+				v.push_back({prm::kDefs[i].id, ui ? 0.f : get(i), ui ? 0.f : values_[size_t(i)]->load()});
+			}
+			std::vector<uint8_t> extra;
+			saveExtraState(extra);
+			return xplkit::makeChunk(v, extra);
+		};
+		presets_.loadFile = [this](const std::string &path) {
+			std::vector<std::pair<int, float>> got;
+			std::string extra;
+			const bool ok = xplkit::parseXpl(path, [&](const std::string &id, float plain) {
+				for (int i = prm::k_s00_module; i < prm::k_v0_module; ++i) // the rack; the screen's own settings stay as they are
+					if (id == prm::kDefs[i].id) { got.push_back({i, plain}); return; }
+				for (int i : {int(prm::k_scroll), int(prm::k_out_level), int(prm::k_quality)})
+					if (id == prm::kDefs[i].id) got.push_back({i, plain});
+			}, &extra);
+			if (!ok || got.empty() || extra.compare(0, 8, "centum1;") != 0) return false;
+			for (const auto &g : got) values_[size_t(g.first)]->store(param(g.first).toNormalised(g.second), std::memory_order_relaxed);
+			tellHost_.store(true);
+			loadExtraState(reinterpret_cast<const uint8_t *>(extra.data()), extra.size());
+			return true;
+		};
+	}
+
+	void presetTick(long long now)
+	{
+		if (closeKeyboard_.exchange(false)) presets_.close();
+		for (int i = 0; i < kTaps; ++i) {
+			if (!taps_[i].exchange(0) || now - lastTap_[i] < 120) continue; // (a touch can arrive twice)
+			lastTap_[i] = now;
+			if (i < cm::PresetUi::kButtons) presets_.button(i, now);
+			else presets_.key(i - cm::PresetUi::kButtons, now);
+		}
+		presets_.scan(now);
+		presets_.tick(now);
+		if (presets_.takeChanged()) {
+			presetCounter_ = (presetCounter_ + 1) % 1024;
+			for (int r = 0; r < cm::PresetUi::kRows; ++r) pushValue(prm::k_pr_row0 + r, float(presetCounter_));
+			pushValue(prm::k_pr_info, float(presetCounter_));
+			pushValue(prm::k_kb_name, float(presetCounter_));
+			pushValue(prm::k_pr_sel, float(presets_.selectedRow() + 1));
+			pushValue(prm::k_kb_open, presets_.keyboardOpen() ? 1.f : 0.f);
+			namesDirty_.store(true); // the labels' texts
+		}
+	}
+
+	void updateLamps() // the columns' lamps follow the modules (only changes reach the host)
+	{
+		for (int k = 0; k < NV; ++k) {
+			if (colSlot_[k] == -1) continue;
+			const unsigned bits = colSlot_[k] < 0 ? 0u : lamps_[colSlot_[k]].load(std::memory_order_relaxed);
+			for (int n = 0; n < prm::kViewLamps; ++n)
+				pushValue(viewModuleParam(k) + prm::kViewLampOffset + n, float(bits >> n & 1u));
 		}
 	}
 
@@ -978,10 +1099,12 @@ private:
 			const unsigned s = touchSeq_.load();
 			if (s != lastSeq_) { lastSeq_ = s; onTouch(); }
 			handleDirty();
+			presetTick(now);
 			edgeTick();
 			if (now - lastLed >= 100) {
 				lastLed = now;
 				pushValue(prm::k_limit, limitSeen_.exchange(false) ? 1.f : 0.f);
+				updateLamps();
 			}
 			if (cablesDirty_.exchange(false)) { rebuildRack(); chainsDirty_ = framesDirty_ = true; }
 			if (chainsDirty_) { chainsDirty_ = false; layoutChains(); framesDirty_ = true; }
@@ -1034,6 +1157,16 @@ private:
 	int colSlot_[NV] = {}, focusSlot_ = -1, focusBank_ = 0;
 	std::atomic<int> qType_[lay::kQ] = {}, qCtl_[lay::kQ] = {}, prevTaps_{0}, nextTaps_{0};
 	std::atomic<bool> limitSeen_{false}, namesDirty_{false}, resync_{false};
+	std::atomic<unsigned> lamps_[NS] = {};
+	static constexpr int kTaps = cm::PresetUi::kButtons + cm::PresetUi::kKeys;
+	cm::PresetUi presets_;
+	std::atomic<unsigned> taps_[kTaps] = {};
+	long long lastTap_[kTaps] = {};
+	std::atomic<bool> closeKeyboard_{false}, tellHost_{false};
+	std::vector<Cable> pending_; // patchMu_: a loaded state's cables, until its modules are in
+	bool havePending_ = false;
+	std::vector<int> tell_;
+	int presetCounter_ = 0;
 	std::atomic<long long> loadingSince_{0};
 	std::atomic<int> loadFocus_{-1}, loadBank_{0};
 	long long lastStep_[2] = {};

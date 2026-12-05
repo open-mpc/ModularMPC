@@ -1,7 +1,10 @@
 // Offline host test of the plugin: load, play MIDI through the default patch, patch with touches, change a module, save and load.
 //   g++ -std=c++17 -g -fsanitize=address,undefined -I ~/mpc-plugin-builder-sdk-next/framework -I src tests/plugin_test.cpp -o build/plugin_test -ldl
 //   ./build/plugin_test build/centum_asan.so
+#include <algorithm>
+#include <dirent.h>
 #include <dlfcn.h>
+#include <unistd.h>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
@@ -12,6 +15,8 @@
 #include "mpc_vst2_abi.h"
 #include "params.h"
 #include "layout.h"
+#include "preset_ui.h"
+#include "xpl_presets.h"
 
 static AEffect *e;
 static int fails = 0;
@@ -84,7 +89,105 @@ static void dump(const char *name) // every parameter, for tools/preview_skin.py
 	FILE *f = fopen((std::string(dumpDir) + "/" + name + ".txt").c_str(), "w");
 	for (int i = 0; i < prm::kNum; ++i) fprintf(f, "%d %.6f\n", i, double(e->getParameter(e, i)));
 	fprintf(f, "status %s\n", text("status", effGetParamDisplay).c_str());
+	for (int i = 0; i < prm::kNum; ++i) // the labels' texts
+		if (i == prm::k_kb_name || i == prm::k_pr_info || (i >= prm::k_pr_row0 && i < prm::k_pr_row0 + cm::PresetUi::kRows))
+			fprintf(f, "text %d %s\n", i, text(prm::kDefs[i].id, effGetParamDisplay).c_str());
 	fclose(f);
+}
+
+static double renderPeak(double secs, double &peak)
+{
+	std::vector<float> l(256), r(256);
+	float *outs[2] = {l.data(), r.data()};
+	double sum = 0;
+	long n = 0;
+	for (int b = 0; b < int(secs * 48000 / 256); ++b) {
+		e->processReplacing(e, nullptr, outs, 256);
+		for (int i = 0; i < 256; ++i)
+			for (double v : {double(l[size_t(i)]), double(r[size_t(i)])}) {
+				if (!std::isfinite(v)) peak = 1e9;
+				peak = std::max(peak, std::fabs(v));
+				sum += v * v;
+				++n;
+			}
+	}
+	return std::sqrt(sum / double(n));
+}
+// every factory preset loads as MPC would load it (the file's state), keeps its cables and makes a sensible sound
+static void factoryPresets(const std::string &folder)
+{
+	std::vector<std::string> files;
+	if (DIR *d = opendir((folder + "/Presets").c_str())) {
+		while (dirent *de = readdir(d))
+			if (strstr(de->d_name, ".xpl") && strncmp(de->d_name, "100-", 4)) files.push_back(de->d_name);
+		closedir(d);
+	}
+	std::sort(files.begin(), files.end());
+	check("factory presets found", double(files.size()), 15, 99);
+	for (const std::string &file : files) {
+		const std::string text_ = xplkit::readAll(folder + "/Presets/" + file);
+		const std::vector<uint8_t> bank = xplkit::unbase64(xplkit::between(text_, "<state64>", "</state64>"));
+		std::vector<uint8_t> state(bank.begin() + 160, bank.end());
+		const std::string all(state.begin(), state.end()), extra = all.substr(all.find("centum1;"));
+		midi(0xB0, 123, 0);
+		e->dispatcher(e, effSetChunk, 0, VstIntPtr(state.size()), state.data(), 0);
+		sleepMs(500);
+		const std::string name = file.substr(0, file.size() - 4);
+		check((name + ": its cables are in").c_str(), chunk() == extra, 1, 1);
+		const bool free = name.find("Sequence") != std::string::npos, empty = name.find("Empty") != std::string::npos;
+		double peak = 0;
+		if (!free && !empty)
+			for (int k : {48, 55, 60, 64})
+				if (k == 48 || name.find("Pad") != std::string::npos) midi(0x90, k, 100);
+		renderPeak(0.2, peak);
+		const double rms = renderPeak(2.5, peak);
+		if (empty) check((name + ": silent").c_str(), rms, 0, 1e-4);
+		else {
+			check((name + ": sounds, rms").c_str(), rms, 0.001, 0.45); // (the plucks are mostly silence)
+			check((name + ": peak").c_str(), peak, 0.05, 1.0);
+		}
+		for (int k : {48, 55, 60, 64}) midi(0x80, k, 0);
+		if (!free && !empty) {
+			render(4.0);
+			check((name + ": dies away after the key").c_str(), render(0.5), 0, 0.02);
+		}
+	}
+}
+static void tapKey(int k) { char id[16]; snprintf(id, sizeof id, "kb_k%02d", k); set(id, 1.f, 10); set(id, 0.f, 160); }
+static void userPresets(const std::string &folder)
+{
+	const std::string dir = xplkit::userDir(folder), mine = dir + "/Ab.xpl", copy = folder + "/Presets/100-User-Ab.xpl";
+	auto have = [](const std::string &p) { return access(p.c_str(), F_OK) == 0; };
+	set("s01_c07", 0.25f, 150);
+	const std::string cablesThen = chunk();
+	tapButton("pr_save");
+	check("SAVE opens the keyboard", val("kb_open"), 1, 1);
+	tapKey(int(std::string(cm::PresetUi::kChars).find('A')));
+	tapKey(int(std::string(cm::PresetUi::kChars).find('B')));
+	tapKey(cm::PresetUi::kSpace);
+	tapKey(cm::PresetUi::kDelete);
+	check("typed name", text("kb_name", effGetParamDisplay) == "Ab_", 1, 1);
+	dump("keyboard");
+	tapKey(cm::PresetUi::kSave);
+	check("saved: the file", have(mine), 1, 1);
+	check("and its copy for the MPC's picker", have(copy), 1, 1);
+	check("keyboard closed", val("kb_open"), 0, 0);
+	check("listed in the first row", text("pr_row0", effGetParamDisplay) == "Ab", 1, 1);
+	set("s01_c07", 0.9f, 150);
+	e->setParameter(e, prm::k_clear, 1.f); sleepMs(120); e->setParameter(e, prm::k_clear, 0.f); sleepMs(120);
+	check("changed: cables gone", chunk() != cablesThen, 1, 1);
+	set("pr_sel", 1.f / cm::PresetUi::kRows, 120);
+	dump("settings");
+	tapButton("pr_load");
+	sleepMs(600);
+	check("LOAD: the cutoff back", val("s01_c07"), 0.249, 0.251);
+	check("LOAD: the cables back", chunk() == cablesThen, 1, 1);
+	set("pr_sel", 0.f, 60);
+	set("pr_sel", 1.f / cm::PresetUi::kRows, 120);
+	tapButton("pr_del");
+	check("one tap of DELETE keeps it", have(mine), 1, 1);
+	tapButton("pr_del");
+	check("the second removes it", !have(mine) && !have(copy), 1, 1);
 }
 
 int main(int argc, char **argv)
@@ -115,6 +218,15 @@ int main(int argc, char **argv)
 	midi(0x80, 57, 0);
 	render(1.5);
 	check("released", render(0.3), 0, 2e-3);
+	{
+		int on = 0;
+		for (int i = 0; i < 30; ++i) {
+			render(0.07);
+			sleepMs(100);
+			on += val("v7_l1") > 0.5f;
+		}
+		check("the 140's LFO lamp blinks (samples lit, of 30)", on, 1, 29);
+	}
 	dump("default");
 	const std::string c0 = chunk();
 	printf("     state: %s\n", c0.c_str());
@@ -215,6 +327,11 @@ int main(int argc, char **argv)
 	check("second instance: controls as saved", std::fabs(val("s01_c07") - cutoff) + std::fabs(val("s01_c01") - pw), 0, 1e-4);
 	check("second instance: Q-Links on the same section", text("q01", effGetParamName) == qn && std::fabs(val("q01") - gain) < 1e-4, 1, 1);
 	check("second instance plays", render(0.5), 0.005, 0.8);
+	midi(0x80, 60, 0);
+	if (const char *folder = getenv("MPC_PLUGIN_FOLDER")) {
+		userPresets(folder);
+		factoryPresets(folder);
+	}
 	e->dispatcher(e, effMainsChanged, 0, 0, nullptr, 0);
 	e->dispatcher(e, effClose, 0, 0, nullptr, 0);
 	e2->dispatcher(e2, effMainsChanged, 0, 0, nullptr, 0);

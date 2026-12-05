@@ -82,7 +82,7 @@ def vcf_half(p, dx):
         T("1", dx + 40.5, 22.3, 1.8), T("VCF OUT", dx + 46.5, 18.5, 2.0), T("2", dx + 52.5, 22.3, 1.8),
         S(p + "CUTOFF", dx + 40.5, 42, 108, "CUTOFF\nFREQ"), S(p + "RES", dx + 51.3, 42, 108, "RES"), F(dx + 35, 32.5, dx + 58.8, 112),
         W_(p + "HPF", dx + 63.9, 54, [3, 2, 1, 0], ["3", "2", "1", "OFF"], label="FIXED\nHPF"),
-        L(p + "LED G", dx + 62, TOPJ), L(p + "LED R", dx + 68, TOPJ), A((dx + 55.5, TOPJ), (dx + 60.4, TOPJ), head=False)] + [
+        L(p + "LED G", dx + 62, TOPJ, (40, 200, 60)), L(p + "LED R", dx + 68, TOPJ), A((dx + 55.5, TOPJ), (dx + 60.4, TOPJ), head=False)] + [
         S(p + "MOD %d" % (i + 1), x, F0, F1) for i, x in enumerate(mod)] + [J(p + "MOD IN %d" % (i + 1), x, BOTJ) for i, x in enumerate(mod)] + [
         up(x) for x in mod] + tagged("KYBD", mod[0], mod[0] + 5.6, 101.5) + under("MOD IN", mod)
 
@@ -279,8 +279,8 @@ def check(path):
     for line in open(path):
         k, _, rest = line.rstrip("\n").partition(" ")
         if k == "MODULE":
-            cur = rest; eng[cur] = {"J": [], "C": []}
-        elif k in ("J", "C"):
+            cur = rest; eng[cur] = {"J": [], "C": [], "L": []}
+        elif k in ("J", "C", "L"):
             eng[cur][k].append(rest.split("|")[0])
     bad = 0
     for t, e in eng.items():
@@ -303,6 +303,8 @@ def check(path):
             if n not in ctrls: print(t, "control missing:", n); bad += 1
         for n in ctrls:
             if n not in e["C"]: print(t, "control not in engine:", n); bad += 1
+        leds = [i["name"] for i in items if i["kind"] == "led"]
+        if sorted(leds) != sorted(e["L"]): print(t, "lamps differ:", leds, e["L"]); bad += 1
         for i in items:
             yy = i.get("y", i.get("y1"))
             if "x" in i and not (0 <= i["x"] <= w and 0 <= yy <= H): print(t, "off card:", i.get("name", i.get("text")), i["x"], yy); bad += 1

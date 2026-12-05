@@ -44,6 +44,7 @@ public:
 		addControl("WAVEFORM", Lfo140::kTriangle, 5);
 		addControl("OUTPUT LEVEL", 1, 2);
 		addControl("KYBD TRIG", 0, 2);
+		addLamps({"CLOCK LED", "LFO LED"});
 	}
 	const char *type() const override { return "150"; }
 
@@ -65,6 +66,7 @@ public:
 		m_high = true;
 		m_clockWas = false;
 		m_pulse = 0;
+		m_flash = Flash();
 		m_rate = m_lag = -1;
 	}
 
@@ -104,6 +106,7 @@ public:
 		if (m_pulse > 0)
 			--m_pulse;
 		jacks[kClockOut].out = clock;
+		m_flash.tick(clock > 0, m_fs);
 
 		// ---- sample and hold, then the lag (LAG TIME 1M (A) into C9 2.2 uF)
 		const bool high = jacks[kClockIn].read(clock) > 2.0;
@@ -121,6 +124,7 @@ public:
 	}
 
 	double lfoHz() const { return m_lfo.hz(); }
+	unsigned lamps() const override { return (m_flash.lit() ? 1u : 0u) | (m_lfo.lamp() ? 2u : 0u); }
 
 private:
 	double gauss() // a sum of four uniforms: near enough to Gaussian, unit variance
@@ -140,6 +144,7 @@ private:
 	int m_pulse = 0;
 	uint32_t m_seed = 0x9E3779B9u;
 	Lfo140 m_lfo;
+	Flash m_flash;
 	Coupling m_x, m_y, m_out, m_noiseAc, m_white;
 };
 

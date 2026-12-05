@@ -71,6 +71,7 @@ public:
 	}
 
 	double hz() const { return m_hz; }
+	bool lamp() const { return m_phase >= 0.25 && m_phase < 0.75; } // the core's positive half
 
 private:
 	// D17 / D18 on the triangle through R82 47k / R83 3.3k, scaled to +-1 at the peaks

@@ -80,8 +80,18 @@ public:
 			control(p + "INITIAL", 0.4, 0);
 			control(p + "MPX", 0.7, 0);
 		}
+		addLamps({"CH-1 INITIAL LED", "CH-1 MPX LED", "CH-2 INITIAL LED", "CH-2 MPX LED"});
 	}
 	const char *type() const override { return "165"; }
+
+	// the MPX IN gate lights MPX, else INITIAL
+	unsigned lamps() const override
+	{
+		unsigned b = 0;
+		for (int ch = 0; ch < 2; ++ch)
+			b |= (jacks[size_t(ch * kJacks + kMpx)].read() > 3.5 ? 2u : 1u) << (2 * ch);
+		return b;
+	}
 
 	void prepare(double fs) override
 	{

@@ -34,12 +34,16 @@ public:
 			}
 			links.push_back(group);
 		}
+		addLamps({"GATE 1 LED", "GATE 2 LED", "GATE 3 LED", "GATE 4 LED"});
 	}
 	const char *type() const override { return "173"; }
 
 	void prepare(double fs) override
 	{
+		m_fs = fs;
 		m_k = 1 - std::exp(-1 / (0.001 * fs));
+		for (Flash &f : m_flash)
+			f = Flash();
 		for (double &o : m_open)
 			o = 0;
 	}
@@ -52,10 +56,18 @@ public:
 			const bool pass = jacks[size_t(j + kGate)].read() > 3.5 || (inv.plugged && inv.read() < 3.5);
 			m_open[g] += m_k * ((pass ? 1.0 : 0.0) - m_open[g]);
 			jacks[size_t(j + kSigOut)].out = opRail(jacks[size_t(j + kSigIn)].read()) * m_open[g];
+			m_flash[g].tick(m_open[g] > 0.5, m_fs);
 		}
 	}
 
 	bool lamp(int g) const { return m_open[g] > 0.5; }
+	unsigned lamps() const override
+	{
+		unsigned b = 0;
+		for (int g = 0; g < 4; ++g)
+			b |= (m_flash[g].lit() ? 1u : 0u) << g;
+		return b;
+	}
 
 private:
 	void name(const std::string &n, bool out)
@@ -67,7 +79,8 @@ private:
 			addIn(m_names.back().c_str());
 	}
 	std::deque<std::string> m_names;
-	double m_k = 1, m_open[4] = {};
+	double m_fs = 96000, m_k = 1, m_open[4] = {};
+	Flash m_flash[4];
 };
 
 } // namespace cm

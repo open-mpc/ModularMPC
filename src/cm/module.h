@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <initializer_list>
 #include <string>
 #include <vector>
 
@@ -54,6 +55,8 @@ public:
 	std::vector<Jack> jacks;
 	std::vector<Control> controls;
 	std::vector<std::vector<int>> links; // jacks wired together inside the module (multiples)
+	std::vector<const char *> lampNames;  // the panel's lamps, in the order of lamps()' bits
+	virtual unsigned lamps() const { return 0; } // which are lit; short flashes are held long enough to be seen
 
 	int jack(const std::string &n) const
 	{
@@ -80,7 +83,43 @@ protected:
 	void addIn(const char *n) { jacks.push_back({n, false, 0, false, {}}); }
 	void addOut(const char *n) { jacks.push_back({n, true, 0, false, {}}); }
 	void addControl(const char *n, double v, int steps = 0) { controls.push_back({n, v, steps}); }
+	void addLamps(std::initializer_list<const char *> n) { lampNames.insert(lampNames.end(), n); }
 	double c(int i) const { return controls[size_t(i)].value; }
+};
+
+// A lamp's flash, stretched to a length the eye (and the screen) can catch.
+struct Flash {
+	static constexpr double kSeconds = 0.1;
+	int left = 0;
+	void tick(bool on, double fs)
+	{
+		if (on)
+			left = int(kSeconds * fs);
+		else if (left > 0)
+			--left;
+	}
+	bool lit() const { return left > 0; }
+};
+
+// The VCA / VCF / EQ outputs' pair of lamps (130 p.5): green while a changing signal is there (Q9 - Q11: AC coupled through C6 .047 /
+// R38 100k, about 0.06 V), red when a peak passes about +9.2 V (Q6 / Q7), which also puts the green out (Q8 / D3).
+struct SignalLamps {
+	double fs = 96000, k = 0, low = 0;
+	Flash green, red;
+	void prepare(double rate)
+	{
+		fs = rate;
+		k = 1 - std::exp(-2 * 3.141592653589793 * 34 / rate);
+		low = 0;
+		green = red = Flash();
+	}
+	void tick(double v)
+	{
+		low += k * (v - low);
+		green.tick(std::fabs(v - low) > 0.06, fs);
+		red.tick(v > 9.2, fs);
+	}
+	unsigned bits() const { return red.lit() ? 2u : green.lit() ? 1u : 0u; } // bit 0 green, bit 1 red
 };
 
 // ---- panel parts -------------------------------------------------------------------------------------------------------------

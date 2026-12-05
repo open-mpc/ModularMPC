@@ -1,5 +1,24 @@
 # SYSM-100 (was Centum-M) handoff (2026-12-05)
 
+## 2026-12-05 late: factory presets and the preset page (offline only)
+- **Private:** `src/xpl_presets.h` and the preset files rest on the preview SDK (MPC preset files). Do not publish this repository or a
+  release until Akai publishes that OS and SDK.
+- 21 factory presets (`tools/factory_presets.h`, made by `tools/gen_presets.cpp` after the build, because a patch is also its cables):
+  Init, Bass 3, Lead 3, Keys 3, Pad 3, FX 5, Sequence 2, Empty Rack. The host test loads each, checks cables, level and release.
+- SETTINGS tab: eight saved presets a page, LOAD, SAVE (naming keyboard), DELETE (tap twice); `src/preset_ui.h`. Saved files go to
+  the MPC's own `Plugin Presets/Instruments/<plugin folder>/`; copies in `Presets/` show in the MPC's picker after the next load.
+- A loaded state now sets the modules first, then its cables (a module change used to be able to pull a loaded cable).
+- Device checks: factory presets in the PRESET picker; save / load / delete; the labels redraw; Four Voices' CPU.
+
+## 2026-12-05 later still: 165 CV law, lamps, wear, rendered plugs (offline only)
+- 165: PORTAMENTO CV and the glide law now come from the schematic (docs/circuit.md): empty = 0 V; INITIAL 10 is 1 s unplugged, 5 s
+  with 10 V there.
+- Panel lamps are live: engine `Module::lamps()` -> view params `v<k>_l1..8` (pushed on change, every 100 ms), a lit overlay per lamp.
+  130 / 121 green = signal, red = peak over +9.2 V (130 p.5; the 174's pair assumed alike). The 121's first lamp is green.
+- Realism: patch plugs rendered in Blender (`./render.sh plugs 32`), paint wear on the panels (`centum.worn`), the faint square round
+  knob shadows removed (`make_skin.unhaze`). Cable chains (CABLES view) are still drawn dots.
+- Device checks: lamps follow (and cost nothing noticeable), plugs look right, page load with the added widgets.
+
 ## 2026-12-05 night: scrolling rack, bottom row, settings tab, Q-Link sections (built and offline-tested; not yet on a device)
 User's answers to the mock-up: CABLES stays in the bottom row; polyphony moves to an expander; tapping the rack bar jumps; the row a
 bit bigger; check every panel for clashes; Q-Links next.

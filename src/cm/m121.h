@@ -35,11 +35,16 @@ public:
 			addControl(n.c[7], 0);
 			addControl(n.c[8], 0);
 		}
+		addLamps({"A LED G", "A LED R", "B LED G", "B LED R"});
 	}
 	const char *type() const override { return "121"; }
 
+	unsigned lamps() const override { return m_lamp[0].bits() | m_lamp[1].bits() << 2; }
+
 	void prepare(double fs) override
 	{
+		for (SignalLamps &l : m_lamp)
+			l.prepare(fs);
 		m_c.prepare(fs);
 		for (VcfBoard &f : m_f)
 			f.prepare(fs);
@@ -59,6 +64,7 @@ public:
 			                   potCurrent(15.0, m_c.lin(k + cCutoff), 100e3, 150e3);
 			m_f[n].setHpf(int(c(k + cHpf)));
 			jacks[size_t(j + kOut1)].out = jacks[size_t(j + kOut2)].out = m_f[n].tick(sig, cut, m_c.lin(k + cRes));
+			m_lamp[n].tick(jacks[size_t(j + kOut1)].out);
 		}
 	}
 
@@ -72,6 +78,7 @@ private:
 	                             {"B SIG 1", "B SIG 2", "B SIG 3", "B HPF", "B CUTOFF", "B RES", "B MOD 1", "B MOD 2", "B MOD 3"}};
 	Smoothed m_c;
 	VcfBoard m_f[2];
+	SignalLamps m_lamp[2];
 };
 
 } // namespace cm

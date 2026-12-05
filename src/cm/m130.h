@@ -35,11 +35,16 @@ public:
 			addControl(n.c[6], 0);
 			addControl(n.c[7], 0);
 		}
+		addLamps({"A LED G", "A LED R", "B LED G", "B LED R"});
 	}
 	const char *type() const override { return "130"; }
 
+	unsigned lamps() const override { return m_lamp[0].bits() | m_lamp[1].bits() << 2; }
+
 	void prepare(double fs) override
 	{
+		for (SignalLamps &l : m_lamp)
+			l.prepare(fs);
 		m_c.prepare(fs);
 		for (VcaBoard &a : m_a)
 			a.prepare(fs);
@@ -58,6 +63,7 @@ public:
 			const double high = m_a[n].tick(sig, cv, c(k + cCurve) > 0.5);
 			jacks[size_t(j + kHigh)].out = high;
 			jacks[size_t(j + kLow)].out = high * VcaBoard::kLow;
+			m_lamp[n].tick(high);
 		}
 	}
 
@@ -71,6 +77,7 @@ private:
 	                             {"B SIG 1", "B SIG 2", "B SIG 3", "B INITIAL GAIN", "B CURVE", "B MOD 1", "B MOD 2", "B MOD 3"}};
 	Smoothed m_c;
 	VcaBoard m_a[2];
+	SignalLamps m_lamp[2];
 };
 
 } // namespace cm

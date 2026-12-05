@@ -803,6 +803,48 @@ int main()
 			m.tick(Bus());
 		check("MPX IN high selects the MPX time (SHORT)", m.jacks[Module165::kCvOut].out, -0.001, 0.001);
 	}
+	std::printf("-- lamps\n");
+	{
+		auto share = [](Module &m, unsigned bit, double seconds) { // of the time a lamp is lit
+			int on = 0, n = int(seconds * kFs);
+			for (int i = 0; i < n; ++i) {
+				m.tick(Bus());
+				on += (m.lamps() & bit) != 0;
+			}
+			return double(on) / n;
+		};
+		Module140 l;
+		l.prepare(kFs);
+		l.set("FREQ RANGE", 1);
+		l.set("FREQ", 0.5);
+		check("140 LFO lamp: lit about half the time", share(l, 1, 4), 0.3, 0.7);
+
+		Module130 v;
+		v.prepare(kFs);
+		wire(v, v.jack("A SIG IN 1"), srcA);
+		v.set("A SIG 1", 1);
+		v.set("A INITIAL GAIN", 1);
+		srcA.out = 0;
+		check("130: no signal, no lamp", share(v, 3, 0.5), 0, 0);
+		int green = 0, red = 0;
+		for (int i = 0; i < int(kFs / 2); ++i) {
+			srcA.out = 2 * std::sin(2 * M_PI * 220 * i / kFs);
+			v.tick(Bus());
+			green += (v.lamps() & 1) != 0;
+			red += (v.lamps() & 2) != 0;
+		}
+		check("130: a signal lights green", green / (kFs / 2), 0.9, 1.0);
+		check("130: and not red", red, 0, 0);
+
+		Module165 p;
+		p.prepare(kFs);
+		p.tick(Bus());
+		check("165: INITIAL lit with MPX IN empty (both channels)", p.lamps(), 5, 5);
+		wire(p, Module165::kMpx, srcB);
+		srcB.out = 10;
+		p.tick(Bus());
+		check("165: MPX lit while MPX IN is high", p.lamps(), 6, 6);
+	}
 	std::printf("-- 173\n");
 	{
 		Rack rack;

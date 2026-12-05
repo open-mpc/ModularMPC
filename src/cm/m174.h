@@ -26,16 +26,20 @@ public:
 		for (const char *n : {"FREQUENCY 1", "FREQUENCY 2", "FREQUENCY 3", "FREQUENCY 4"})
 			addControl(n, 0.5);
 		addControl("EQ", 1, 2); // 0 BYPASS, 1 EQ
+		addLamps({"OVER LED", "NORMAL LED"});
 	}
 	const char *type() const override { return "174"; }
 
 	void prepare(double fs) override
 	{
 		m_fs = fs;
+		m_lamp.prepare(fs);
 		m_c.prepare(fs);
 		for (Band &b : m_b)
 			b = Band();
 	}
+
+	unsigned lamps() const override { const unsigned b = m_lamp.bits(); return (b & 2u ? 1u : 0u) | (b & 1u ? 2u : 0u); } // OVER, NORMAL
 
 	void tick(const Bus &) override
 	{
@@ -67,9 +71,11 @@ public:
 			// cut is applied in the summer's feedback on the hardware; as a parallel subtraction it reaches -12 dB at the centre
 		}
 		jacks[kOut1].out = jacks[kOut2].out = opRail(y);
+		m_lamp.tick(opRail(y));
 	}
 
 private:
+	SignalLamps m_lamp;
 	struct Band {
 		double hz = -1, q = -1, g = 0, k = 1, s1 = 0, s2 = 0;
 	};
