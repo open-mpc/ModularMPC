@@ -5,13 +5,14 @@ A polyphonic modular synthesizer on the ModularMPC rack, made of open-source mod
 
 | Module | Width | What | Code |
 | --- | --- | --- | --- |
-| KEYS | 1 unit | the MPC's MIDI as polyphonic CV, GATE, VELOCITY (1-16 voices), MOD | ModularMPC core |
-| VCO | 2 units | oscillator: sine, triangle, saw, square; FM, PWM, sync | VCV Fundamental `VCO` |
-| VCF | 2 units | ladder filter, low and high pass, drive | VCV Fundamental `VCF` |
-| ADSR | 2 units | envelope with CV over every stage and a gate button | VCV Fundamental `ADSR` |
-| VCA | 1 unit | amplifier, exponential or linear CV | VCV Fundamental `VCA-1` |
+| KEYS | 1/2 unit | the MPC's MIDI as polyphonic CV, GATE, VELOCITY (1-16 voices), MOD | ModularMPC core |
+| VCO | 1 unit | oscillator: sine, triangle, saw, square; FM, PWM, sync | VCV Fundamental `VCO` |
+| VCF | 1 unit | ladder filter, low and high pass, drive | VCV Fundamental `VCF` |
+| ADSR | 1 unit | envelope with CV over every stage and a gate button | VCV Fundamental `ADSR` |
+| VCA | 1/2 unit | amplifier, exponential or linear CV | VCV Fundamental `VCA-1` |
 
-A new instance holds a six-voice synth: KEYS, VCO, VCF, ADSR, VCA, out through the bottom row. Presets: Init, Pluck, Slow Eight.
+A new instance holds a six-voice synth: KEYS, VCO, VCF, ADSR, VCA, out through the bottom row; the five are four units wide
+and fit one screen. Presets: Init, Pluck, Slow Eight.
 Cables carry all voices; patching, scrolling, Q-Links and presets work as in [SYSM-100](../sysm-100/README.md).
 
 ## Credits and licences

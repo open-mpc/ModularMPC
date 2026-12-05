@@ -171,22 +171,29 @@ def card(items, units, name, brand, description, colour, ink, W, H, PX):
         d.rectangle((2 * s, 2 * s, (W - 2) * s, 8 * s), fill=colour + (255,))
         for x, y in ((11, H - 11), (W - 11, H - 11)):
             d.ellipse(((x - 5) * s, (y - 5) * s, (x + 5) * s, (y + 5) * s), fill=WELL + (255,), outline=LINE + (255,), width=s)
-    say(im, name, 16 * s, 31 * s, 29 * s, align="l")
+    say(im, name, (16 if units >= 1 else 10) * s, 31 * s, 29 * s, align="l")
     with type_face():
-        after = 16 + draw.width(name, 29, 0.96) + 14
-    if units > 1:
-        say(im, description, after * s, 33 * s, 14 * s, MUTED, "l", "SemiBold")
-        say(im, brand, (W - 16) * s, 33 * s, 13 * s, colour, "r")
+        after = 16 + draw.width(name, 29, 0.96) + 12
+    if units >= 1:                              # what it is and whose, if there is room
+        with type_face("SemiBold"):
+            room = W - after - 14
+            fits = draw.width(description, 13, 0.96) <= room
+            both = draw.width(description, 13, 0.96) + draw.width(brand, 13, 0.96) + 18 <= room
+        if fits:
+            say(im, description, after * s, 33 * s, 13 * s, MUTED, "l", "SemiBold")
+        if both:
+            say(im, brand, (W - 14) * s, 33 * s, 13 * s, colour, "r")
     d.line((12 * s, 52 * s, (W - 12) * s, 52 * s), fill=LINE + (255,), width=s)
     def socket(x, y, big, out):
         r = p(4.2 if big else 3.4)
         d.ellipse((x - r, y - r, x + r, y + r), fill=(150, 152, 158, 255), outline=(8, 8, 9, 255), width=s)
         d.ellipse((x - r * 0.72, y - r * 0.72, x + r * 0.72, y + r * 0.72), fill=(104, 106, 112, 255))
         d.ellipse((x - r * 0.46, y - r * 0.46, x + r * 0.46, y + r * 0.46), fill=(6, 6, 7, 255))
-    outs = [i for i in items if i["kind"] == "jack" and i["y"] < 40]          # the top row is the outputs'
-    if outs and not ink:
-        x0, x1 = min(i["x"] for i in outs), max(i["x"] for i in outs)
-        d.rounded_rectangle((p(x0 - 6.0), p(18.0), p(x1 + 6.0), p(33.0)), 7 * s, fill=WELL + (255,), outline=colour + (255,), width=s)
+    outs = [i for i in items if i["kind"] == "jack" and i.get("out")]
+    if outs and not ink:                        # the outputs' plate, round their jacks and names
+        xs, ys = [i["x"] for i in outs], [i["y"] for i in outs]
+        d.rounded_rectangle((p(max(1.2, min(xs) - 6.4)), p(min(ys) - 9.4), p(min(W / PX - 1.2, max(xs) + 6.4)), p(max(ys) + 5.2)), 7 * s,
+                            fill=WELL + (255,), outline=colour + (255,), width=s)
     for i in items:
         k, x, y = i["kind"], i.get("x"), i.get("y")
         label = i.get("label")
@@ -194,7 +201,7 @@ def card(items, units, name, brand, description, colour, ink, W, H, PX):
             say(im, i["text"], p(x), p(y), p(i["size"]) * 1.1, MUTED)
         elif k == "jack":
             if not ink:
-                socket(p(x), p(y), i["big"], y < 40)
+                socket(p(x), p(y), i["big"], i.get("out"))
             else:
                 d.ellipse((p(x) - p(3.4), p(y) - p(3.4), p(x) + p(3.4), p(y) + p(3.4)), fill=TEXT + (255,))
             if label:
