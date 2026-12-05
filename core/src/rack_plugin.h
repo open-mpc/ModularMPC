@@ -31,6 +31,7 @@
 namespace {
 
 constexpr int NJ = lay::kJacks, NS = lay::kSlots, NV = lay::kCols, NC = lay::kControls;
+constexpr int kColCovered = -1, kColEnd = -2, kColMissing = -3, kColGap = -4; // a column without a card of its own
 constexpr int kStripSlot = NS, kAll = NS + 1; // the bottom row sits in the engine's rack after the 24 slots
 constexpr float kEdge = 30.f;                 // a plug held this close to a side scrolls the rack
 constexpr int kEdgeMs = 600;
@@ -66,19 +67,18 @@ const std::vector<TypeInfo> &typeInfo()
 {
 	static const std::vector<TypeInfo> &t = *new std::vector<TypeInfo>([] { // never destroyed (see cm/all.h)
 		std::vector<TypeInfo> v;
-		std::vector<std::string> names = cm::moduleTypes();
-		names.push_back("STRIP"); // index kStrip: the bottom row
-		for (const std::string &n : names) {
-			auto m = cm::makeModule(n);
+		for (int p = 0; p <= lay::kTypes; ++p) { // the places, then (index kStrip) the bottom row
 			TypeInfo ti;
-			ti.name = n;
-			for (auto &j : m->jacks) {
-				ti.isOut.push_back(j.isOutput);
-				ti.jackNames.push_back(j.name);
-			}
-			for (auto &c : m->controls) {
-				ti.steps.push_back(c.steps);
-				ti.defaults.push_back(c.value);
+			ti.name = lay::kType[p].name;
+			if (auto m = cm::makeById(lay::kType[p].id)) {
+				for (auto &j : m->jacks) {
+					ti.isOut.push_back(j.isOutput);
+					ti.jackNames.push_back(j.name);
+				}
+				for (auto &c : m->controls) {
+					ti.steps.push_back(c.steps);
+					ti.defaults.push_back(c.value);
+				}
 			}
 			v.push_back(ti);
 		}
@@ -113,6 +113,10 @@ public:
 		dirty_ = std::vector<std::atomic<uint8_t>>(size_t(prm::kNum));
 		rack_.resize(kAll);
 		types_.assign(kAll, 0);
+		slotId_.assign(NS, {});
+		pendingIds_.assign(NS, {});
+		missingHalves_.assign(NS, 2);
+		pendingHalves_.assign(NS, 2);
 		logPath_ = mpc::detail::computePluginFolder() + std::string("/") + pack::kLog;
 		log_ = std::fopen(logPath_.c_str(), "w");
 		t0_ = nowMs();
@@ -196,6 +200,12 @@ public:
 	{
 		std::lock_guard<std::mutex> l(patchMu_);
 		std::string s = std::string(pack::kState) + "f" + std::to_string(focusSlot_) + "," + std::to_string(focusBank_) + ";";
+		s += "i1;"; // modules by id (their parameter is only a place in this plugin's menu)
+		for (int sl = 0; sl < NS; ++sl) {
+			const std::string &id = havePending_ && haveIds_ ? pendingIds_[size_t(sl)] : slotId_[size_t(sl)];
+			const int w = havePending_ && haveIds_ ? pendingHalves_[size_t(sl)] : halves(sl);
+			if (!id.empty()) s += "m" + std::to_string(sl) + "=" + id + ":" + std::to_string(w) + ";";
+		}
 		for (const Cable &c : havePending_ ? pending_ : cables_)
 			s += std::to_string(c.a) + "," + std::to_string(c.b) + "," + std::to_string(c.colour) + ";";
 		out.assign(s.begin(), s.end());
@@ -207,13 +217,21 @@ public:
 		if (s.compare(0, std::strlen(pack::kState), pack::kState) != 0)
 			return;
 		std::vector<Cable> v;
+		std::vector<std::string> ids(NS);
+		std::vector<int> widths(NS, 2);
+		bool byId = false;
 		size_t at = std::strlen(pack::kState);
 		while (at < s.size()) {
 			const size_t end = s.find(';', at);
 			if (end == std::string::npos) break;
 			Cable c{};
-			int fs = 0, fb = 0;
-			if (std::sscanf(s.c_str() + at, "f%d,%d", &fs, &fb) == 2) {
+			int fs = 0, fb = 0, sl = 0, w = 0;
+			char id[64] = {};
+			if (s.compare(at, 3, "i1;") == 0) {
+				byId = true;
+			} else if (std::sscanf(s.c_str() + at, "m%d=%63[^:;]:%d;", &sl, id, &w) == 3) {
+				if (sl >= 0 && sl < NS) { ids[size_t(sl)] = id; widths[size_t(sl)] = w; }
+			} else if (std::sscanf(s.c_str() + at, "f%d,%d", &fs, &fb) == 2) {
 				if (fs >= -1 && fs < NS && fb >= 0 && fb < lay::kBanks) { loadFocus_.store(fs); loadBank_.store(fb); }
 			} else if (std::sscanf(s.c_str() + at, "%d,%d,%d", &c.a, &c.b, &c.colour) == 3 && c.a >= 0 && c.a < kAll * NJ && c.b >= 0 &&
 			    c.b < kAll * NJ && c.colour >= 0 && c.colour < lay::kColours)
@@ -223,9 +241,13 @@ public:
 		{
 			std::lock_guard<std::mutex> l(patchMu_);
 			pending_ = v; // put in once every slot has its module (a module change pulls the slot's cables)
+			pendingIds_ = ids;
+			pendingHalves_ = widths;
+			haveIds_ = byId;
 			havePending_ = true;
 		}
-		// what the screen and the Q-Links held is rebuilt from the slots, never applied to them
+		// the slots are rebuilt as a whole (resync); what the screen and the Q-Links held is rebuilt from them, never applied
+		for (int i = prm::k_s00_module; i < prm::k_v0_module; ++i) dirty_[size_t(i)].store(0);
 		for (int i = prm::k_v0_module; i < prm::k_v0_module + NV * prm::kViewStride; ++i) dirty_[size_t(i)].store(0);
 		for (int i = 0; i < lay::kQ; ++i) dirty_[size_t(prm::k_q01 + i)].store(0);
 		for (int i : {int(prm::k_ui_open), int(prm::k_focus_req), int(prm::k_clear)}) dirty_[size_t(i)].store(0);
@@ -296,8 +318,12 @@ private:
 		if (id == "drag_col") return {"Off", "Red", "Yellow", "Blue", "Green"};
 		if (id == "quality") return {"Eco", "HQ"};
 		std::vector<std::string> v = {"Empty"};
-		for (const std::string &t : cm::moduleTypes()) v.push_back(t);
-		if (id[0] == 'v') v.push_back("Covered");   // a view position under a wider card
+		for (int p = 0; p < lay::kTypes; ++p) v.push_back(lay::kType[p].name[0] ? std::string(lay::kType[p].name) : "-" + std::to_string(p + 1));
+		v.push_back("Missing");                      // a module the patch holds that is not installed
+		if (id[0] == 'v') {
+			if (lay::kWholeWide) v.push_back("Gap");   // a column left free before a wide card
+			v.push_back("Covered");                    // a view position under a wider card
+		}
 		return v;
 	}
 
@@ -350,19 +376,45 @@ private:
 
 	// ---- the patch ----------------------------------------------------------------------------------------------------------
 	int typeOf(int slot) const { return types_[size_t(slot)]; } // 0 = empty, else index + 1
-	const TypeInfo *info(int slot) const { const int t = typeOf(slot); return t ? &typeInfo()[size_t(t - 1)] : nullptr; }
+	bool missing(int slot) const { return slot != kStripSlot && typeOf(slot) == lay::kMissing; } // (the bottom row has the same number)
+	const lay::Type *card(int slot) const { const int t = typeOf(slot); return t && !missing(slot) ? &lay::kType[t - 1] : nullptr; }
+	const TypeInfo *info(int slot) const { const int t = typeOf(slot); return t && !missing(slot) ? &typeInfo()[size_t(t - 1)] : nullptr; }
+	static int placeOf(const std::string &id) // 0: not installed
+	{
+		for (int p = 0; p < lay::kTypes; ++p)
+			if (!id.empty() && id == lay::kType[p].id) return p + 1;
+		return 0;
+	}
 	bool jackExists(int g) const { const TypeInfo *ti = info(g / NJ); return ti && g % NJ < int(ti->isOut.size()); }
 	bool isOutput(int g) const { return jackExists(g) && info(g / NJ)->isOut[size_t(g % NJ)]; }
-	int halves(int slot) const { const int t = typeOf(slot); return t ? lay::kType[t - 1].halves : 2; } // an empty slot: one unit
-	int halfAt(int slot) const { int x = 0; for (int s = 0; s < slot; ++s) x += halves(s); return x; }
-	float slotX(int slot) const { return float(halfAt(slot) - halfAt(first_)) * lay::kColW; } // on screen: may be off either side
+	int halves(int slot) const
+	{
+		if (missing(slot)) return missingHalves_[size_t(slot)];
+		const lay::Type *c = card(slot);
+		return c ? c->halves : 2; // an empty slot: one unit
+	}
+	bool wide(int slot) const { return lay::kWholeWide && !missing(slot) && halves(slot) >= 6; }
+	int halfFrom(int slot) const // columns from the screen's left edge to the slot, gaps before wide cards included
+	{
+		int x = 0;
+		if (slot < first_) {
+			for (int s = slot; s < first_; ++s) x -= halves(s);
+			return x;
+		}
+		for (int s = first_;; ++s) {
+			if (s < NS && wide(s) && x % 2) ++x;
+			if (s >= slot) return x;
+			x += halves(s);
+		}
+	}
+	float slotX(int slot) const { return float(halfFrom(slot)) * lay::kColW; } // on screen: may be off either side
 	bool onScreen(int slot) const { const float x = slotX(slot); return x < lay::kPageW && x + float(halves(slot)) * lay::kColW > 0.f; }
 	float jx(int g) const
 	{
 		const int s = g / NJ;
-		return (s == kStripSlot ? 0.f : slotX(s)) + lay::kType[typeOf(s) - 1].jacks[g % NJ].x;
+		return (s == kStripSlot ? 0.f : slotX(s)) + card(s)->jacks[g % NJ].x;
 	}
-	float jy(int g) const { return (g / NJ == kStripSlot ? lay::kStripY : 0.f) + lay::kType[typeOf(g / NJ) - 1].jacks[g % NJ].y; }
+	float jy(int g) const { return (g / NJ == kStripSlot ? lay::kStripY : 0.f) + card(g / NJ)->jacks[g % NJ].y; }
 	bool shown(int g) const { return jackExists(g) && jx(g) >= 0.f && jx(g) <= lay::kPageW; }
 	std::string jackName(int g) const
 	{
@@ -371,15 +423,17 @@ private:
 		return (g / NJ == kStripSlot ? std::string("ROW") : info(g / NJ)->name) + " " + info(g / NJ)->jackNames[size_t(g % NJ)] + where;
 	}
 
-	// which slot starts in each column (-1: under a wider card; -2: past the rack's end)
+	// which slot starts in each column (or kCol...: under a wider card, past the rack's end, a missing module's, a gap)
 	void layColumns()
 	{
 		int k = 0;
 		for (int s = first_; s < NS && k < NV; ++s) {
+			if (wide(s) && k % 2) colSlot_[k++] = kColGap;
+			if (k >= NV) break;
 			colSlot_[k++] = s;
-			for (int w = halves(s) - 1; w > 0 && k < NV; --w) colSlot_[k++] = -1;
+			for (int w = halves(s) - 1; w > 0 && k < NV; --w) colSlot_[k++] = missing(s) ? kColMissing : kColCovered;
 		}
-		while (k < NV) { colSlot_[k++] = -2; if (k < NV) colSlot_[k++] = -1; }
+		while (k < NV) { colSlot_[k++] = kColEnd; if (k < NV) colSlot_[k++] = kColCovered; }
 	}
 	int columnOf(int slot) const { for (int k = 0; k < NV; ++k) if (colSlot_[k] == slot) return k; return -1; }
 	int lastUsed() const { for (int s = NS - 1; s >= 0; --s) if (typeOf(s)) return s; return -1; }
@@ -401,7 +455,7 @@ private:
 	static double engineValue(int steps, float v) { return steps > 1 ? std::round(double(v) * (steps - 1)) : double(v); }
 	static float paramValue(int steps, double e) { return steps > 1 ? float(e / (steps - 1)) : float(e); }
 
-	bool isButton(int s, int c) const { const int t = typeOf(s); return t && lay::kType[t - 1].controls[c].kind == lay::kButton; }
+	bool isButton(int s, int c) const { const lay::Type *t = info(s) ? card(s) : nullptr; return t && t->controls[c].kind == lay::kButton; }
 	void applyControl(int s, int c, float v)
 	{
 		const TypeInfo *ti = info(s);
@@ -411,12 +465,19 @@ private:
 	}
 
 	// put a module type (0 = empty) into slot s; fromUser: give it its default settings (else keep the slot's parameter values)
-	void setSlotModule(int s, int type, bool fromUser)
+	void setSlotModule(int s, int type, bool fromUser, const std::string &absent = {}, int absentHalves = 2)
 	{
-		if (type == typeOf(s)) return;
+		if (type == lay::kMissing && absent.empty()) type = missing(s) ? lay::kMissing : 0;     // (only a loaded patch brings one)
+		else if (type > 0 && type <= lay::kTypes && !lay::kType[type - 1].id[0]) type = 0;       // an empty place
+		else if (type < 0 || type > lay::kMissing) type = 0;
+		const bool same = type == typeOf(s) && (absent.empty() || absent == slotId_[size_t(s)]);
+		if (same) {
+			pushValue(slotModuleParam(s), float(type));
+			return;
+		}
 		std::unique_ptr<cm::Module> m;
-		if (type > 0) {
-			m = cm::makeModule(typeInfo()[size_t(type - 1)].name);
+		if (type > 0 && type != lay::kMissing) {
+			m = cm::makeById(lay::kType[type - 1].id);
 			m->prepare(rack_.rate());
 			m->seed(0x9E3779B9u + uint32_t(s) * 7919u); // (modules with noise: not the same in two slots)
 		}
@@ -436,8 +497,13 @@ private:
 			old = rack_.setModule(s, std::move(m));
 		}
 		old.reset();
+		{
+			std::lock_guard<std::mutex> l(patchMu_);
+			slotId_[size_t(s)] = type == lay::kMissing ? absent : type ? std::string(lay::kType[type - 1].id) : std::string();
+			missingHalves_[size_t(s)] = std::clamp(absentHalves, 1, NV);
+		}
 		pushValue(slotModuleParam(s), float(type));
-		if (type > 0) {
+		if (info(s)) {
 			const TypeInfo &ti = typeInfo()[size_t(type - 1)];
 			for (int c = 0; c < int(ti.steps.size()); ++c) {
 				if (fromUser) pushValue(slotControlParam(s, c), paramValue(ti.steps[size_t(c)], ti.defaults[size_t(c)]));
@@ -445,7 +511,7 @@ private:
 			}
 		}
 		rebuildRack();
-		logf("slot %d: %s", s + 1, type ? typeInfo()[size_t(type - 1)].name.c_str() : "empty");
+		logf("slot %d: %s%s", s + 1, type == lay::kMissing ? "missing " : "", type ? slotId_[size_t(s)].c_str() : "empty");
 		if (fromUser && type) setFocus(s, 0);
 		else if (s == focusSlot_) setFocus(s, 0);
 		syncAll();
@@ -458,7 +524,8 @@ private:
 			int t = 0;
 			for (size_t i = 0; i < typeInfo().size(); ++i)
 				if (typeInfo()[i].name == name) t = int(i) + 1;
-			auto m = cm::makeModule(name);
+			if (!t) return; // not installed
+			auto m = cm::makeById(lay::kType[t - 1].id);
 			m->prepare(rack_.rate());
 			const TypeInfo &ti = typeInfo()[size_t(t - 1)];
 			if (s != kStripSlot) {
@@ -467,6 +534,7 @@ private:
 					setQuiet(slotControlParam(s, c), paramValue(ti.steps[size_t(c)], ti.defaults[size_t(c)]));
 			}
 			types_[size_t(s)] = t;
+			if (s != kStripSlot) slotId_[size_t(s)] = lay::kType[t - 1].id;
 			rack_.setModule(s, std::move(m));
 		};
 		for (size_t s = 0; s < p.rack.size(); ++s)
@@ -474,21 +542,23 @@ private:
 		place(kStripSlot, "STRIP");
 		for (const pack::Set &x : p.set) {
 			cm::Module *m = rack_.get(x.slot);
+			if (!m) continue;
 			const int c = m->control(x.control);
 			setQuiet(slotControlParam(x.slot, c), paramValue(m->controls[size_t(c)].steps, x.value));
 		}
 		for (int s = 0; s < int(p.rack.size()); ++s)
-			for (int c = 0; c < int(info(s)->steps.size()); ++c)
+			for (int c = 0; info(s) && c < int(info(s)->steps.size()); ++c)
 				applyControl(s, c, get(slotControlParam(s, c)));
 		applyControl(kStripSlot, 0, get(prm::k_out_level));
 		auto jack = [&](int s, const char *name) {
 			const int slot = s < 0 ? kStripSlot : s;
-			return slot * NJ + rack_.get(slot)->jack(name);
+			return rack_.get(slot) ? slot * NJ + rack_.get(slot)->jack(name) : -1;
 		};
 		cables_.clear();
 		int colour = 0;
 		for (const pack::Wire &w : p.cables)
-			cables_.push_back({jack(w.a, w.ja), jack(w.b, w.jb), colour++ % lay::kColours});
+			if (jack(w.a, w.ja) >= 0 && jack(w.b, w.jb) >= 0)
+				cables_.push_back({jack(w.a, w.ja), jack(w.b, w.jb), colour++ % lay::kColours});
 		nextColour_ = colour % lay::kColours;
 		focusSlot_ = p.focusSlot;
 		focusBank_ = p.focusBank;
@@ -500,13 +570,14 @@ private:
 	void syncView(int k)
 	{
 		const int s = colSlot_[k];
-		if (s == -1) {   // under a wider card: this column draws nothing
-			pushValue(viewModuleParam(k), float(lay::kCovered));
+		if (s == kColCovered || s == kColGap) { // under a wider card, or left free: no controls
+			pushValue(viewModuleParam(k), float(s == kColGap ? lay::kGap : lay::kCovered));
 			return;
 		}
-		pushValue(viewModuleParam(k), float(s < 0 ? 0 : typeOf(s)));
+		const bool absent = s == kColMissing || (s >= 0 && missing(s));
+		pushValue(viewModuleParam(k), float(absent ? lay::kMissing : s < 0 ? 0 : typeOf(s)));
 		for (int c = 0; c < NC; ++c)
-			pushValue(viewControlParam(k, c), s < 0 ? 0.f : get(slotControlParam(s, c)));
+			pushValue(viewControlParam(k, c), s < 0 || absent ? 0.f : get(slotControlParam(s, c)));
 	}
 	void syncAll() // the columns, the rack bar, the badges, and (soon) jacks and cables
 	{
@@ -533,8 +604,8 @@ private:
 	// ---- Q-Links ------------------------------------------------------------------------------------------------------------
 	const lay::Bank *bank() const
 	{
-		if (focusSlot_ < 0 || !typeOf(focusSlot_)) return nullptr;
-		const lay::Type &t = lay::kType[typeOf(focusSlot_) - 1];
+		if (focusSlot_ < 0 || !info(focusSlot_)) return nullptr;
+		const lay::Type &t = *card(focusSlot_);
 		return focusBank_ < t.numBanks ? &t.banks[focusBank_] : nullptr;
 	}
 	void setFocus(int s, int b)
@@ -571,7 +642,7 @@ private:
 		for (int i = 0; i < lay::kQ; ++i) {
 			bool on = here && i < bk->n && bk->ctl[i] >= 0;
 			if (on) {
-				const lay::Pt &p = lay::kType[typeOf(focusSlot_) - 1].controls[bk->ctl[i]].badge;
+				const lay::Pt &p = card(focusSlot_)->controls[bk->ctl[i]].badge;
 				on = x + p.x > 4.f && x + p.x < lay::kPageW - 4.f;
 				if (on) place(prm::k_bg00x + 2 * i, x + p.x, p.y);
 			}
@@ -790,7 +861,7 @@ private:
 			if (sel_ >= 0) frame[size_t(sel_)] = lay::kFrSel;
 		}
 		for (int k = 0; k < NV; ++k) {
-			if (colSlot_[k] == -1) continue;
+			if (colSlot_[k] == kColCovered) continue;
 			for (int j = 0; j < NJ; ++j)
 				pushValue(viewJackParam(k, j), colSlot_[k] < 0 ? 0.f : float(frame[size_t(colSlot_[k] * NJ + j)]));
 		}
@@ -977,8 +1048,8 @@ private:
 			pushed_[size_t(i)] = values_[size_t(i)]->load();
 			if (i == prm::k_ui_open) {   // a covered column's plate opens the picker of the card over it
 				int k = getInt(i) - 1;
-				if (k >= 0 && k < NV && colSlot_[k] == -1) {
-					while (k > 0 && colSlot_[k] == -1) --k;
+				if (k >= 0 && k < NV && (colSlot_[k] == kColCovered || colSlot_[k] == kColMissing)) {
+					while (k > 0 && colSlot_[k] < 0) --k;
 					pushValue(i, float(k + 1));
 				}
 			} else if (i == prm::k_scroll) {
@@ -1004,7 +1075,7 @@ private:
 				const int k = (i - prm::k_v0_module) / prm::kViewStride, o = (i - prm::k_v0_module) % prm::kViewStride;
 				const int s = colSlot_[k];
 				if (o == 0) {
-					if (s >= 0 && getInt(i) != lay::kCovered) setSlotModule(s, getInt(i), true);
+					if (s >= 0 && getInt(i) <= lay::kTypes) setSlotModule(s, getInt(i), true);   // (Missing, Gap, Covered are the screen's)
 					else syncView(k);
 					pushValue(prm::k_ui_open, 0.f);   // the picker closes once a module is chosen
 				}
@@ -1012,8 +1083,27 @@ private:
 			}
 		}
 		if (resync_.exchange(false)) { // after a load: the modules and their settings, then the cables, then the screen
+			std::vector<std::string> ids;
+			std::vector<int> widths;
+			bool byId;
+			{
+				std::lock_guard<std::mutex> l(patchMu_);
+				ids = pendingIds_;
+				widths = pendingHalves_;
+				byId = havePending_ && haveIds_;
+				if (havePending_) cables_.clear(); // (the old ones must not hang on to the new modules)
+			}
 			for (int s = 0; s < NS; ++s) {
-				setSlotModule(s, getInt(slotModuleParam(s)), false);
+				std::string id = byId ? ids[size_t(s)] : std::string();
+				int w = byId ? widths[size_t(s)] : 2;
+				if (!byId) { // a save from before ids: its parameter is a place in the old menu
+					const int v = getInt(slotModuleParam(s));
+					if (v >= 1 && v <= int(sizeof(pack::kLegacy) / sizeof(pack::kLegacy[0]))) id = pack::kLegacy[v - 1];
+				}
+				const int place = placeOf(id);
+				if (id.empty()) setSlotModule(s, 0, false);
+				else if (place) setSlotModule(s, place, false);
+				else setSlotModule(s, lay::kMissing, false, id, w);
 				if (const TypeInfo *ti = info(s))
 					for (int c = 0; c < int(ti->steps.size()); ++c) applyControl(s, c, get(slotControlParam(s, c)));
 			}
@@ -1021,8 +1111,8 @@ private:
 				std::lock_guard<std::mutex> l(patchMu_);
 				if (havePending_) {
 					cables_.clear();
-					for (const Cable &c : pending_)
-						if (jackExists(c.a) && jackExists(c.b)) cables_.push_back(c);
+					for (const Cable &c : pending_) // a missing module's cables are kept for when it is installed
+						if ((jackExists(c.a) || missing(c.a / NJ)) && (jackExists(c.b) || missing(c.b / NJ))) cables_.push_back(c);
 					havePending_ = false;
 					nextColour_ = int(cables_.size()) % lay::kColours;
 					sel_ = -1;
@@ -1108,7 +1198,7 @@ private:
 	void updateLamps() // the columns' lamps follow the modules (only changes reach the host)
 	{
 		for (int k = 0; k < NV; ++k) {
-			if (colSlot_[k] == -1) continue;
+			if (colSlot_[k] == kColCovered) continue;
 			const unsigned bits = colSlot_[k] < 0 ? 0u : lamps_[colSlot_[k]].load(std::memory_order_relaxed);
 			for (int n = 0; n < prm::kViewLamps; ++n)
 				pushValue(viewModuleParam(k) + prm::kViewLampOffset + n, float(bits >> n & 1u));
@@ -1163,6 +1253,8 @@ private:
 						st = "Q-Links: " + m + (m == bk->title ? "" : std::string(" ") + bk->title) + "    ";
 					}
 					st += std::to_string(cables_.size()) + " cables";
+					for (int sl = 0; sl < NS; ++sl)
+						if (missing(sl)) { st += "    MISSING " + slotId_[size_t(sl)]; break; }
 				}
 				setStatus(st);
 			}
@@ -1178,6 +1270,9 @@ private:
 
 	cm::Rack rack_;
 	std::vector<int> types_;
+	std::vector<std::string> slotId_, pendingIds_; // patchMu_ for writing: each slot's module id (kept while it is missing)
+	std::vector<int> missingHalves_, pendingHalves_;
+	bool haveIds_ = false;
 	std::mutex rackMu_, patchMu_, statusMu_;
 	std::vector<Cable> cables_;
 	std::vector<bool> chained_;

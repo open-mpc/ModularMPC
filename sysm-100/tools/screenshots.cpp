@@ -110,7 +110,7 @@ int main(int argc, char **argv)
 	set("scroll", 0.f, 200);
 	FILE *list = fopen((outDir + "/modules.list").c_str(), "w");
 	for (int t = 0; t < lay::kTypes; ++t) {
-		set("v0_module", float(t + 1) / float(lay::kTypes + 1), 500);
+		set("v0_module", float(t + 1) / float(lay::kCovered), 500);
 		dump(std::string("mod_") + lay::kType[t].name);
 		fprintf(list, "%s|%d\n", lay::kType[t].name, lay::kType[t].halves);
 	}

@@ -98,7 +98,7 @@ int main(int argc, char **argv)
 				if (!std::strcmp(lay::kType[i].name, type)) t = i + 1;
 			if (type && !t) { std::fprintf(stderr, "%s: no module %s\n", pr.name, type); ++bad; }
 			mods.push_back(t ? cm::makeModule(type) : nullptr);
-			put(id("s%02d_module", s), t, double(t) / lay::kTypes);
+			put(id("s%02d_module", s), t, double(t) / lay::kMissing);
 			for (int k = 0; k < lay::kControls; ++k) {
 				double e_ = 0, norm = 0;
 				if (t && k < int(mods[size_t(s)]->controls.size())) {
@@ -126,7 +126,11 @@ int main(int argc, char **argv)
 			if (j < 0) { std::fprintf(stderr, "%s: slot %d has no jack %s\n", pr.name, s, name); ++bad; }
 			return (s == R ? lay::kSlots : s) * NJ + std::max(0, j);
 		};
-		std::string extra = std::string(pack::kState) + "f" + std::to_string(pr.focusSlot) + "," + std::to_string(pr.focusBank) + ";";
+		std::string extra = std::string(pack::kState) + "f" + std::to_string(pr.focusSlot) + "," + std::to_string(pr.focusBank) + ";i1;";
+		for (size_t s = 0; s < pr.rack.size(); ++s)
+			for (int i = 0; pr.rack[s] && i < lay::kTypes; ++i)
+				if (!std::strcmp(lay::kType[i].name, pr.rack[s]))
+					extra += "m" + std::to_string(s) + "=" + lay::kType[i].id + ":" + std::to_string(lay::kType[i].halves) + ";";
 		int colour = 0;
 		for (const Patch &x : pr.cables) {
 			const int a = jack(x.a, x.ja), b = jack(x.b, x.jb);

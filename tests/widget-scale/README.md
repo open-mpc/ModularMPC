@@ -1,5 +1,8 @@
 # Widget-scale test
 
+> Written against SYSM-100 as of commit 262e32a. The skin's module menus changed in plan step 2 (Missing choice), so its
+> `make_skin.py` needs updating before it is run on a newer build.
+
 How big can a combined plugin's skin get on a device? This takes SYSM-100's built skin and clones its per-type widgets up to N
 module types (default 64), each new type with its own copy of the card art. The plugin has SYSM-100's parameters but makes no
 sound. It installs into the old **Patch Lab** slot (uid `S1Lb`), which the test device already lists, so it needs no MPC restart.

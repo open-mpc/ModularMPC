@@ -82,6 +82,20 @@ half, 1.5 and 2-unit cards anywhere. Grid-snapped panels and a focus view were d
    Manager's approach), install / remove, re-add prompt. A small test catalog first.
 5. **Second family** (a code-named pack after another maker's modular), so racks can mix.
 
+## State: steps 1 and 2 done (2026-12-05, offline only)
+
+- Step 1: `core/` + `sysm-100/` as pack ([`core/README.md`](../core/README.md)). Verified: skin, `params.h`, `layout.h` and
+  factory presets identical to before; engine and plugin tests pass.
+- Step 2: module registry with ids, categories, descriptions; saves by id (older saves load); Missing module; the 64-place rack
+  profile with the whole-unit rule. Verified: `sysm-100/./build.sh test` (with new identity checks) and `core/tests/rack.sh`.
+  SYSM-100 keeps its own table (25 / 40 / 8); its only change on screen is the missing plate. Rack profile with all of SYSM-100:
+  3556 + 85 widgets.
+- Not on any device. Next test on hardware: install the new SYSM-100, reload a project saved with the old build.
+- Next: step 3. The VCV decision (polyphonic cables, per-module sample rate) is still open: it touches `core/src/cm`, and a
+  change of cable or jack numbering is cheapest before step 3's saves exist.
+- For step 3: the picker needs paging / filters beyond about 19 tiles; `layout.h` is still compiled in, so the on-device skin
+  rebuild must also load the layout at run time.
+
 ## VCV Rack modules as packs (tested 2026-12-05)
 
 Question from the user: build our own ecosystem, or use VCV Rack's? Proposed answer: **our own core, plus a shim so open-source

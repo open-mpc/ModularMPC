@@ -17,8 +17,24 @@ sys.path[:0] = [CORE, os.path.join(ROOT, "tools")]
 import draw
 import pack as PACK
 from cards import CARDS, STRIP, PX as CARD_PX, UNIT_PX, CARD_H_PX, STRIP_H_PX
-from pack import DESCR, SINGLES, shown_name
-OUT = os.path.join(ROOT, "skins")
+from pack import SINGLES, shown_name
+
+CATEGORIES = ("oscillators", "filters", "amplifiers", "envelopes", "modulators", "utilities", "sequencers", "effects")
+# The combined rack's fixed bounds: its parameter table is the same whatever is installed. Wide cards (3 units and up) start
+# only on whole-unit columns there, so the skin carries them at half the columns.
+RACK = dict(places=64, nctl=32, njack=48, nlamp=16, whole_wide=True)
+# A family plugin has a place per module of its own and its own bounds (pack.py PROFILE). RACK_PROFILE=1 builds the pack as
+# installed into the combined rack instead (core/tests); INSTALLED=id,id,... installs only those.
+RACKED = os.environ.get("RACK_PROFILE") == "1"
+PROFILE = RACK if RACKED else PACK.PROFILE
+GEN = os.path.abspath(os.environ["GEN"]) if os.environ.get("GEN") else ROOT       # where skins/ and src/*.h are written
+
+_descr = {}
+def descr(t):
+    if not _descr:
+        for m in read_modules(os.path.join(ROOT, "build", "modules.txt")):
+            _descr[m["type"]] = m.get("descr", "")
+    return _descr[t]
 PAGE_W, PAGE_H = 1280, 628
 PX = CARD_PX                            # px per mm (4.6)
 UNIT, CARD_H = UNIT_PX, CARD_H_PX       # 320 x 562
@@ -28,7 +44,6 @@ COLS, SLOTS = PAGE_W // COLW, 24
 NBANK, NQ = 4, 16                       # Q-Link banks per module, Q-Links
 BAR_X, BAR_W, BAR_Y, BAR_H = 358, 19, STRIP_Y + 7, 50       # the rack bar: one cell per slot
 CELL_PNG = 64                           # the Live III draws no Image narrower than 64 px
-NCTL, NJACK, NLAMP = 25, 40, 8
 PR_ROWS = 8
 PR_BUTTONS = ("pr_prev", "pr_next", "pr_load", "pr_del", "pr_save")
 KB_CHARS = "1234567890QWERTYUIOPASDFGHJKLZXCVBNM"     # as PresetUi::kChars; then SPACE DEL SHIFT CANCEL SAVE
@@ -49,6 +64,15 @@ HIT_R = 22.0
 def halves(t):
     return int(round(CARDS[t][0] * 2))
 
+OUT = os.path.join(GEN, "skins")
+NCTL, NJACK, NLAMP = PROFILE["nctl"], PROFILE["njack"], PROFILE["nlamp"]
+WHOLE_WIDE = PROFILE["whole_wide"]
+
+def menus(places):
+    """(the slot parameters' choices, the view parameters'): Empty, the places, Missing; and on screen Gap and Covered."""
+    slot = ["Empty"] + [t or "-%d" % (n + 1) for n, t in enumerate(places)] + ["Missing"]
+    return slot, slot + (["Gap"] if WHOLE_WIDE else []) + ["Covered"]
+
 def read_modules(path):
     mods, cur = [], None
     for line in open(path):
@@ -56,6 +80,10 @@ def read_modules(path):
         if k == "MODULE":
             cur = {"type": rest, "jacks": [], "controls": [], "lamps": []}
             mods.append(cur)
+        elif k == "I":
+            cur["id"], cats, cur["descr"] = rest.split("|")
+            cur["categories"] = cats.split(",")
+            assert all(c in CATEGORIES for c in cur["categories"]), (cur["type"], cats)
         elif k == "J":
             n, o = rest.split("|")
             cur["jacks"].append((n, int(o)))
@@ -95,15 +123,15 @@ def preset_params():   # the SETTINGS tab's presets and naming keyboard (src/pre
 
 def full_params(types):
     P = param_table()
-    menu = ["Empty"] + types
+    menu, view = menus(types)
     for s in range(SLOTS):
-        P.append(("w%02d" % s, "frame", (len(types) + 1) * 2))
+        P.append(("w%02d" % s, "frame", (len(types) + 2) * 2))
     for s in range(SLOTS):
         P.append(("s%02d_module" % s, "choice", menu))
         for c in range(NCTL):
             P.append(("s%02d_c%02d" % (s, c + 1), "float", 0))
     for k in range(COLS):
-        P.append(("v%d_module" % k, "choice", menu + ["Covered"]))
+        P.append(("v%d_module" % k, "choice", view))
         for c in range(NCTL):
             P.append(("v%d_c%02d" % (k, c + 1), "float", 0))
         for j in range(NJACK):
@@ -155,7 +183,7 @@ def panel_art(t, items, ink=False, units=1, near=None):
         draw.text(im, PACK.NAME, mm(11), mm(6.2), mm(3.0), align="l", squeeze=0.80)
         draw.text(im, shown_name(t), mm(36), mm(5.8), mm(5.0), align="l", squeeze=0.86)
         if units > 1:      # what the module is, after its number (a one-unit card's name already says it)
-            draw.text(im, DESCR[t], mm(36) + draw.width(shown_name(t), mm(5.0), 0.86) + mm(5), mm(6.2), mm(3.0), align="l")
+            draw.text(im, descr(t), mm(36) + draw.width(shown_name(t), mm(5.0), 0.86) + mm(5), mm(6.2), mm(3.0), align="l")
     if t != "" and not strip:
         draw.line(im, mm(4), mm(10.6), mm(wmm - 4), mm(10.6), mm(0.55))
     for i in items:
@@ -296,7 +324,7 @@ def blender_job(mods):
     p["switches"].append([(BAR_X + SLOTS * BAR_W / 2) * 2, (BAR_Y - STRIP_Y + BAR_H / 2) * 2, (SLOTS * BAR_W + 6) * 2, (BAR_H + 4) * 2])
     p["leds"].append([CABLES_LAMP[0] * 2, CABLES_LAMP[1] * 2, 220, 30, 30])
     job["panels"].append(p)
-    ui_job(job, d, len([m for m in mods if shown_name(m["type"]) == m["type"]]) + 1)
+    ui_job(job, d, len(picker_menu([m["type"] for m in mods])))
     json.dump(job, open(os.path.join(d, "layout.json"), "w"), indent=1)
     print("blender job written:", len(job["panels"]), "panels")
 
@@ -584,9 +612,14 @@ def cap_files(key, kind, text, red=False, size=None):
     return (save(cap_image(kind, text, True, red, size), "ui_%s_down.png" % key), save(cap_image(kind, text, False, red, size), "ui_%s_up.png" % key))
 
 # ---- the module picker (drawn: MPC's MenuOverlay shows no items for a VST2 parameter, NOTES 2026-09-24) ----------------------------
+def picker_menu(types):
+    """The picker's tiles: Empty, then a tile per module; a single version shares its dual's tile if both are there."""
+    return ["Empty"] + [t for t in types if shown_name(t) == t or shown_name(t) not in types]
+
 def picker_layer(types, P, units, lamp):
-    opts = ["Empty"] + types                          # the view parameter's choices: a button's id is its place here
-    menu = [t for t in opts if shown_name(t) == t]    # one tile each
+    opts = ["Empty"] + types                          # a button's id is its place among the view parameter's choices
+    nview = len(menus(types)[1])
+    menu = picker_menu([t for t in types if t])       # one tile each
     pw, ph, px0, py0 = picker_geom(len(menu))
     panel = ui_panel("ui_picker", len(menu)).convert("RGBA")
     ImageDraw.Draw(panel).rectangle((0, 0, pw - 1, ph - 1), outline=(6, 6, 7, 255), width=4)
@@ -604,14 +637,14 @@ def picker_layer(types, P, units, lamp):
         if dual:
             draw.text(t, name, 18 * S, 31 * S, 32 * S, align="l", colour=ink)
             x = 18 + draw.width(name, 32, 0.86) + 12
-            d = DESCR[name].replace("DUAL ", "")
+            d = descr(name).replace("DUAL ", "")
             size = 15
             while size > 10 and draw.width(d, size, 0.86) > im.width - x - 16:
                 size -= 1
             draw.text(t, d, x * S, 33 * S, size * S, align="l", colour=ink)
         else:
             draw.text(t, name.upper(), 20 * S, 40 * S, 34 * S, align="l", colour=ink)
-            draw.text(t, DESCR.get(name, "NOTHING IN THIS SLOT"), 20 * S, 78 * S, 17 * S, align="l", colour=ink)
+            draw.text(t, (descr(name) if name in units else "NOTHING IN THIS SLOT"), 20 * S, 78 * S, 17 * S, align="l", colour=ink)
             if name in units:
                 u = size_of(name)
                 draw.text(t, u, (im.width - 20 - draw.width(u, 14, 0.86)) * S, 34 * S, 14 * S, align="l", colour=ink)
@@ -619,7 +652,7 @@ def picker_layer(types, P, units, lamp):
         return im
     files, subs = {}, {}
     for n, name in enumerate(menu):
-        if name in SINGLES:
+        if name in SINGLES and name + "S" in opts:
             files[name] = save(tile(name, False, True), "pick_%d_plate.png" % n)
             for kind, t in (("DUAL", name), ("SINGLE", name + "S")):
                 label_ = "%s  %s" % (kind, "%gU" % units[t] if units[t] != 1.5 else "1.5U")
@@ -634,15 +667,15 @@ def picker_layer(types, P, units, lamp):
         for n, name in enumerate(menu):
             x = px0 + 12 + PICK_GAP + (n % PICK_COLS) * (tw + PICK_GAP)
             y = py0 + 64 + PICK_GAP + (n // PICK_COLS) * (th + PICK_GAP)
-            if name in SINGLES:
+            if name in SINGLES and name + "S" in opts:
                 out.append(image("pick %d %s" % (k, name), files[name], B_(x, y, tw, th), ind=ind))
                 for m, t in enumerate((name, name + "S")):
                     on, off = subs[t]
                     out.append(button("pick %d %s" % (k, t), on, off, P["v%d_module" % k], B_(x + 6 + m * (sw + 2), y + th - sh - 6, sw, sh),
-                                      opts.index(t), len(opts) + 1, ind=ind))
+                                      opts.index(t), nview, ind=ind))
             else:
                 on, off = files[name]
-                out.append(button("pick %d %s" % (k, name), on, off, P["v%d_module" % k], B_(x, y, tw, th), opts.index(name), len(opts) + 1, ind=ind))
+                out.append(button("pick %d %s" % (k, name), on, off, P["v%d_module" % k], B_(x, y, tw, th), opts.index(name), nview, ind=ind))
         out.append(button("pick close %d" % k, xon, xoff, P["ui_open"], B_(px0 + pw - 104, py0 + 9, 60, 40), 0, COLS + 1, ind=ind))
     return out
 
@@ -843,8 +876,22 @@ def main():
     if len(sys.argv) > 1 and sys.argv[1] == "blender":
         blender_job(mods)
         return
-    types = [m["type"] for m in mods]
+    if RACKED:
+        want = os.environ.get("INSTALLED")
+        mine = [m for m in mods if not want or m["id"] in want.split(",")]
+    else:
+        mine = mods
+    nplaces = PROFILE["places"] or len(mine)
+    assert len(mine) <= nplaces, "too many modules for the rack"
+    for m in mine:
+        assert len(m["controls"]) <= NCTL and len(m["jacks"]) <= NJACK and len(m["lamps"]) <= NLAMP, (m["type"], "is over the profile's bounds")
+    places = mine + [None] * (nplaces - len(mine))
+    types = [m["type"] if m else "" for m in places]
+    installed = [t for t in types if t]
+    slot_menu, view_menu = menus(types)
+    V_MISSING, V_GAP = len(types) + 1, len(types) + 2 if WHOLE_WIDE else -1
     os.makedirs(OUT, exist_ok=True)
+    os.makedirs(os.path.join(GEN, "src"), exist_ok=True)
     for f in os.listdir(OUT):
         os.remove(os.path.join(OUT, f))
     params = full_params(types)
@@ -857,7 +904,7 @@ def main():
     def art(t, units, flat):
         r = rendered("bg_%s.png" % t.lower().replace("-", "").replace(" ", ""))   # the Blender render (tools/blender/centum.py), else flat art
         return r.resize((int(units * UNIT), CARD_H), Image.LANCZOS).convert("RGB") if r is not None else flat()
-    for m in mods:
+    for m in mine:
         t = m["type"]
         arts[t] = save(edged(art(t, CARDS[t][0], lambda t=t: panel_art(t, CARDS[t][1], units=CARDS[t][0]))), "card_%s.png" % t.lower().replace("-", "").replace(" ", ""))
     blanks = [save(art(n, 1, lambda: panel_art("", [], units=1)), "card_%s.png" % n) for n in ("blank", "blank1", "blank2")]
@@ -952,7 +999,7 @@ def main():
         return held_strips[key]
 
     # widgets
-    menu_ind = lambda k, t: ["IndexedEnabling/%d/%d/%s" % (t, len(types) + 2, P["v%d_module" % k])]
+    menu_ind = lambda k, t: ["IndexedEnabling/%d/%d/%s" % (t, len(view_menu), P["v%d_module" % k])]
     clear_img = save(Image.new("RGBA", (8, 8), (255, 255, 255, 3)), "clear.png")
     art_layer, jack_layer, ctl_layer, plates, focus_layer, lamp_layer = [], [], [], [], [], []
     lamps = {}
@@ -961,11 +1008,28 @@ def main():
         if key not in lamps:
             lamps[key] = save(lamp_strip(colour), "lamp_%02x%02x%02x.png" % key)
         return lamps[key]
-    layout, places = {}, {}
+    layout, badges = {}, {}
+    missing = Image.new("RGB", (COLW, CARD_H), (46, 46, 50))      # a module a patch holds that is not installed
+    dm = ImageDraw.Draw(missing)
+    dm.rectangle((0, 0, COLW - 1, CARD_H - 1), outline=(6, 6, 7), width=2)
+    for yy in range(70, CARD_H - 40, 26):
+        dm.line((8, yy, 8, yy + 12), fill=(200, 140, 40), width=3)
+        dm.line((COLW - 9, yy, COLW - 9, yy + 12), fill=(200, 140, 40), width=3)
+    label_ = Image.new("RGBA", (CARD_H * 3, COLW * 3), (0, 0, 0, 0))
+    draw.text(label_, "MISSING MODULE", label_.width / 2, label_.height / 2, 66, colour=(240, 190, 90))
+    turned = label_.rotate(90, expand=True).resize((COLW, CARD_H), Image.LANCZOS)
+    missing.paste(turned, (0, 0), turned)
+    missing = save(missing, "card_missing.png")
+    gap = save(art("blank", 1, lambda: panel_art("", [], units=1)).crop((0, 0, COLW, CARD_H)), "card_gap.png") if WHOLE_WIDE else None
     for k in range(COLS):
         x0 = k * COLW
         art_layer.append(image("blank %d" % k, blanks[(0, 1, 2, 1)[(k // 2) % 4]], B_(x0, 0, UNIT, CARD_H), ind=menu_ind(k, 0)))
-        for ti, m in enumerate(mods):
+        art_layer.append(image("missing %d" % k, missing, B_(x0, 0, COLW, CARD_H), ind=menu_ind(k, V_MISSING)))
+        if WHOLE_WIDE:
+            art_layer.append(image("gap %d" % k, gap, B_(x0, 0, COLW, CARD_H), ind=menu_ind(k, V_GAP)))
+        for ti, m in enumerate(places):
+            if m is None or (WHOLE_WIDE and halves(m["type"]) >= 6 and k % 2):
+                continue
             t = m["type"]
             units = CARDS[t][0]
             ind = menu_ind(k, ti + 1)
@@ -991,9 +1055,9 @@ def main():
             for cn, (name, steps, default) in enumerate(m["controls"]):
                 i = knobs[name]
                 h = P["v%d_c%02d" % (k, cn + 1)]
-                if name not in places.get(t, {}):
-                    places[t] = badge_places(t)
-                cl.append((i["kind"], steps, places[t][name][:2], step_labels(i, steps), qname(name, t)))
+                if name not in badges.get(t, {}):
+                    badges[t] = badge_places(t)
+                cl.append((i["kind"], steps, badges[t][name][:2], step_labels(i, steps), qname(name, t)))
                 if x0 + i["x"] * PX >= PAGE_W:
                     continue
                 if i["kind"] == "slider":
@@ -1070,9 +1134,9 @@ def main():
     bottom.append(image("limit", save(lit, "limit.png"), B_(led["x"] * PX - CELL_PNG / 2, STRIP_Y + led["y"] * PX - 8, CELL_PNG, 16),
                         ind=["IndexedEnabling/1/2/" + P["limit"]]))
     # the rack bar: a cell per slot (frame = 2 * module + on screen); tap one to bring it to the left edge
-    cells = Image.new("RGBA", (CELL_PNG, BAR_H * (len(types) + 1) * 2), (0, 0, 0, 0))
+    cells = Image.new("RGBA", (CELL_PNG, BAR_H * (len(types) + 2) * 2), (0, 0, 0, 0))
     short = PACK.SHORT
-    for ti, name in enumerate([""] + types):
+    for ti, name in enumerate([""] + types + ["?"]):
         for on in (0, 1):
             c = Image.new("RGBA", (CELL_PNG * 4, BAR_H * 4), (0, 0, 0, 0))
             dc = ImageDraw.Draw(c)
@@ -1091,7 +1155,7 @@ def main():
     save(cells, "cells.png")
     for sl in range(SLOTS):
         x = BAR_X + sl * BAR_W
-        bottom.append(image("cell %d" % sl, "cells.png", B_(x - (CELL_PNG - BAR_W) / 2, BAR_Y, CELL_PNG, BAR_H), P["w%02d" % sl], (len(types) + 1) * 2))
+        bottom.append(image("cell %d" % sl, "cells.png", B_(x - (CELL_PNG - BAR_W) / 2, BAR_Y, CELL_PNG, BAR_H), P["w%02d" % sl], (len(types) + 2) * 2))
     bottom_top = []      # over the cables: see-through tap areas only
     for sl in range(SLOTS):
         bottom_top.append(button("jump %d" % sl, clear_img, clear_img, P["scroll"], B_(BAR_X + sl * BAR_W, BAR_Y, BAR_W, BAR_H), sl, SLOTS))
@@ -1105,7 +1169,7 @@ def main():
     bottom_top.append(button("cables", on, clear_img, P["cables"], B_(1192, STRIP_Y + 25, 72, 34), 1, 1))
 
     # the SETTINGS tab
-    settings = settings_tab(P, lamp, len([t for t in types if shown_name(t) == t]) + 1)
+    settings = settings_tab(P, lamp, len(picker_menu(installed)))
 
     # cables
     cable_layer = []
@@ -1140,7 +1204,7 @@ def main():
     save(Image.new("RGBA", (6, 6), (255, 255, 255, 3)), "touch_puck.png")
     touch = [xypad("touch", "ResetOnGestureEnd/" + P["tcx"], "ResetOnGestureEnd/" + P["tcy"], "touch_puck.png", B_(0, 0, PAGE_W, PAGE_H))]
 
-    picker = picker_layer(types, P, {t: CARDS[t][0] for t in types}, lamp)
+    picker = picker_layer(types, P, {t: CARDS[t][0] for t in installed}, lamp)
     # full cables go over the controls (with their own touch pad above them); otherwise the controls sit on top of the touch pad
     touch_top = [xypad("touch top", "ResetOnGestureEnd/" + P["tcx"], "ResetOnGestureEnd/" + P["tcy"], "touch_puck.png", B_(0, 0, PAGE_W, PAGE_H),
                        ind=["IndexedEnabling/1/2/%s" % P["pview"]])]
@@ -1181,11 +1245,13 @@ def main():
         h.append("constexpr int k_%s = %d;" % (name, pid[name]))
     h += ["constexpr int kSlotStride = %d, kViewStride = %d;" % (pid["s01_module"] - pid["s00_module"], pid["v1_module"] - pid["v0_module"]),
           "constexpr int kViewJackOffset = %d, kViewLampOffset = %d, kViewLamps = %d;" % (pid["v0_j01"] - pid["v0_module"], pid["v0_l1"] - pid["v0_module"], NLAMP), "} // namespace prm", ""]
-    open(os.path.join(ROOT, "src", "params.h"), "w").write("\n".join(h))
+    open(os.path.join(GEN, "src", "params.h"), "w").write("\n".join(h))
     L = ["// generated by tools/make_skin.py: each card's width, where its jacks are (px from its top left), what its controls are and its",
          "// Q-Link banks. The last entry is the bottom row (jacks from its own top left).", "#pragma once", "namespace lay {",
-         "constexpr int kSlots = %d, kCols = %d, kControls = %d, kJacks = %d, kTypes = %d, kStrip = %d, kCovered = %d, kBanks = %d, kQ = %d;"
-         % (SLOTS, COLS, NCTL, NJACK, len(types), len(types), len(types) + 1, NBANK, NQ),
+         "constexpr int kSlots = %d, kCols = %d, kControls = %d, kJacks = %d, kTypes = %d, kStrip = %d, kBanks = %d, kQ = %d;"
+         % (SLOTS, COLS, NCTL, NJACK, len(types), len(types), NBANK, NQ),
+         "constexpr int kMissing = %d, kGap = %d, kCovered = %d;       // choices of a view's module parameter" % (V_MISSING, V_GAP, len(view_menu) - 1),
+         "constexpr bool kWholeWide = %s;                          // cards of 3 units and up start on whole-unit columns" % ("true" if WHOLE_WIDE else "false"),
          "constexpr float kColW = %d.f, kCardH = %d.f, kStripY = %d.f, kPageW = %d.f, kPageH = %d.f, kHitR = %.1ff;" % (COLW, CARD_H, STRIP_Y, PAGE_W, PAGE_H, HIT_R),
          "constexpr int kColours = %d, kDirs = %d, kPool = %d, kHeld = %d, kStripJacks = %d, kChunks = %d;" % (NC, NDIR, POOL, HELD, len(strip_layout), CHUNKS),
          "constexpr int kFrSingle = %d, kFrPlain = %d, kFrStack = %d, kFrStackPlain = %d, kFrHover = %d, kFrSel = %d, kFrames = %d;"
@@ -1194,20 +1260,24 @@ def main():
          "struct Pt { float x, y; };",
          "struct Ctl { CtlKind kind; Pt badge; const char *name, *steps; };",
          "struct Bank { const char *title; float x0, x1; int n; int ctl[kQ]; };",
-         "struct Type { const char *name; int halves; int numJacks; Pt jacks[kJacks]; int numControls; Ctl controls[kControls]; int numBanks; Bank banks[kBanks]; };",
+         "struct Type { const char *name, *id; int halves; int numJacks; Pt jacks[kJacks]; int numControls; Ctl controls[kControls]; int numBanks; Bank banks[kBanks]; };",
          "constexpr Type kType[kTypes + 1] = {"]
     kmap = {"slider": "kSlider", "knob": "kKnob", "switch": "kSwitch", "button": "kButton"}
     cstr = lambda v: '"%s"' % v.replace("\\", "\\\\").replace('"', '\\"').replace("\n", " ")
-    for t in types:
+    for m in places:
+        if m is None:                # an empty place of the combined rack
+            L.append('  {"", "", 2, 0, {}, 0, {}, 0, {}},')
+            continue
+        t = m["type"]
         l = layout[t]
         ctls = ", ".join("{%s, {%.1ff, %.1ff}, %s, %s}" % (kmap[c[0]], c[2][0] * PX, c[2][1] * PX, cstr(c[4]), cstr(c[3])) for c in l["controls"])
         bk = ", ".join("{%s, %.1ff, %.1ff, %d, {%s}}" % (cstr(b[0]), b[1] * PX, b[2] * PX, len(b[3]), ", ".join(map(str, b[3]))) for b in l["banks"])
-        L.append('  {%s, %d, %d, {%s}, %d, {%s}, %d, {%s}},' % (cstr(t), l["halves"], len(l["jacks"]), ", ".join("{%.1ff, %.1ff}" % p for p in l["jacks"]),
+        L.append('  {%s, %s, %d, %d, {%s}, %d, {%s}, %d, {%s}},' % (cstr(t), cstr(m["id"]), l["halves"], len(l["jacks"]), ", ".join("{%.1ff, %.1ff}" % p for p in l["jacks"]),
                                                           len(l["controls"]), ctls, len(l["banks"]), bk))
-    L.append('  {"STRIP", 0, %d, {%s}, 0, {}, 0, {}},' % (len(strip_layout), ", ".join("{%.1ff, %.1ff}" % p for p in strip_layout)))
+    L.append('  {"STRIP", "strip", 0, %d, {%s}, 0, {}, 0, {}},' % (len(strip_layout), ", ".join("{%.1ff, %.1ff}" % p for p in strip_layout)))
     L += ["};", "} // namespace lay", ""]
-    open(os.path.join(ROOT, "src", "layout.h"), "w").write("\n".join(L))
-    bad = [(t, n, v[2]) for t, p in places.items() for n, v in p.items() if v[2] > 40]
+    open(os.path.join(GEN, "src", "layout.h"), "w").write("\n".join(L))
+    bad = [(t, n, v[2]) for t, p in badges.items() for n, v in p.items() if v[2] > 40]
     print("Q-Link numbers without clear room:", bad if bad else "none")
     print("skins/:", len(os.listdir(OUT)), "files,", len(kids), "+", len(settings), "widgets; TUI.json %.1f MB" % (len(txt) / 1e6))
 

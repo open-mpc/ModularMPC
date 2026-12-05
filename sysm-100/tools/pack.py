@@ -3,16 +3,13 @@ from cards import CARDS, PX, UNIT_PX
 
 NAME = "SYSM-100"                       # printed on every panel
 UNIT = UNIT_PX
+# this plugin's own table: a place per module, bounds that fit its largest card (core/tools/make_skin.py RACK: the combined one's)
+PROFILE = dict(places=None, nctl=25, njack=40, nlamp=8, whole_wide=False)
 
 SINGLES = ("112", "121", "130", "132", "140", "165")      # modules that also come as one half (type + "S")
 
 def shown_name(t):
     return t[:-1] if t.endswith("S") and t[:-1] in SINGLES else t
-
-DESCR = {"110": "VCO - VCF - VCA", "112": "DUAL VCO", "121": "DUAL VCF", "130": "DUAL VCA", "131": "OUTPUT MIXER", "132": "DUAL MIXER, CV SOURCE",
-         "140": "DUAL ENVELOPE, LFO", "150": "RING, NOISE, S&H, LFO", "165": "DUAL PORTAMENTO", "172": "PHASER, DELAYS",
-         "173": "SIGNAL GATES, MULTIPLES", "174": "PARAMETRIC EQ", "182": "ANALOG SEQUENCER", "MIDI-CV": "MPC MIDI TO CV", "CV EXP": "VOICES 2 - 4",
-         "112S": "SINGLE VCO", "121S": "SINGLE VCF", "130S": "SINGLE VCA", "132S": "SINGLE MIXER", "140S": "ENVELOPE, LFO", "165S": "SINGLE PORTAMENTO"}
 
 SHORT = {"MIDI-CV": "MIDI", "CV EXP": "EXP"}                  # on the rack bar's narrow cells
 SHORT.update({s + "S": s for s in SINGLES})

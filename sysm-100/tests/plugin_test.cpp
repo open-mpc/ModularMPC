@@ -153,6 +153,47 @@ static void factoryPresets(const std::string &folder)
 		}
 	}
 }
+// a saved state with its extra part replaced
+static std::string withExtra(const std::string &state, const std::string &extra)
+{
+	const size_t at = state.find("centum1;");
+	std::string s = state.substr(0, at - 4);
+	for (int b = 0; b < 4; ++b) s += char(uint32_t(extra.size()) >> (8 * b) & 0xff); // the extra's length, as the SDK writes it
+	return s + extra;
+}
+static void load(const std::string &state)
+{
+	e->dispatcher(e, effSetChunk, 0, VstIntPtr(state.size()), const_cast<char *>(state.data()), 0);
+	sleepMs(400);
+}
+// saves hold module ids: one that is not installed is kept, with its settings and cables; saves from before ids still load
+static void identities()
+{
+	void *p = nullptr;
+	const VstIntPtr n = e->dispatcher(e, effGetChunk, 0, 0, &p, 0);
+	const std::string good(static_cast<const char *>(p), size_t(n)), extra = chunk();
+	const float place = val("s01_module"), cutoff = val("s01_c07");
+	check("saved by id", extra.find("i1;") != std::string::npos && extra.find("m1=sysm100.110:6;") != std::string::npos, 1, 1);
+	std::string gone = extra;
+	gone.replace(gone.find("m1=sysm100.110"), 14, "m1=other00.110");
+	load(withExtra(good, gone));
+	check("an unknown module: its slot is Missing", val("s01_module") * lay::kMissing, lay::kMissing - 0.01, lay::kMissing + 0.01);
+	check("and every column of it on screen", val("v0_module") * lay::kCovered + val("v5_module") * lay::kCovered, 2 * lay::kMissing - 0.02, 2 * lay::kMissing + 0.02);
+	check("saved again as it came: id, width and cables", chunk() == gone, 1, 1);
+	check("its settings kept", val("s01_c07"), cutoff - 1e-4, cutoff + 1e-4);
+	dump("missing");
+	load(good);
+	check("installed again: the module is back", val("s01_module"), place - 1e-4, place + 1e-4);
+	check("with its cables", chunk() == extra, 1, 1);
+	std::string old = extra; // as saved before ids: no i1, no m records
+	old.erase(old.find("i1;"), 3);
+	for (size_t at; (at = old.find(";m")) != std::string::npos;) old.erase(at + 1, old.find(';', at + 1) - at);
+	for (size_t at = old.find("m"); at != std::string::npos && old[at + 1] >= '0' && old[at + 1] <= '9'; at = old.find("m", at)) old.erase(at, old.find(';', at) - at + 1);
+	load(withExtra(good, old));
+	check("a save from before ids: the same modules", val("s01_module"), place - 1e-4, place + 1e-4);
+	check("and the same cables, now saved by id", chunk() == extra, 1, 1);
+	load(good);
+}
 static void tapKey(int k) { char id[16]; snprintf(id, sizeof id, "kb_k%02d", k); set(id, 1.f, 10); set(id, 0.f, 160); }
 static void userPresets(const std::string &folder)
 {
@@ -204,7 +245,7 @@ int main(int argc, char **argv)
 	e->dispatcher(e, effMainsChanged, 0, 1, nullptr, 0);
 	sleepMs(200);
 	const int t110 = typeIndex("110"), t140 = typeIndex("140S"), t121 = typeIndex("121"), tMidi = typeIndex("MIDI-CV");
-	const float vmenu = float(lay::kTypes + 1);   // view menu: Empty, the types, Covered
+	const float vmenu = float(lay::kCovered);     // view menu: Empty, the types, Missing, Covered
 	auto view = [&](const char *id) { return double(val(id) * vmenu); };
 	check("column 0: MIDI-CV (half a unit)", view("v0_module"), tMidi + 1 - 0.01, tMidi + 1 + 0.01);
 	check("column 1: the 110", view("v1_module"), t110 + 1 - 0.01, t110 + 1 + 0.01);
@@ -288,7 +329,7 @@ int main(int argc, char **argv)
 	set("ui_open", 1.f / lay::kCols);
 	set("v0_module", float(t121 + 1) / vmenu, 150);
 	check("picking a module closes the picker", val("ui_open"), 0, 0.001);
-	check("slot 11 now a 121", val("s10_module") * lay::kTypes, t121 + 1 - 0.01, t121 + 1 + 0.01);
+	check("slot 11 now a 121", val("s10_module") * lay::kMissing, t121 + 1 - 0.01, t121 + 1 + 0.01);
 	check("its A SIG 1 default (0.85) in the slot parameter", val("s10_c01"), 0.84, 0.86);
 	check("column 5 covered", view("v5_module"), lay::kCovered - 0.01, lay::kCovered + 0.01);
 	check("the new module takes the Q-Links", text("q01", effGetParamName).rfind("A ", 0) == 0, 1, 1);
@@ -296,7 +337,7 @@ int main(int argc, char **argv)
 	check("covered plate opens the 121's picker", val("ui_open") * lay::kCols, 0.99, 1.01);
 	set("ui_open", 0.f);
 	set("v6_module", float(t140 + 1) / vmenu, 150);
-	check("a module past it, cut off by the edge", val("s11_module") * lay::kTypes, t140 + 1 - 0.01, t140 + 1 + 0.01);
+	check("a module past it, cut off by the edge", val("s11_module") * lay::kMissing, t140 + 1 - 0.01, t140 + 1 + 0.01);
 	dump("added");
 	set("scroll", 0.f, 150);
 	// the output fader in the bottom row
@@ -327,7 +368,7 @@ int main(int argc, char **argv)
 	sleepMs(300);
 	std::swap(e, e2);
 	check("second instance: same cables", chunk() == before, 1, 1);
-	check("second instance: slot 11 a 121", val("s10_module") * lay::kTypes, t121 + 1 - 0.01, t121 + 1 + 0.01);
+	check("second instance: slot 11 a 121", val("s10_module") * lay::kMissing, t121 + 1 - 0.01, t121 + 1 + 0.01);
 	check("second instance: same place in the rack", view("v0_module"), t110 + 1 - 0.01, t110 + 1 + 0.01);
 	midi(0x90, 60, 100);
 	check("second instance: controls as saved", std::fabs(val("s01_c07") - cutoff) + std::fabs(val("s01_c01") - pw), 0, 1e-4);
@@ -348,6 +389,7 @@ int main(int argc, char **argv)
 		render(3.0);
 		check("and silent again after letting go", render(0.3), 0, 2e-3);
 	}
+	identities();
 	if (const char *folder = getenv("MPC_PLUGIN_FOLDER")) {
 		userPresets(folder);
 		factoryPresets(folder);

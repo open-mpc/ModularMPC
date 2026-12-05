@@ -20,4 +20,20 @@ Everything a module family's plugin needs apart from its modules. A **pack** is 
 | `tools/make_skin.py` | the skin and the pack's `src/params.h`, `src/layout.h` (run in the pack's folder) |
 | `tools/{dump_modules,gen_presets}.cpp`, `preview_skin.py`, `audit.py`, `blender/`, `fonts/` | module dump, factory presets, offline preview, print check, renders |
 
+## Module identity
+Each module is an entry of the pack's `registry()` (`src/cm/all.h`): a stable id (`sysm100.110`), the panel name, categories,
+a description. Saves hold the id of each slot's module (`m<slot>=<id>:<width>;` in the extra state, after `i1;`); the slot's
+module parameter is only a place in this plugin's menu. A save from before ids is read through the pack's `kLegacy` list.
+A module that is not installed leaves its slot **Missing**: its width, settings and cables are kept and saved again, its columns
+show a "missing module" plate, the status line names it, and choosing another module or Empty replaces it.
+
+## Profiles
+`tools/pack.py`'s `PROFILE` is a family plugin's own table. `make_skin.py`'s `RACK` is the combined rack's: 64 places, 32
+controls, 48 jacks and 16 lamps per module, so its parameters are the same whatever is installed, and cards of 3 units or more
+start only on whole-unit columns (a free half column goes before them). `RACK_PROFILE=1 [INSTALLED=id,...] GEN=<dir>` builds a
+pack that way; `tests/rack.sh` (run in a pack's folder after its build) checks it. Cable ends are saved as slot x jacks-per-module
++ jack, so a profile's bounds must never change once saves exist.
+
+Not yet: the combined plugin itself, and a picker for more than about 19 tiles (it needs paging or filters).
+
 A pack's `build.sh` shows the order. Fonts: Liberation Sans (SIL Open Font License).

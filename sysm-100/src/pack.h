@@ -11,6 +11,9 @@ constexpr const char *kName = "SYSM-100", *kVendor = "sd88me", *kUid = "CnM1";
 constexpr const char *kLog = "centum.log";
 constexpr const char *kState = "centum1;"; // the extra state's first bytes (the plugin's working name: saved projects hold it)
 
+// Saves from before ids: a slot's module parameter was a place in this menu (frozen).
+constexpr const char *kLegacy[] = {"sysm100.110", "sysm100.112", "sysm100.121", "sysm100.130", "sysm100.131", "sysm100.132", "sysm100.140", "sysm100.150", "sysm100.165", "sysm100.172", "sysm100.173", "sysm100.174", "sysm100.182", "sysm100.midi-cv", "sysm100.cv-exp", "sysm100.112s", "sysm100.121s", "sysm100.130s", "sysm100.132s", "sysm100.140s", "sysm100.165s"};
+
 inline Patch firstPatch() // a playable voice: MIDI-CV, the 110 and the 140, out through the bottom row
 {
 	Patch p;
