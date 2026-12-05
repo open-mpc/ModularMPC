@@ -19,4 +19,8 @@ choice parameters, the first test's Q-Links did nothing). `scaletest.log` in the
 | --- | --- | --- | --- | --- |
 | 21 (SYSM-100 today) | 4,286 | 3.4 MB | 21 MB | loads, fine (MPC Live III) |
 | 64 | 11,123 | 8.6 MB | 37 MB | loads a few seconds slower than SYSM-100; SETTINGS tab switch lags 1-2 s; memory +1 MB (Live III, 2026-12-05) |
-| 100 | 16,935 | 13.0 MB | 52 MB | waiting for the test |
+| 100 | 16,935 | 13.0 MB | 52 MB | load and tab switch about twice the 64-type times; Q-Link module changes snappy; MPC's memory 402 MB -> about 1 GB (peak 1.2 GB) (Live III, 2026-12-05) |
+
+The 64-type run showed no memory change in the same log; recheck before relying on either memory figure.
+
+Reading: load and tab-switch time grow with the widget count; switching what a column shows costs almost nothing.
