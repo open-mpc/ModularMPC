@@ -47,6 +47,9 @@ for w in tui["tabs"][tab]["componentDefinition"]["componentsData"]:
         fh = s.height // n
         f = round(val(w["handle remapping"]["map"][0]["value"]) * (n - 1))
         put(s.crop((0, f * fh, s.width, (f + 1) * fh)), x, y)
+    elif typ == "Knob":          # a held button's strip: frame 0 (let go)
+        s, n = img(d["filmStrip"]), d["numFrames"]
+        put(s.crop((0, 0, s.width, s.height // n)), x, y)
     elif typ == "Image":
         if d["imageType"] == "FilmStrip":
             s, n = img(d["image"]), d["numFrames"]

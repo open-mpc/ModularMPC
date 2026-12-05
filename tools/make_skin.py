@@ -24,7 +24,7 @@ STRIP_Y, STRIP_H = CARD_H, STRIP_H_PX   # the bottom row: 66 px
 COLW = UNIT // 2                        # a column: half a unit
 COLS, SLOTS = PAGE_W // COLW, 24
 NBANK, NQ = 4, 16                       # Q-Link banks per module, Q-Links
-BAR_X, BAR_W, BAR_Y, BAR_H = 358, 19, STRIP_Y + 4, 36       # the rack bar: one cell per slot
+BAR_X, BAR_W, BAR_Y, BAR_H = 358, 19, STRIP_Y + 7, 50       # the rack bar: one cell per slot
 CELL_PNG = 64                           # the Live III draws no Image narrower than 64 px
 NCTL, NJACK, NLAMP = 25, 40, 8
 PR_ROWS = 8
@@ -290,7 +290,10 @@ def blender_job(mods):
             p["switches"].append([(i["x0"] + i["x1"]) * PX, i["y"] * PX * 2, (i["x1"] - i["x0"]) * PX * 2, 1.6 * PX * 2])
         elif i["kind"] == "led":
             p["leds"].append([i["x"] * PX * 2, i["y"] * PX * 2] + list(i["colour"]))
+    p["switches"].append([(BAR_X + SLOTS * BAR_W / 2) * 2, (BAR_Y - STRIP_Y + BAR_H / 2) * 2, (SLOTS * BAR_W + 6) * 2, (BAR_H + 4) * 2])
+    p["leds"].append([CABLES_LAMP[0] * 2, CABLES_LAMP[1] * 2, 220, 30, 30])
     job["panels"].append(p)
+    ui_job(job, d, len(mods) + 1)
     json.dump(job, open(os.path.join(d, "layout.json"), "w"), indent=1)
     print("blender job written:", len(job["panels"]), "panels")
 
@@ -475,46 +478,143 @@ def save(im, name):
     im.save(os.path.join(OUT, name), optimize=True)
     return name
 
+# ---- the interface in the synth's own materials: cream push caps (after the 191J's POWER button), printed plates, lamps --------
+UI_CAPS = [("nav", 44, 52), ("cables", 72, 34), ("wide", 200, 62), ("third", 150, 62), ("small", 112, 62), ("key", 100, 84),
+           ("keyspace", 330, 84), ("keyshift", 220, 84), ("keyend", 320, 84), ("keydel", 100, 84), ("x", 60, 40)]
+UI_TILE = ("tile", 280, 96)
+AMBER, GREEN, RED = (255, 160, 30), (40, 200, 60), (220, 30, 30)
+CABLES_LAMP = (1228, 13)              # in the bottom row
+SET = dict(rows=8, rx=668, rw=578, ry=148, rh=44, by=520)
+PICK_COLS, PICK_GAP = 4, 12
+
+def picker_geom(n_opts):
+    rows = (n_opts + PICK_COLS - 1) // PICK_COLS
+    tw, th = UI_TILE[1], UI_TILE[2]
+    pw, ph = PICK_COLS * tw + (PICK_COLS + 1) * PICK_GAP + 24, rows * th + (rows + 1) * PICK_GAP + 76
+    return pw, ph, (PAGE_W - pw) // 2, max(2, (CARD_H - ph) // 2)
+
+def ui_panels(n_opts):
+    """{name: (w, h, texts [(kind, text, x, y, size, align)], lamps [(x, y, colour)], windows [(x, y, w, h)], screws)} in skin px"""
+    corner = lambda w, h: [(20, 20), (w - 20, 20), (20, h - 20), (w - 20, h - 20)]
+    s = dict(texts=[("brand", "SYSM-100", 52, 30, 17, "l"), ("title", "SETTINGS", 170, 28, 30, "l"), ("rule", "", 36, 56, PAGE_W - 36, "")],
+             lamps=[], windows=[], screws=corner(PAGE_W, PAGE_H))
+    T = s["texts"]
+    T += [("pill", "CABLES", 308, 92, 17, "c"), ("text", "EVERY CABLE IN FULL", 160, 218, 13, "c"), ("text", "PANELS DIMMED BEHIND", 460, 218, 13, "c"),
+          ("pill", "PATCHING", 308, 270, 17, "c"), ("text", "DRAG A PLUG, TAP TWO JACKS, OR BOTH", 308, 394, 13, "c"),
+          ("pill", "CASE", 308, 446, 17, "c"), ("text", "PULLS EVERY CABLE OUT", 308, 570, 13, "c"),
+          ("pill", "PRESETS", 940, 90, 17, "c"), ("vline", "", 616, 74, 600, "")]
+    s["lamps"] += [(160, 128, RED), (460, 128, RED)] + [(x, 306, GREEN) for x in (133, 308, 483)]
+    s["windows"].append((SET["rx"], 108, SET["rw"], 30))
+    for r in range(SET["rows"]):
+        y = SET["ry"] + r * SET["rh"]
+        s["windows"].append((SET["rx"], y, SET["rw"], 36))
+        s["lamps"].append((646, y + 18, AMBER))
+    k = dict(texts=[("brand", "SYSM-100", 52, 30, 17, "l"), ("title", "NAME THE PRESET", 170, 28, 28, "l"), ("rule", "", 36, 56, PAGE_W - 36, "")],
+             lamps=[], windows=[(40, 70, PAGE_W - 80, 60)], screws=corner(PAGE_W, PAGE_H))
+    pw, ph, _, _ = picker_geom(n_opts)
+    p = dict(texts=[("brand", "SYSM-100", 44, 28, 15, "l"), ("title", "CHOOSE A MODULE", 148, 27, 22, "l"), ("rule", "", 32, 50, pw - 100, "")],
+             lamps=[], windows=[], screws=corner(pw, ph))
+    return {"ui_settings": (PAGE_W, PAGE_H, s), "ui_keyboard": (PAGE_W, PAGE_H, k), "ui_picker": (pw, ph, p)}
+
+def ui_ink(w, h, d, ink=True):
+    S = draw.SS
+    im = Image.new("RGBA", (w * S, h * S), (0, 0, 0, 0) if ink else draw.PANEL + (255,))
+    for kind, text, x, y, size, align in d["texts"]:
+        if kind == "rule":
+            draw.line(im, x * S, y * S, size * S, y * S, 2.5 * S)
+        elif kind == "vline":
+            draw.line(im, x * S, y * S, x * S, size * S, 2.0 * S)
+        elif kind == "pill":
+            draw.pill(im, text, x * S, y * S, size * S)
+        else:
+            draw.text(im, text, x * S, y * S, size * S, align=align or "c", squeeze=0.86 if kind != "text" else 0.9)
+    if not ink:
+        dd = ImageDraw.Draw(im)
+        for x, y, ww, hh in d["windows"]:
+            dd.rounded_rectangle((x * S, y * S, (x + ww) * S, (y + hh) * S), 5 * S, fill=(12, 12, 14, 255))
+        for x, y, _ in d["lamps"]:
+            draw.led(im, x * S, y * S, 6 * S, (90, 70, 50))
+    return im.resize((w * 2, h * 2) if ink else (w, h), Image.LANCZOS)
+
+def ui_job(job, d, n_opts):
+    for name, (w, h, spec) in ui_panels(n_opts).items():
+        ui_ink(w, h, spec).save(os.path.join(d, "ink_%s.png" % name))
+        job["panels"].append({"type": name, "ink": "ink_%s.png" % name, "w": w * 2, "h": h * 2, "jacks": [], "slots": [], "wells": [],
+                              "switches": [[(x + ww / 2) * 2, (y + hh / 2) * 2, ww * 2, hh * 2] for x, y, ww, hh in spec["windows"]],
+                              "leds": [[x * 2, y * 2] + list(c) for x, y, c in spec["lamps"]], "screws": [[x * 2, y * 2] for x, y in spec["screws"]]})
+    job["ui"] = [{"name": n, "w": w * 2, "h": h * 2} for n, w, h in UI_CAPS + [UI_TILE]]
+
+def ui_panel(name, n_opts):
+    w, h, spec = ui_panels(n_opts)[name]
+    r = rendered("bg_%s.png" % name)
+    return r.resize((w, h), Image.LANCZOS).convert("RGB") if r is not None else ui_ink(w, h, spec, ink=False).convert("RGB")
+
+def cap_image(kind, text="", down=False, red=False, size=None):
+    """A push cap with its legend: the Blender render (centum.py ui), else drawn."""
+    w, h = next((w, h) for n, w, h in UI_CAPS + [UI_TILE] if n == kind)
+    r = rendered("ui_%s_%s.png" % (kind, "down" if down else "up"))
+    if r is not None:
+        im = unhaze(r.resize((w, h), Image.LANCZOS), 18, 3)
+    else:
+        im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        ImageDraw.Draw(im).rounded_rectangle((3, 3, w - 4, h - 4), 6, fill=((120, 122, 128, 255) if down else (96, 98, 106, 255)) if kind == "tile"
+                                             else ((196, 190, 168, 255) if down else (226, 221, 200, 255)), outline=(20, 20, 20, 255), width=2)
+    if red:
+        tint = Image.new("RGBA", im.size, (200, 40, 30, 255))
+        shade = ImageChops.multiply(im.convert("RGB"), tint.convert("RGB")).convert("RGBA")
+        face = Image.new("L", im.size, 0)
+        ImageDraw.Draw(face).rounded_rectangle((7, 7, w - 8, h - 8), 5, fill=235)
+        shade.putalpha(im.split()[-1])
+        im.paste(shade, (0, 0), ImageChops.multiply(face, im.split()[-1]))
+    if text:
+        S = 4
+        t = Image.new("RGBA", (w * S, h * S), (0, 0, 0, 0))
+        size = size or (30 if kind.startswith("key") and len(text) == 1 else min(21, int(h * 0.40)))
+        while size > 9 and ImageDraw.Draw(t).textlength(text, font=draw.font(int(size * S * 1.12))) * 0.9 > (w - 24) * S:
+            size -= 1
+        draw.text(t, text, w * S / 2, (h / 2 + (2 if down else 0)) * S, size * S * 1.12, squeeze=0.9,
+                  colour=(236, 236, 230) if (red or kind == "tile") else (28, 27, 24))
+        im.alpha_composite(t.resize((w, h), Image.LANCZOS))
+    return im
+
+def cap_files(key, kind, text, red=False, size=None):
+    return (save(cap_image(kind, text, True, red, size), "ui_%s_down.png" % key), save(cap_image(kind, text, False, red, size), "ui_%s_up.png" % key))
+
 # ---- the module picker (drawn: MPC's MenuOverlay shows no items for a VST2 parameter, NOTES 2026-09-24) ----------------------------
 DESCR = {"110": "VCO - VCF - VCA", "112": "DUAL VCO", "121": "DUAL VCF", "130": "DUAL VCA", "131": "OUTPUT MIXER", "132": "DUAL MIXER, CV SOURCE",
          "140": "DUAL ENVELOPE, LFO", "150": "RING, NOISE, S&H, LFO", "165": "DUAL PORTAMENTO", "172": "PHASER, DELAYS",
          "173": "SIGNAL GATES, MULTIPLES", "174": "PARAMETRIC EQ", "182": "ANALOG SEQUENCER", "MIDI-CV": "MPC MIDI TO CV", "CV EXP": "VOICES 2 - 4"}
 
-def picker_layer(types, P, units):
+def picker_layer(types, P, units, lamp):
     opts = ["Empty"] + types
-    cols, tw, th, gap = 4, 280, 96, 12
-    rows = (len(opts) + cols - 1) // cols
-    pw, ph = cols * tw + (cols + 1) * gap, rows * th + (rows + 1) * gap + 56
-    px0, py0 = (PAGE_W - pw) // 2, (CARD_H - ph) // 2
-    panel = Image.new("RGBA", (pw, ph), (0, 0, 0, 0))
-    d = ImageDraw.Draw(panel)
-    d.rounded_rectangle((0, 0, pw - 1, ph - 1), 14, fill=(28, 28, 30, 245), outline=(150, 150, 150, 255), width=2)
-    f = draw.font(26)
-    d.text((gap + 6, 12), "CHOOSE A MODULE", font=f, fill=(235, 235, 230, 255))
-    pfile = save(panel, "picker.png")
+    pw, ph, px0, py0 = picker_geom(len(opts))
+    panel = ui_panel("ui_picker", len(opts)).convert("RGBA")
+    ImageDraw.Draw(panel).rectangle((0, 0, pw - 1, ph - 1), outline=(6, 6, 7, 255), width=4)
+    pfile = save(panel.convert("RGB"), "picker.png")
     def tile(name, on):
-        im = Image.new("RGBA", (tw, th), (0, 0, 0, 0))
-        dd = ImageDraw.Draw(im)
-        dd.rounded_rectangle((1, 1, tw - 2, th - 2), 10, fill=(230, 120, 30, 255) if on else (70, 72, 78, 255), outline=(200, 200, 200, 255), width=2)
-        ink = (10, 10, 10, 255) if on else (240, 240, 236, 255)
-        big = draw.font(34 if name != "Empty" else 30)
-        dd.text((16, 10), name.upper(), font=big, fill=ink)
-        dd.text((16, 58), DESCR.get(name, "NOTHING IN THIS SLOT"), font=draw.font(17), fill=ink)
+        im = cap_image("tile", down=on)
+        S = 3
+        t = Image.new("RGBA", (im.width * S, im.height * S), (0, 0, 0, 0))
+        ink = (255, 190, 80) if on else (236, 236, 230)
+        draw.text(t, name.upper(), 20 * S, 34 * S, 34 * S, align="l", colour=ink)
+        draw.text(t, DESCR.get(name, "NOTHING IN THIS SLOT"), 20 * S, 70 * S, 17 * S, align="l", colour=ink)
         if name in units:
             u = "HALF UNIT" if units[name] < 1 else "%d UNIT%s" % (units[name], "S" if units[name] > 1 else "")
-            dd.text((tw - 16 - dd.textlength(u, font=draw.font(16)), 18), u, font=draw.font(16), fill=ink)
+            draw.text(t, u, (im.width - 20 - draw.width(u, 14, 0.86)) * S, 30 * S, 14 * S, align="l", colour=ink)
+        im.alpha_composite(t.resize(im.size, Image.LANCZOS))
         return im
     files = [(save(tile(o, True), "pick_%d_on.png" % n), save(tile(o, False), "pick_%d_off.png" % n)) for n, o in enumerate(opts)]
-    xon = save(button_img("X", 56, 40, True), "pick_x_on.png"); xoff = save(button_img("X", 56, 40, False), "pick_x_off.png")
+    xon, xoff = cap_files("pick_x", "x", "X", red=True)
+    tw, th = UI_TILE[1], UI_TILE[2]
     out = []
     for k in range(COLS):
         ind = ["IndexedEnabling/%d/%d/%s" % (k + 1, COLS + 1, P["ui_open"])]
         out.append(image("picker %d" % k, pfile, B_(px0, py0, pw, ph), ind=ind))
         for n, (on, off) in enumerate(files):
-            x = px0 + gap + (n % cols) * (tw + gap)
-            y = py0 + 56 + gap + (n // cols) * (th + gap)
+            x = px0 + 12 + PICK_GAP + (n % PICK_COLS) * (tw + PICK_GAP)
+            y = py0 + 64 + PICK_GAP + (n // PICK_COLS) * (th + PICK_GAP)
             out.append(button("pick %d %d" % (k, n), on, off, P["v%d_module" % k], B_(x, y, tw, th), n, len(opts) + 1, ind=ind))
-        out.append(button("pick close %d" % k, xon, xoff, P["ui_open"], B_(px0 + pw - 70, py0 + 10, 56, 40), 0, COLS + 1, ind=ind))
+        out.append(button("pick close %d" % k, xon, xoff, P["ui_open"], B_(px0 + pw - 104, py0 + 9, 60, 40), 0, COLS + 1, ind=ind))
     return out
 
 # ---- Q-Link banks: a card's sections (its pills), or the whole card if everything fits on the 16 Q-Links ------------------------
@@ -523,32 +623,67 @@ GLYPH_NAMES = {"tri": "TRI", "saw": "SAW", "pls": "PULSE", "sin": "SINE", "zz": 
 def ctl_x(i):
     return i["x"]
 
+def qlink_layout():
+    """{type: [(section title, [up to four banks of up to four control names])]}. Bank A is what a hand goes to first (pitch, cutoff,
+    resonance, the envelope's A D S R), bank B that section's modulation, C and D the neighbouring sections."""
+    both = lambda p, ns: [p + n for n in ns]
+    Q = {}
+    vco = ["PITCH", "RANGE", "WAVE", "PW"]; vcom = ["VCO MOD 1", "VCO MOD 2"]
+    vcf = ["CUTOFF", "RES", "VCF SIG 1", "VCF SIG 2"]; vcfm = ["VCF MOD 1", "VCF MOD 2"]
+    vca = ["INITIAL GAIN", "VCA SIG 1", "VCA SIG 2"]; vcam = ["VCA MOD 1", "VCA MOD 2"]
+    Q["110"] = [("VCO", [vco, vcom, vcf, vcfm]), ("VCF", [vcf, vcfm, vco, ["INITIAL GAIN", "VCA MOD 1", "VCA SIG 1", "VCA MOD 2"]]),
+                ("VCA", [vca, vcam, vcf, vco])]
+    tone = ["PITCH", "RANGE", "WAVE", "MANUAL PW"]; mod = ["MOD 1", "MOD 2", "MOD 3", "EXT PW"]
+    Q["112"] = [("VCO", [both(a, tone), both(a, mod), both(b, tone), [b + "MOD 1", b + "MOD 2", a + "SYNC", b + "SYNC"]])
+                for a, b in (("A ", "B "), ("B ", "A "))]
+    tone = ["CUTOFF", "RES", "HPF", "SIG 1"]; mod = ["MOD 1", "MOD 2", "MOD 3", "SIG 2"]
+    Q["121"] = [("VCF", [both(a, tone), both(a, mod), both(b, tone), both(b, mod)]) for a, b in (("A ", "B "), ("B ", "A "))]
+    e = lambda n: both("ENV-%d " % n, ["ATTACK", "DECAY", "SUSTAIN", "RELEASE"])
+    lfo = ["FREQ", "WAVEFORM", "DELAY", "FREQ RANGE"]; sw = ["ENV-1 GATE", "ENV-2 GATE", "OUTPUT LEVEL", "KYBD TRIG"]
+    Q["140"] = [("ENV-1", [e(1), e(2), lfo, sw]), ("ENV-2", [e(2), e(1), lfo, sw]), ("LFO", [lfo, ["OUTPUT LEVEL", "KYBD TRIG"], e(1), e(2)])]
+    st = lambda ch, a: ["CH-%d STEP %d" % (ch, i) for i in range(a, a + 4)]
+    run = ["TEMPO", "GATE TIME", "PORTAMENTO", "STEP NUMBER"]
+    Q["182"] = [("CH-1", [st(1, 1), st(1, 5), run, ["CH-1 RANGE", "MODE", "SERIES"]]),
+                ("CH-2", [st(2, 1), st(2, 5), run, ["CH-2 RANGE", "MODE", "SERIES"]]),
+                ("CONTROL", [run, ["MODE", "SERIES", "CH-1 RANGE", "CH-2 RANGE"], st(1, 1), st(1, 5)])]
+    one = lambda t, *b: Q.__setitem__(t, [(t, list(b))])
+    one("130", ["A INITIAL GAIN", "A SIG 1", "B INITIAL GAIN", "B SIG 1"], ["A MOD 1", "A MOD 2", "B MOD 1", "B MOD 2"],
+        ["A SIG 2", "A SIG 3", "B SIG 2", "B SIG 3"], ["A MOD 3", "B MOD 3", "A CURVE", "B CURVE"])
+    one("131", ["VOLUME %d" % i for i in (1, 2, 3, 4)], ["PANPOT %d" % i for i in (1, 2, 3, 4)], ["MASTER VOLUME", "MIXING LEVEL", "STANDARD OSC"])
+    one("132", ["MIXER 1 LEVEL %d" % i for i in (1, 2, 3, 4)], ["MIXER 2 LEVEL %d" % i for i in (1, 2, 3, 4)], ["+10V", "-10V"])
+    one("150", ["FREQ", "WAVEFORM", "CLOCK RATE", "LAG TIME"], ["DELAY", "FREQ RANGE", "OUTPUT LEVEL", "S&H SOURCE"], ["KYBD TRIG"])
+    one("165", ["CH-1 INITIAL", "CH-2 INITIAL", "CH-1 MPX", "CH-2 MPX"], ["CH-1 EFFECT", "CH-2 EFFECT"])
+    one("172", ["SHIFT FREQ", "PHASE RESONANCE", "DELAY TIME", "DELAY RESONANCE"], ["PHASE MOD INTENSITY", "DELAY MOD INTENSITY", "LFO FREQ", "THRESHOLD"],
+        ["GATE DELAY TIME", "GATE TIME", "PHASE EFFECT", "DELAY EFFECT"])
+    one("174", ["LEVEL %d" % i for i in (1, 2, 3, 4)], ["FREQUENCY %d" % i for i in (1, 2, 3, 4)], ["BAND WIDTH %d" % i for i in (1, 2, 3, 4)], ["EQ"])
+    one("MIDI-CV", ["PORTAMENTO", "TRANSPOSE", "BEND RANGE"])
+    one("CV EXP", ["MODE"])
+    return Q
+
 def banks(t, names):
-    """[(title, x0, x1 (mm), [control indices, left to right then top down])]"""
-    units, items = CARDS[t]
-    w = units * UNIT / PX
-    by = {i["name"]: i for i in items if i["kind"] in ("slider", "knob", "switch", "button")}
-    def order(ids):
-        return sorted(ids, key=lambda n: (round(ctl_x(by[names[n]]) / 4), by[names[n]].get("y", by[names[n]].get("y0"))))
+    """[(title, x0, x1 (mm), [16 control indices, -1 for a Q-Link left idle])] in the card's order of sections."""
     if not names:
         return []
+    units, items = CARDS[t]
+    w = units * UNIT / PX
+    layout = qlink_layout()[t]
     if t == "182":
-        a = [n for n, m in enumerate(names) if m.startswith("CH-1")]
-        b = [n for n, m in enumerate(names) if m.startswith("CH-2")]
-        c = [n for n in range(len(names)) if n not in a + b]
         edge = 2.85 * UNIT / PX
-        return [("CH-1", 0, edge, order(a)), ("CH-2", 0, edge, order(b)), ("CONTROL", edge, w, order(c))]
-    if len(names) <= NQ:
-        return [(t, 0, w, order(range(len(names))))]
-    pills = sorted((i for i in items if i["kind"] == "text" and i.get("span")), key=lambda i: i["span"][0])
+        spans = [(0, edge), (0, edge), (edge, w)]
+    elif len(layout) == 1:
+        spans = [(0, w)]
+    else:
+        spans = [p["span"] for p in sorted((i for i in items if i["kind"] == "text" and i.get("span")), key=lambda i: i["span"][0])]
+    assert len(spans) == len(layout), (t, "sections", len(spans), len(layout))
     out = []
-    for p in pills:
-        x0, x1 = p["span"]
-        ids = [n for n, m in enumerate(names) if x0 <= ctl_x(by[m]) < x1]
-        if ids:
-            out.append((p["text"], x0, x1, order(ids)))
-    assert sorted(n for o in out for n in o[3]) == list(range(len(names))), (t, "controls outside the sections")
-    assert len(out) <= NBANK and all(len(o[3]) <= NQ for o in out), (t, "too many controls for a section")
+    for (title, quads), (x0, x1) in zip(layout, spans):
+        ids = []
+        for q in quads:
+            assert len(q) <= 4, (t, q)
+            ids += [names.index(n) for n in q] + [-1] * (4 - len(q))
+        while ids and ids[-1] < 0:
+            ids.pop()
+        out.append((title, x0, x1, ids))
     return out
 
 BADGE_W, BADGE_H = 4.8, 3.9             # mm (22 x 18 px)
@@ -650,76 +785,61 @@ def badge_img(n, colour):
     return im.resize((22, 18), Image.LANCZOS)
 
 # ---- the SETTINGS tab: the settings on the left, the presets on the right, the naming keyboard over both ------------------------
-SET_ROWS = (("CABLES", "Every cable in full, over the controls (off: use them)"),
-            ("MAP", "The panels dimmed behind the cables"),
-            ("PATCHING", "Drag a plug jack to jack, tap two jacks, or both"),
-            ("CLEAR", "Pull every cable out"))
-PR_X, PR_W, PR_Y, PR_H = 660, 590, 96, 46
-
 def keyboard_keys():
-    """[(key number, caption, x, y, w, h)]"""
-    n, kw, kh, gap, y0 = len(KB_CHARS), 100, 84, 10, 150
-    rows = (("1234567890", ("DEL", n + 1)), ("QWERTYUIOP", None), ("ASDFGHJKL", None), ("ZXCVBNM", ("SPACE", n)))
+    """[(key number, caption, cap kind, x, y)]"""
+    n, kw, kh, gap, y0 = len(KB_CHARS), 100, 84, 10, 152
+    rows = (("1234567890", ("DEL", n + 1, "keydel")), ("QWERTYUIOP", None), ("ASDFGHJKL", None), ("ZXCVBNM", ("SPACE", n, "keyspace")))
     out = []
     for r, (chars, extra) in enumerate(rows):
         y = y0 + r * (kh + gap)
         x = (PAGE_W - 11 * (kw + gap) + gap) // 2 + r * 24
         for c in chars:
-            out.append((KB_CHARS.index(c), c, x, y, kw, kh))
+            out.append((KB_CHARS.index(c), c, "key", x, y))
             x += kw + gap
         if extra:
-            out.append((extra[1], extra[0], x, y, min(PAGE_W - 40 - x, 330), kh))
+            out.append((extra[1], extra[0], extra[2], x, y))
     y = y0 + 4 * (kh + gap)
-    out += [(n + 2, "SHIFT", 40, y, 220, kh), (n + 3, "CANCEL", 480, y, 320, kh), (n + 4, "SAVE", PAGE_W - 360, y, 320, kh)]
+    out += [(n + 2, "SHIFT", "keyshift", 40, y), (n + 3, "CANCEL", "keyend", 480, y), (n + 4, "SAVE", "keyend", PAGE_W - 360, y)]
     return out
 
-def settings_tab(P, btn):
-    back = Image.new("RGBA", (PAGE_W, PAGE_H), (24, 25, 28, 255))
-    d = ImageDraw.Draw(back)
-    d.text((30, 22), "SETTINGS", font=draw.font(32), fill=(236, 236, 230, 255))
-    d.text((PR_X, 22), "PRESETS", font=draw.font(32), fill=(236, 236, 230, 255))
-    d.line((628, 24, 628, PAGE_H - 24), fill=(80, 82, 90, 255), width=2)
-    for n, (name, what) in enumerate(SET_ROWS):
-        y = 80 + n * 128
-        d.line((30, y - 8, 600, y - 8), fill=(80, 82, 90, 255))
-        d.text((30, y), name, font=draw.font(25), fill=(236, 236, 230, 255))
-        d.text((30, y + 32), what, font=draw.font(17), fill=(170, 172, 180, 255))
-    for r in range(PR_ROWS):
-        y = PR_Y + r * PR_H
-        d.rounded_rectangle((PR_X, y, PR_X + PR_W, y + PR_H - 4), 6, fill=(38, 40, 46, 255), outline=(72, 74, 82, 255))
+def settings_tab(P, lamp, n_opts):
     # the two states: settings usable, or the keyboard over everything
     hide = ["IndexedEnabling/0/2/" + P["kb_open"]]
     show = ["IndexedEnabling/1/2/" + P["kb_open"]]
-    out = [image("settings", save(back.convert("RGB"), "settings.png"), B_(0, 0, PAGE_W, PAGE_H))]
-    for text, key, bid, n, row, x, w in (("CABLES", "cables", 1, 1, 0, 30, 220), ("MAP", "map", 1, 1, 1, 30, 220), ("BOTH", "patching", 0, 3, 2, 30, 150),
-                                         ("DRAG", "patching", 1, 3, 2, 192, 150), ("TAP", "patching", 2, 3, 2, 354, 150), ("CLEAR", "clear", 1, 1, 3, 30, 220)):
-        on, off = btn(text, w, 52)
-        hold = key == "clear"
-        out.append(button("set %s %d" % (key, bid), on, off, ("ResetOnGestureEnd/" + P[key]) if hold else P[key], B_(x, 140 + row * 128, w, 52),
-                          bid, n, "Hold" if hold else "Instant", ind=hide))
-    out.append(label(P["pr_info"], B_(PR_X, 62, PR_W, 26), 17.0, ind=hide))
-    clear = save(Image.new("RGBA", (PR_W, PR_H - 4), (255, 255, 255, 3)), "pr_row_off.png")
-    lit = save(Image.new("RGBA", (PR_W, PR_H - 4), (240, 140, 30, 90)), "pr_row_on.png")
-    for r in range(PR_ROWS):
-        y = PR_Y + r * PR_H
-        out.append(label(P["pr_row%d" % r], B_(PR_X + 16, y + 4, PR_W - 32, PR_H - 12), 20.0, "ffecece6", ind=hide))
-        out.append(button("pr row %d" % r, lit, clear, P["pr_sel"], B_(PR_X, y, PR_W, PR_H - 4), r + 1, PR_ROWS + 1, ind=hide))
-    y = PR_Y + PR_ROWS * PR_H + 8
-    for text, key, x, yy, w in (("< PAGE", "pr_prev", PR_X, y, 140), ("PAGE >", "pr_next", PR_X + 150, y, 140),
-                                ("LOAD", "pr_load", PR_X, y + 62, 190), ("SAVE", "pr_save", PR_X + 200, y + 62, 190), ("DELETE", "pr_del", PR_X + 400, y + 62, 190)):
-        on, off = btn(text, w, 52)
-        out.append(button(key, on, off, "ResetOnGestureEnd/" + P[key], B_(x, yy, w, 52), 1, 1, "Hold", ind=hide))
-    out.append(label(P["status"], B_(30, 598, 570, 24), ind=hide))
+    out = [image("settings", save(ui_panel("ui_settings", n_opts), "settings.png"), B_(0, 0, PAGE_W, PAGE_H))]
+    def lit(x, y, colour, ind, handle=None):
+        b = B_(x - CELL_PNG / 2, y - CELL_PNG / 2, CELL_PNG, CELL_PNG)
+        if handle:
+            return image("lamp", lamp(colour), b, handle, 2, ind=ind)
+        return image("lamp", save(lamp_strip(colour).crop((0, CELL_PNG, CELL_PNG, 2 * CELL_PNG)), "lit_%02x%02x%02x.png" % colour), b, ind=ind)
+    for key, x in (("cables", 160), ("map", 460)):
+        on, off = cap_files("set_" + key, "wide", key.upper())
+        out.append(button("set " + key, on, off, P[key], B_(x - 100, 144, 200, 62), 1, 1, ind=hide))
+        out.append(lit(x, 128, RED, hide, P[key]))
+    for n, (text, x) in enumerate((("BOTH", 133), ("DRAG", 308), ("TAP", 483))):
+        on, off = cap_files("set_" + text.lower(), "third", text)
+        out.append(button("set patching %d" % n, on, off, P["patching"], B_(x - 75, 322, 150, 62), n, 3, ind=hide))
+        out.append(lit(x, 306, GREEN, hide + ["IndexedEnabling/%d/3/%s" % (n, P["patching"])]))
+    on, off = cap_files("set_clear", "wide", "CLEAR", red=True)
+    out.append(button("set clear", on, off, "ResetOnGestureEnd/" + P["clear"], B_(208, 490, 200, 62), 1, 1, "Hold", ind=hide))
+    out.append(label(P["pr_info"], B_(SET["rx"] + 14, 110, SET["rw"] - 28, 26), 17.0, ind=hide))
+    clear = save(Image.new("RGBA", (SET["rw"], 36), (255, 255, 255, 3)), "pr_row_off.png")
+    pick = save(Image.new("RGBA", (SET["rw"], 36), (240, 150, 40, 55)), "pr_row_on.png")
+    for r in range(SET["rows"]):
+        y = SET["ry"] + r * SET["rh"]
+        out.append(label(P["pr_row%d" % r], B_(SET["rx"] + 14, y + 4, SET["rw"] - 28, 28), 20.0, "ffecece6", ind=hide))
+        out.append(button("pr row %d" % r, pick, clear, P["pr_sel"], B_(SET["rx"], y, SET["rw"], 36), r + 1, SET["rows"] + 1, ind=hide))
+        out.append(lit(646, y + 18, AMBER, hide + ["IndexedEnabling/%d/%d/%s" % (r + 1, SET["rows"] + 1, P["pr_sel"])]))
+    for n, (text, key) in enumerate((("< PAGE", "pr_prev"), ("PAGE >", "pr_next"), ("LOAD", "pr_load"), ("SAVE", "pr_save"), ("DELETE", "pr_del"))):
+        on, off = cap_files(key, "small", text, red=key == "pr_del")
+        out.append(button(key, on, off, "ResetOnGestureEnd/" + P[key], B_(646 + n * 121, SET["by"], 112, 62), 1, 1, "Hold", ind=hide))
     # the keyboard
-    kb = Image.new("RGBA", (PAGE_W, PAGE_H), (20, 21, 24, 255))
-    dk = ImageDraw.Draw(kb)
-    dk.text((40, 20), "NAME THE PRESET", font=draw.font(30), fill=(236, 236, 230, 255))
-    dk.rounded_rectangle((40, 68, PAGE_W - 40, 130), 8, fill=(10, 11, 13, 255), outline=(150, 150, 150, 255), width=2)
-    out.append(image("keyboard", save(kb.convert("RGB"), "keyboard.png"), B_(0, 0, PAGE_W, PAGE_H), ind=show))
-    out.append(label(P["kb_name"], B_(60, 78, PAGE_W - 120, 44), 30.0, ind=show))
-    for k, cap, x, yy, w, h in keyboard_keys():
-        on, off = btn(cap if len(cap) > 1 else " %s " % cap, w, h)
-        out.append(button("key %d" % k, on, off, "ResetOnGestureEnd/" + P["kb_k%02d" % k], B_(x, yy, w, h), 1, 1, "Hold", ind=show))
+    out.append(image("keyboard", save(ui_panel("ui_keyboard", n_opts), "keyboard.png"), B_(0, 0, PAGE_W, PAGE_H), ind=show))
+    out.append(label(P["kb_name"], B_(62, 80, PAGE_W - 124, 42), 30.0, ind=show))
+    for k, cap, kind, x, y in keyboard_keys():
+        on, off = cap_files("kb%d" % k, kind, cap, red=cap == "CANCEL")
+        w, h = next((w, h) for nm, w, h in UI_CAPS if nm == kind)
+        out.append(button("key %d" % k, on, off, "ResetOnGestureEnd/" + P["kb_k%02d" % k], B_(x, y, w, h), 1, 1, "Hold", ind=show))
     return out
 
 # ---- build ----------------------------------------------------------------------------------------------------------------------
@@ -826,6 +946,18 @@ def main():
             btn_imgs[key] = (save(on, "btn_%02x%02x%02x_on.png" % key), save(off, "btn_%02x%02x%02x_off.png" % key), dpx)
         return btn_imgs[key]
 
+    held_strips = {}
+    def held(colour):
+        key = tuple(colour)
+        if key not in held_strips:
+            on, off, dpx = momentary(colour)
+            a, b = Image.open(os.path.join(OUT, on)).convert("RGBA"), Image.open(os.path.join(OUT, off)).convert("RGBA")
+            s = Image.new("RGBA", (dpx, dpx * 21), (0, 0, 0, 0))
+            for n in range(21):
+                s.alpha_composite(b if n == 0 else a, (0, n * dpx))
+            held_strips[key] = (save(s, "held_%02x%02x%02x.png" % key), dpx)
+        return held_strips[key]
+
     # widgets
     menu_ind = lambda k, t: ["IndexedEnabling/%d/%d/%s" % (t, len(types) + 2, P["v%d_module" % k])]
     clear_img = save(Image.new("RGBA", (8, 8), (255, 255, 255, 3)), "clear.png")
@@ -883,9 +1015,11 @@ def main():
                     o = "Vertical" if i["orient"] == "v" else "Horizontal"
                     ctl_layer.append(control(strip_def(f, w, fh, n, o), h, B_(x0 + i["x"] * PX - w / 2, i["y"] * PX - fh / 2, w, fh), ind))
                 elif i["kind"] == "button":
-                    on, off, dpx = momentary(i["colour"])
-                    ctl_layer.append(button("btn %d %s %d" % (k, t, cn), on, off, "ResetOnGestureEnd/" + h,
-                                            B_(x0 + i["x"] * PX - dpx / 2, i["y"] * PX - dpx / 2, dpx, dpx), 1, 1, "Hold", ind=ind))
+                    f, dpx = held(i["colour"])
+                    ctl_layer.append(entry("btn %d %s %d" % (k, t, cn), "Knob",
+                                           {"version": 3, "knobType": "FilmStrip", "filmStrip": f, "numFrames": 21, "invert": False,
+                                            "dragOrientation": "AbsoluteRotaryKnob", "handleName": "ResetOnGestureEnd/" + h},
+                                           B_(x0 + i["x"] * PX - dpx / 2, i["y"] * PX - dpx / 2, dpx, dpx), ind))
             bk = banks(t, [c[0] for c in m["controls"]])
             for b, (title, bx0, bx1, ids) in enumerate(bk):          # tap a section's heading: the Q-Links take it
                 xa, xb = x0 + bx0 * PX, x0 + bx1 * PX
@@ -957,30 +1091,27 @@ def main():
             if name:
                 label_ = short.get(name, name)
                 v = Image.new("RGBA", (BAR_H * 4, BAR_W * 4), (0, 0, 0, 0))   # written bottom to top
-                draw.text(v, label_, v.width / 2, v.height / 2, 38)
+                draw.text(v, label_, v.width / 2, v.height / 2, 44)
                 c.alpha_composite(v.rotate(90, expand=True), (int(xa), 0))
             cells.paste(c.resize((CELL_PNG, BAR_H), Image.LANCZOS), (0, BAR_H * (ti * 2 + on)))
     save(cells, "cells.png")
     for sl in range(SLOTS):
         x = BAR_X + sl * BAR_W
         bottom.append(image("cell %d" % sl, "cells.png", B_(x - (CELL_PNG - BAR_W) / 2, BAR_Y, CELL_PNG, BAR_H), P["w%02d" % sl], (len(types) + 1) * 2))
+    bottom_top = []      # over the cables: see-through tap areas only
     for sl in range(SLOTS):
-        bottom.append(button("jump %d" % sl, clear_img, clear_img, P["scroll"], B_(BAR_X + sl * BAR_W, BAR_Y, BAR_W, BAR_H), sl, SLOTS))
-    bon, boff = {}, {}
-    def btn(text, w, h):
-        kk = "%s_%dx%d" % (text.strip().lower().replace(" ", "_").replace("<", "prev").replace(">", "next"), w, h)
-        if kk not in bon:
-            bon[kk] = save(button_img(text, w, h, True), "hb_%s_on.png" % kk)
-            boff[kk] = save(button_img(text, w, h, False), "hb_%s_off.png" % kk)
-        return bon[kk], boff[kk]
+        bottom_top.append(button("jump %d" % sl, clear_img, clear_img, P["scroll"], B_(BAR_X + sl * BAR_W, BAR_Y, BAR_W, BAR_H), sl, SLOTS))
     for text, key, x in (("<", "prev", BAR_X - 50), (">", "next", BAR_X + SLOTS * BAR_W + 6)):
-        on, off = btn(text, 44, 56)
-        bottom.append(button(key, on, off, "ResetOnGestureEnd/" + P[key], B_(x, STRIP_Y + 5, 44, 56), 1, 1, "Hold"))
-    on, off = btn("CABLES", 72, 50)
-    bottom.append(button("cables", on, off, P["cables"], B_(1192, STRIP_Y + 8, 72, 50), 1, 1))
-    bottom.append(label(P["status"], B_(BAR_X, STRIP_Y + 43, SLOTS * BAR_W, 21)))
+        on, off = cap_files("nav_" + key, "nav", text, size=24)
+        bottom.append(image(key + " cap", off, B_(x, STRIP_Y + 7, 44, 52)))
+        bottom_top.append(button(key, on, clear_img, "ResetOnGestureEnd/" + P[key], B_(x, STRIP_Y + 7, 44, 52), 1, 1, "Hold"))
+    on, off = cap_files("cables", "cables", "CABLES", size=14)
+    bottom.append(image("cables cap", off, B_(1192, STRIP_Y + 25, 72, 34)))
+    bottom.append(image("cables lamp", lamp(RED), B_(CABLES_LAMP[0] - CELL_PNG / 2, STRIP_Y + CABLES_LAMP[1] - CELL_PNG / 2, CELL_PNG, CELL_PNG), P["cables"], 2))
+    bottom_top.append(button("cables", on, clear_img, P["cables"], B_(1192, STRIP_Y + 25, 72, 34), 1, 1))
 
-    settings = settings_tab(P, btn)
+    # the SETTINGS tab
+    settings = settings_tab(P, lamp, len(types) + 1)
 
     # cables
     cable_layer = []
@@ -1015,11 +1146,12 @@ def main():
     save(Image.new("RGBA", (6, 6), (255, 255, 255, 3)), "touch_puck.png")
     touch = [xypad("touch", "ResetOnGestureEnd/" + P["tcx"], "ResetOnGestureEnd/" + P["tcy"], "touch_puck.png", B_(0, 0, PAGE_W, PAGE_H))]
 
-    picker = picker_layer(types, P, {t: CARDS[t][0] for t in types})
+    picker = picker_layer(types, P, {t: CARDS[t][0] for t in types}, lamp)
     # full cables go over the controls (with their own touch pad above them); otherwise the controls sit on top of the touch pad
     touch_top = [xypad("touch top", "ResetOnGestureEnd/" + P["tcx"], "ResetOnGestureEnd/" + P["tcy"], "touch_puck.png", B_(0, 0, PAGE_W, PAGE_H),
                        ind=["IndexedEnabling/1/2/%s" % P["pview"]])]
-    kids = art_layer + bottom_art + lamp_layer + badge_layer + jack_layer + touch + ctl_layer + cable_layer + held_layer + touch_top + plates + focus_layer + bottom + picker
+    # (the clear buttons above the cables show their caps' pressed state only while held or on)
+    kids = art_layer + bottom_art + lamp_layer + badge_layer + jack_layer + touch + ctl_layer + bottom + cable_layer + held_layer + touch_top + plates + focus_layer + bottom_top + picker
     replacements = [{"key": P[p[0]], "value": p[2]} for p in params if p[1] == "choice"]
     replacements += [{"key": P[p[0]], "value": ["Off", "On"]} for p in params if p[1] == "bool"]
     DEFS["knob overlay"] = component([entry("overlay", "KnobOverlay", "__KNOB__", "0 0 1280 800", focus="Yes")])

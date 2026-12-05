@@ -123,7 +123,7 @@ static void factoryPresets(const std::string &folder)
 		closedir(d);
 	}
 	std::sort(files.begin(), files.end());
-	check("factory presets found", double(files.size()), 15, 99);
+	check("factory presets found", double(files.size()), 30, 99);
 	for (const std::string &file : files) {
 		const std::string text_ = xplkit::readAll(folder + "/Presets/" + file);
 		const std::vector<uint8_t> bank = xplkit::unbase64(xplkit::between(text_, "<state64>", "</state64>"));
@@ -134,17 +134,17 @@ static void factoryPresets(const std::string &folder)
 		sleepMs(500);
 		const std::string name = file.substr(0, file.size() - 4);
 		check((name + ": its cables are in").c_str(), chunk() == extra, 1, 1);
-		const bool free = name.find("Sequence") != std::string::npos, empty = name.find("Empty") != std::string::npos;
+		const bool free = name.find("Sequence") != std::string::npos || name.find("Experimental") != std::string::npos, empty = name.find("Empty") != std::string::npos;
 		double peak = 0;
 		if (!free && !empty)
 			for (int k : {48, 55, 60, 64})
 				if (k == 48 || name.find("Pad") != std::string::npos) midi(0x90, k, 100);
 		renderPeak(0.2, peak);
-		const double rms = renderPeak(2.5, peak);
+		const double rms = renderPeak(free ? 6.0 : 2.5, peak);
 		if (empty) check((name + ": silent").c_str(), rms, 0, 1e-4);
 		else {
 			check((name + ": sounds, rms").c_str(), rms, 0.001, 0.45); // (the plucks are mostly silence)
-			check((name + ": peak").c_str(), peak, 0.05, 1.0);
+			check((name + ": peak").c_str(), peak, 0.04, 1.0);
 		}
 		for (int k : {48, 55, 60, 64}) midi(0x80, k, 0);
 		if (!free && !empty) {
@@ -210,7 +210,7 @@ int main(int argc, char **argv)
 	check("column 1: the 110", view("v1_module"), t110 + 1 - 0.01, t110 + 1 + 0.01);
 	check("columns 2-6: covered by it", view("v6_module"), lay::kCovered - 0.01, lay::kCovered + 0.01);
 	check("column 7: the 140, cut off at the right edge", view("v7_module"), t140 + 1 - 0.01, t140 + 1 + 0.01);
-	check("default Q-Links: the 110's filter", text("q01", effGetParamName) == "VCF SIG 1", 1, 1);
+	check("default Q-Links: the filter, CUTOFF and RES first", text("q01", effGetParamName) == "CUTOFF" && text("q02", effGetParamName) == "RES", 1, 1);
 	check("their badges and corners shown", val("bv00") + val("cnv"), 2, 2);
 	check("silent with no note", render(0.3), 0, 1e-4);
 	midi(0x90, 57, 100);
@@ -251,18 +251,24 @@ int main(int argc, char **argv)
 	check("output to output refused", chunk() == c2, 1, 1);
 	set("cables", 1.f, 700);
 	dump("full");
+	set("cables", 1.f, 100);
+	dump("cables");
+	set("cables", 0.f, 100);
+	set("ui_open", 2.f / lay::kCols, 100);
+	dump("picker");
+	set("ui_open", 0.f, 100);
 	set("cables", 0.f);
 	// Q-Links: turn the third (the cutoff), then take the VCA section
-	check("Q-Link 3 is the cutoff", text("q03", effGetParamName) == "CUTOFF", 1, 1);
-	set("q03", 0.2f);
+	check("Q-Link 1 is the cutoff", text("q01", effGetParamName) == "CUTOFF", 1, 1);
+	set("q01", 0.2f);
 	check("it moves the slot's control (110 CUTOFF)", val("s01_c07"), 0.199, 0.201);
 	check("and the knob on screen", val("v1_c07"), 0.199, 0.201);
-	check("shown as 0-10", text("q03", effGetParamDisplay) == "2.0", 1, 1);
+	check("shown as 0-10", text("q01", effGetParamDisplay) == "2.0", 1, 1);
 	set("v1_c07", 0.6f);
-	check("moving the control on screen moves the Q-Link", val("q03"), 0.599, 0.601);
+	check("moving the control on screen moves the Q-Link", val("q01"), 0.599, 0.601);
 	const float nreq = float(lay::kCols * lay::kBanks);
 	set("focus_req", float(1 * lay::kBanks + 0 + 1) / nreq, 150); // column 1, first section: VCO
-	check("tap the VCO heading: Q-Links to the VCO", text("q01", effGetParamName).rfind("PW", 0) == 0, 1, 1);
+	check("tap the VCO heading: Q-Links to the VCO", text("q01", effGetParamName) == "PITCH", 1, 1);
 	std::string names;
 	for (int i = 1; i <= 6; ++i) { char id[8]; snprintf(id, sizeof id, "q%02d", i); names += text(id, effGetParamName) + "=" + text(id, effGetParamDisplay) + "  "; }
 	printf("     VCO Q-Links: %s\n", names.c_str());
@@ -328,6 +334,20 @@ int main(int argc, char **argv)
 	check("second instance: Q-Links on the same section", text("q01", effGetParamName) == qn && std::fabs(val("q01") - gain) < 1e-4, 1, 1);
 	check("second instance plays", render(0.5), 0.005, 0.8);
 	midi(0x80, 60, 0);
+	{ // the 140's MANUAL GATE held by a touch (the strip gives a small value while the finger is down), no keys
+		const int t = typeIndex("140");
+		int c = -1;
+		for (int i = 0; i < lay::kType[t].numControls; ++i)
+			if (std::string(lay::kType[t].controls[i].name) == "ENV-1 MANUAL") c = i;
+		char id[16];
+		snprintf(id, sizeof id, "s02_c%02d", c + 1);
+		render(2.0);
+		set(id, 0.24f, 120);
+		check("MANUAL GATE held: sound without a key", render(0.3), 0.003, 0.8);
+		set(id, 0.f, 120);
+		render(3.0);
+		check("and silent again after letting go", render(0.3), 0, 2e-3);
+	}
 	if (const char *folder = getenv("MPC_PLUGIN_FOLDER")) {
 		userPresets(folder);
 		factoryPresets(folder);

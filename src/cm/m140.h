@@ -122,8 +122,9 @@ public:
 		for (int e = 0; e < 2; ++e) {
 			const int b = base[e], sel = int(c(b));
 			const bool ext = sel == kExt;
-			const double g = ext ? jacks[size_t(in[e])].read(c(b + 1) > 0.5 ? kGate : 0) : bus.gate;
-			const double v = m_env[e].tick(g > kThreshold, sel == kGateTrig && bus.trig > kThreshold, c(b + 2), c(b + 3), c(b + 4), c(b + 5));
+			const double g = ext ? jacks[size_t(in[e])].read() : bus.gate;
+			const bool manual = c(b + 1) > 0.5; // SW2 / SW4: +15 V through 100k into Q1's base, past the selector: any position
+			const double v = m_env[e].tick(manual || g > kThreshold, sel == kGateTrig && bus.trig > kThreshold, c(b + 2), c(b + 3), c(b + 4), c(b + 5));
 			jacks[size_t(out[e])].out = jacks[size_t(out[e] + 1)].out = v;
 			jacks[size_t(out[e] + 2)].out = -v;
 		}

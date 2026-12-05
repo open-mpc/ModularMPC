@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <functional>
 #include <memory>
+#include <string>
 #include <vector>
 
 #include "cm/m110.h"
@@ -802,6 +803,19 @@ int main()
 		for (int i = 0; i < int(0.006 * kFs); ++i)
 			m.tick(Bus());
 		check("MPX IN high selects the MPX time (SHORT)", m.jacks[Module165::kCvOut].out, -0.001, 0.001);
+	}
+	std::printf("-- 140 manual gate\n");
+	for (int sel = 0; sel < 3; ++sel) {
+		Module140 m;
+		m.prepare(kFs);
+		m.set("ENV-1 GATE", sel);
+		m.set("ENV-1 ATTACK", 0);
+		m.set("ENV-1 SUSTAIN", 1);
+		m.set("ENV-1 MANUAL", 1);
+		for (int i = 0; i < int(0.1 * kFs); ++i)
+			m.tick(Bus());
+		const char *names[3] = {"GATE+TRIG", "GATE", "EXT"};
+		check((std::string("MANUAL GATE opens the envelope with the switch at ") + names[sel]).c_str(), m.jacks[m.jack("ENV-1 OUT 1")].out, 8, 11);
 	}
 	std::printf("-- lamps\n");
 	{

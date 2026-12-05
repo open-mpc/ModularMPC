@@ -248,7 +248,9 @@ CARDS = {
         K("TRANSPOSE", U / 4, 27, 14, "TRANSPOSE", marks=["-2", "0", "+2"], steps=5),
         K("BEND RANGE", U / 4, 47.5, 14, "BEND RANGE", marks=["0", "12"], steps=13),
         K("PORTAMENTO", U / 4, 68, 14, "PORTA", marks=["0", "10"])] + [
-        J(n, 9 + 17 * (i % 2), 87.5 + 11.5 * (i // 2), n.replace("VELOCITY", "VEL")) for i, n in enumerate(("CV", "GATE", "TRIG", "VELOCITY", "MOD", "BEND"))]),
+        J(n, 9 + 17 * (i // 3), 87.5 + 11.5 * (i % 3), n.replace("VELOCITY", "VEL")) for i, n in enumerate(("CV", "GATE", "TRIG", "VELOCITY", "MOD", "BEND"))] + [
+        # the left column is also the case's keyboard bus: what an unpatched KYBD input gets
+        dict(kind="frame", x0=2.6, y0=78.4, x1=16.0, y1=115.0), dict(kind="tag", text="KYBD BUS", x=14.5, y=118.0, size=2.1)]),
     "CV EXP": (0.5, [
         T("VOICES 2 - 4", U / 4, 17, 2.4),
         W_("MODE", U / 4 - 3, 35, [0, 1], ["MONO", "POLY"], label="KEYBOARD")] + [

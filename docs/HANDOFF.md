@@ -1,5 +1,19 @@
 # SYSM-100 (was Centum-M) handoff (2026-12-05)
 
+## 2026-12-05 night 2: user's round after the preset build (offline only; copied to the Live III)
+- Interface redrawn in the synth's materials: SETTINGS / keyboard / picker are rendered panels with cream push caps and lamps
+  (`./render.sh ui 48`, `./render.sh panels 48 strip ui_settings ui_keyboard ui_picker`). The bottom row's status line is gone and the
+  rack bar is taller.
+- Q-Links (`make_skin.qlink_layout()`): bank A = pitch / cutoff / resonance / ADSR, bank B = that section's modulation, C / D = the
+  neighbouring sections; idle Q-Links are -1 in `lay::Bank`.
+- MANUAL GATE: SW2 feeds Q1's base past the selector (140 p.8), so it works in every position (was EXT only). Held card buttons are
+  now an `AbsoluteRotaryKnob` strip (a ResetOnGestureEnd button lets go at once on the device); CLEAR is counted for the same reason.
+  A loaded patch's held buttons are released after the engine has seen them.
+- Cables to the bottom row come down from above; the row's parts sit under full cables, with see-through tap areas on top.
+- MIDI-CV card: CV / GATE / TRIG framed and tagged KYBD BUS.
+- Presets: 33 (new folders Init, FM, Experimental).
+- Device checks: held buttons, Q-Link banks, the new pages, the cables at the bottom.
+
 ## 2026-12-05 late: factory presets and the preset page (offline only)
 - **Private:** `src/xpl_presets.h` and the preset files rest on the preview SDK (MPC preset files). Do not publish this repository or a
   release until Akai publishes that OS and SDK.

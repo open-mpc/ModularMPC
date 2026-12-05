@@ -146,6 +146,10 @@ public:
 			if (getBool(index)) taps_[index - prm::k_pr_prev].fetch_add(1);
 			return;
 		}
+		if (index == prm::k_clear) { // counted too: the button lets go the moment it is touched
+			if (getBool(index)) clearTaps_.fetch_add(1);
+			return;
+		}
 		if (index == prm::k_tcx || index == prm::k_tcy) {
 			touchSeq_.fetch_add(1);
 			return;
@@ -259,6 +263,7 @@ public:
 		}
 		if (auto *out = dynamic_cast<cm::OutputModule *>(rack_.get(kStripSlot)))
 			if (out->limit > 0.5) limitSeen_.store(true);
+		blocks_.fetch_add(1, std::memory_order_relaxed);
 		for (int s = 0; s < NS; ++s) { // the panel lamps, for the worker
 			const cm::Module *m = rack_.get(s);
 			lamps_[s].store(m ? m->lamps() : 0u, std::memory_order_relaxed);
@@ -394,12 +399,13 @@ private:
 	static double engineValue(int steps, float v) { return steps > 1 ? std::round(double(v) * (steps - 1)) : double(v); }
 	static float paramValue(int steps, double e) { return steps > 1 ? float(e / (steps - 1)) : float(e); }
 
+	bool isButton(int s, int c) const { const int t = typeOf(s); return t && lay::kType[t - 1].controls[c].kind == lay::kButton; }
 	void applyControl(int s, int c, float v)
 	{
 		const TypeInfo *ti = info(s);
 		if (!ti || c >= int(ti->steps.size())) return;
-		cm::Module *m = rack_.get(s);
-		if (m) m->controls[size_t(c)].value = engineValue(ti->steps[size_t(c)], v); // a double: read by the audio thread as it is
+		cm::Module *m = rack_.get(s); // (a held button's strip gives any value above 0 while the finger is on it)
+		if (m) m->controls[size_t(c)].value = isButton(s, c) ? (v > 0.001f ? 1.0 : 0.0) : engineValue(ti->steps[size_t(c)], v); // a double: read by the audio thread as it is
 	}
 
 	// put a module type (0 = empty) into slot s; fromUser: give it its default settings (else keep the slot's parameter values)
@@ -531,7 +537,7 @@ private:
 		focusBank_ = b;
 		const lay::Bank *bk = bank();
 		for (int i = 0; i < lay::kQ; ++i) {
-			const bool used = bk && i < bk->n;
+			const bool used = bk && i < bk->n && bk->ctl[i] >= 0;
 			const int t = used ? typeOf(s) : 0, c = used ? bk->ctl[i] : -1;
 			qType_[i].store(t);
 			qCtl_[i].store(c);
@@ -557,7 +563,7 @@ private:
 		const float x = bk ? slotX(focusSlot_) : 0.f;
 		const bool here = bk && x + bk->x1 > 20.f && x + bk->x0 < lay::kPageW - 20.f;
 		for (int i = 0; i < lay::kQ; ++i) {
-			bool on = here && i < bk->n;
+			bool on = here && i < bk->n && bk->ctl[i] >= 0;
 			if (on) {
 				const lay::Pt &p = lay::kType[typeOf(focusSlot_) - 1].controls[bk->ctl[i]].badge;
 				on = x + p.x > 4.f && x + p.x < lay::kPageW - 4.f;
@@ -578,14 +584,15 @@ private:
 		const TypeInfo *ti = info(s);
 		if (!ti || c >= int(ti->steps.size())) return;
 		const int steps = ti->steps[size_t(c)];
-		const float snapped = steps > 1 ? paramValue(steps, engineValue(steps, v)) : v;
+		const bool held = isButton(s, c);
+		const float snapped = held ? (v > 0.001f ? 1.f : 0.f) : steps > 1 ? paramValue(steps, engineValue(steps, v)) : v;
 		applyControl(s, c, v);
 		const int k = columnOf(s);
 		if (from != slotControlParam(s, c)) pushValue(slotControlParam(s, c), snapped); // also tells the host (automation)
 		if (k >= 0) {
 			const int vp = viewControlParam(k, c);
 			if (vp != from) pushValue(vp, snapped);
-			else if (snapped != v) { pushed_[size_t(vp)] = -1.f; pushValue(vp, snapped); } // stepped: snap to its detent
+			else if (snapped != v && !held) { pushed_[size_t(vp)] = -1.f; pushValue(vp, snapped); } // stepped: snap to its detent
 		}
 		const lay::Bank *bk = s == focusSlot_ ? bank() : nullptr;
 		for (int i = 0; bk && i < bk->n; ++i)
@@ -793,6 +800,14 @@ private:
 			const float d = std::hypot(bx - ax, by - ay);
 			cx = (ax + bx) * 0.5f;
 			cy = (ay + by) * 0.5f + 0.28f * d + 24.f;
+			const bool aRow = ay > lay::kStripY, bRow = by > lay::kStripY;
+			if (aRow && bRow) { // from jack to jack along the row: a loop up over it
+				cy = std::min(ay, by) - (0.3f * d + 40.f);
+			} else if (aRow || bRow) { // into the row from above, clear of what is in it
+				const float rx = aRow ? ax : bx, ox = aRow ? bx : ax, oy = aRow ? by : ay;
+				cx = rx + (ox - rx) * 0.12f;
+				cy = std::min(lay::kStripY - 20.f, std::max(oy + 40.f, lay::kStripY - 110.f));
+			}
 			at[0] = 0.f;
 			float lx = ax, ly = ay;
 			for (int i = 1; i <= kSeg; ++i) {
@@ -927,6 +942,24 @@ private:
 			lastStep_[d] = now;
 			step(d ? 1 : -1);
 		}
+		if (clearTaps_.exchange(0)) {
+			std::lock_guard<std::mutex> l(patchMu_);
+			cables_.clear();
+			sel_ = -1;
+			far_.clear();
+			cablesDirty_.store(true);
+			logf("clear");
+		}
+		if (releaseAt_ && blocks_.load() - releaseAt_ >= 40) { // a loaded patch's held buttons (a sequencer left running) have been seen
+			releaseAt_ = 0;                                    // by the engine: let go
+			for (int sl = 0; sl < NS; ++sl)
+				if (const TypeInfo *ti = info(sl))
+					for (int c = 0; c < int(ti->steps.size()); ++c)
+						if (isButton(sl, c) && get(slotControlParam(sl, c)) > 0.f) {
+							setControl(sl, c, 0.f, -1);
+							pushValue(slotControlParam(sl, c), 0.f);
+						}
+		}
 		const long long loading = loadingSince_.load();
 		if (loading && now - loading < 2000) return; // a state is coming in
 		if (!anyDirty_.exchange(false)) return;
@@ -947,22 +980,13 @@ private:
 				const int v = getInt(i) - 1;
 				if (v >= 0 && v / lay::kBanks < NV && colSlot_[v / lay::kBanks] >= 0) setFocus(colSlot_[v / lay::kBanks], v % lay::kBanks);
 				if (v >= 0) pushValue(i, 0.f);
-			} else if (i == prm::k_clear) {
-				if (getBool(i)) {
-					std::lock_guard<std::mutex> l(patchMu_);
-					cables_.clear();
-					sel_ = -1;
-					far_.clear();
-					cablesDirty_.store(true);
-					logf("clear");
-				}
 			} else if (i == prm::k_cables || i == prm::k_map) {
 				chainsDirty_ = framesDirty_ = true;
 			} else if (i == prm::k_out_level) {
 				applyControl(kStripSlot, 0, get(i));
 			} else if (i >= prm::k_q01 && i < prm::k_q01 + lay::kQ) {
 				const lay::Bank *bk = bank();
-				if (bk && i - prm::k_q01 < bk->n) setControl(focusSlot_, bk->ctl[i - prm::k_q01], get(i), i);
+				if (bk && i - prm::k_q01 < bk->n && bk->ctl[i - prm::k_q01] >= 0) setControl(focusSlot_, bk->ctl[i - prm::k_q01], get(i), i);
 			} else if (i >= prm::k_s00_module && i < prm::k_v0_module) {
 				const int s = (i - prm::k_s00_module) / prm::kSlotStride, c = (i - prm::k_s00_module) % prm::kSlotStride - 1;
 				if (c < 0) setSlotModule(s, getInt(i), false);
@@ -997,6 +1021,7 @@ private:
 				}
 			}
 			rebuildRack();
+			releaseAt_ = std::max(1u, blocks_.load());
 			chainsDirty_ = framesDirty_ = true;
 			if (tellHost_.exchange(false)) { // loaded from the plugin's own page: the host has not seen these values
 				tell_.clear();
@@ -1158,6 +1183,9 @@ private:
 	std::atomic<int> qType_[lay::kQ] = {}, qCtl_[lay::kQ] = {}, prevTaps_{0}, nextTaps_{0};
 	std::atomic<bool> limitSeen_{false}, namesDirty_{false}, resync_{false};
 	std::atomic<unsigned> lamps_[NS] = {};
+	std::atomic<int> clearTaps_{0};
+	std::atomic<unsigned> blocks_{0};
+	unsigned releaseAt_ = 0;
 	static constexpr int kTaps = cm::PresetUi::kButtons + cm::PresetUi::kKeys;
 	cm::PresetUi presets_;
 	std::atomic<unsigned> taps_[kTaps] = {};

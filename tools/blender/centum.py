@@ -411,6 +411,34 @@ def shoot_plugs():
         print("done plugs", c)
 
 
+def ui_cap(kind, w, h, down):
+    """A push cap in a black bezel: cream plastic (the 191J's POWER button), or for the picker's tiles a raised grey plate."""
+    z = 0.065 if down else 0.15
+    if kind == "tile":
+        face = mat("tileface%d" % down, tuple(v * (1.55 if down else 1.15) for v in GREY), 0.45, metal=0.3, spec=0.45, noise_bump=0.16, noise_col=0.08)
+    else:
+        face = mat("cream%d" % down, (0.50, 0.47, 0.37) if down else (0.66, 0.63, 0.52), 0.36, spec=0.5, noise_bump=0.08, noise_col=0.05)
+    rbox("bezel", w - 6, h - 6, 0.03, 0 + w / 2, h / 2, 0.0, M_BEZ, 0.012)
+    o = rbox("cap", w - 16, h - 16, z, w / 2, h / 2 + (1.5 if down else 0), 0.02, face, 0.045 if down else 0.06)
+    smooth(o, 30)
+
+
+def shoot_ui():
+    global W, H
+    for s in J["ui"]:
+        for down in (False, True):
+            W, H = s["w"], s["h"]
+            lib.PW, lib.PH = W, H
+            clear(); sc.render.film_transparent = True
+            catcher(PAINT)
+            ui_cap(s["name"], W, H, down)
+            set_view(W / 2, H / 2, W, H)
+            sc.render.filepath = os.path.join(OUT, "ui_%s_%s.png" % (s["name"], "down" if down else "up")); bpy.ops.render.render(write_still=True)
+        print("done ui", s["name"])
+
+
+if what in ("all", "ui"):
+    shoot_ui()
 if what in ("all", "plugs"):
     shoot_plugs()
 if what in ("all", "parts"):

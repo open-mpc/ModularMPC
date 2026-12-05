@@ -1,6 +1,6 @@
 #!/bin/sh
 # Blender renders of the panels and parts (Docker image analogspice-blender, as Jupe-6), then ./build.sh uses them.
-#   ./render.sh [panels|parts|plugs|all] [samples] [module ...]
+#   ./render.sh [panels|parts|plugs|ui|all] [samples] [module ...]
 set -e
 cd "$(dirname "$0")"
 mkdir -p build build/skin/render
