@@ -96,6 +96,15 @@ half, 1.5 and 2-unit cards anywhere. Grid-snapped panels and a focus view were d
 - For step 3: the picker needs paging / filters beyond about 19 tiles; `layout.h` is still compiled in, so the on-device skin
   rebuild must also load the layout at run time.
 
+## VCV support (user's decision 2026-12-05: include it)
+
+Done, PC only: polyphonic cables, 1x rate for self-anti-aliasing modules, `MidiPoly`, `core/src/cm/hosted.h` +
+`core/rack-compat/`, and the pack [`basics/`](../basics/README.md) (KEYS, VCO, VCF, ADSR, VCA; own panels). `basics/build.sh
+test` passes (polyphony, save/load, unload); SYSM-100's tests still pass. The zig unload crash from Rack's static objects is
+fixed by a no-op hidden `__cxa_atexit` in the shim. `host_sim test` reports state round-trip failures for screen parameters, as
+for SYSM-100. Not yet: on a device (CPU in the plugin, the poly synth, the 1x rate), MPC-Rack mixing both packs (a mixed rack
+runs at 2x, and the packs' module classes and file names must not clash), lights.
+
 ## VCV Rack modules as packs (tested 2026-12-05)
 
 Question from the user: build our own ecosystem, or use VCV Rack's? Proposed answer: **our own core, plus a shim so open-source
@@ -109,7 +118,7 @@ with a ~40-line shim and ran them in SYSM-100's rack on the Live III and the For
 - Each pack still needs: a card layout (control and jack positions can be read from its widget code), descriptions, Q-Links.
 - Core questions it raises (settle in plan step 2): polyphonic cables; per-module sample rate (these could run at 48 kHz).
 - Licences: Rack and Fundamental code GPL-3; an ModularMPC with them stays AGPL-3 / GPL-3 compatible and must ship source.
-- The user has not yet decided whether this replaces or joins plan step 5.
+- Decided: it is part of the plan (above).
 
 Open questions for the user: catalog hosting; whether ModularMPC is also built for Gen1 (memory); which family comes second; the
 history rewrite for the old device address.

@@ -12,7 +12,17 @@
 
 namespace cm {
 
-class MidiCv : public Module {
+// What the plugin sends the host's MIDI to.
+struct MidiSink {
+	virtual ~MidiSink() = default;
+	virtual void noteOn(int note, int velocity) = 0;
+	virtual void noteOff(int note) = 0;
+	virtual void pitchBend(double b) = 0; // -1 .. 1
+	virtual void modWheel(double m) = 0;
+	virtual void allOff() = 0;
+};
+
+class MidiCv : public Module, public MidiSink {
 public:
 	enum { kCv, kGate, kTrig, kVel, kMod, kBend };
 	enum { cPorta, cTranspose, cBendRange };
@@ -31,6 +41,7 @@ public:
 		addControl("BEND RANGE", 2, 13); // semitones
 	}
 	const char *type() const override { return "MIDI-CV"; }
+	int oversample() const override { return 0; }
 
 	void prepare(double fs) override
 	{
@@ -172,6 +183,7 @@ public:
 		addControl("MODE", 1, 2); // MONO, POLY
 	}
 	const char *type() const override { return "CV EXP"; }
+	int oversample() const override { return 0; }
 	void prepare(double) override {}
 	void tick(const Bus &) override
 	{

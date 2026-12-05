@@ -15,10 +15,27 @@ Everything a module family's plugin needs apart from its modules. A **pack** is 
 | In the core | What |
 | --- | --- |
 | `src/cm/` | `module.h` (jacks, controls), `rack.h` (cables, keyboard bus, 2x oversampling), `midicv.h`, `output.h` |
+| `src/cm/midipoly.h`, `src/cm/hosted.h`, `rack-compat/` | polyphonic MIDI to CV; open-source Rack modules (below) |
+| `tools/cardlib.py`, `tools/items.py` | the card measures, the bottom row, the check against the engine; what a card is made of |
 | `src/rack_plugin.h` | the plugin: patching, scrolling, Q-Links, state |
 | `src/preset_ui.h`, `src/xpl_presets.h` | the preset page and MPC preset files (private until MPC OS 3.11 is public) |
 | `tools/make_skin.py` | the skin and the pack's `src/params.h`, `src/layout.h` (run in the pack's folder) |
 | `tools/{dump_modules,gen_presets}.cpp`, `preview_skin.py`, `audit.py`, `blender/`, `fonts/` | module dump, factory presets, offline preview, print check, renders |
+
+## Voices and rate
+A cable carries up to 16 voices (`Jack::channels`); a mono module reads and writes the first, a mono cable reaches every voice
+of a polyphonic input, and the audio output mixes them all. Nothing about voices is saved.
+A module says what rate it wants (`oversample()`): 2 for circuit models (the default), 1 for modules that anti-alias themselves,
+0 for no say (keyboards, outputs). The rack runs at 1x only if the modules that care all say 1, so one circuit model puts the
+whole rack at 2x.
+
+## Open-source Rack modules
+`rack-compat/` builds modules written for VCV Rack without Rack itself: `fetch.sh` gets the sources at pinned commits,
+`strip.py` cuts a module's panel code off, `shim.cpp` and `stubs.c` stand in for what the rest refers to, `stand-ins/` for
+graphics headers. `src/cm/hosted.h` makes such a module a rack module: its parameters become controls, its ports jacks.
+A pack wraps each in a small source (see [`../basics/rack`](../basics/rack)) and names controls and jacks for its own cards.
+Not hosted: lights, state a module keeps outside its parameters, its own displays, expanders. Each module's code and art licence
+must be checked: draw our own panels, and use no "VCV" in names.
 
 ## Module identity
 Each module is an entry of the pack's `registry()` (`src/cm/all.h`): a stable id (`sysm100.110`), the panel name, categories,

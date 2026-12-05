@@ -19,6 +19,39 @@ struct Jack {
 	bool plugged = false;           // any cable here (breaks the jack's normal)
 	std::vector<const Jack *> net;  // the outputs on this jack's net (set by the rack)
 
+	// Polyphony: a cable carries up to 16 voices; `out` is the first. A mono module reads and writes only that.
+	static constexpr int kVoices = 16;
+	int channels = 1;
+	double more[kVoices - 1] = {};
+	double voltage(int c) const { return channels == 1 || c == 0 ? out : c < channels ? more[c - 1] : 0; } // mono: to every voice
+	void setVoltage(int c, double v) { (c ? more[c - 1] : out) = v; }
+	int netChannels() const // the most voices of any output on the net (0: none there)
+	{
+		int n = 0;
+		for (const Jack *j : net)
+			n = std::max(n, j->channels);
+		return plugged ? n : 0;
+	}
+	double readVoice(int c, double normal = 0) const
+	{
+		if (!plugged)
+			return normal;
+		double s = 0;
+		for (const Jack *j : net)
+			s += j->voltage(c);
+		return net.empty() ? 0 : s / double(net.size());
+	}
+	double readSum(double normal = 0) const // every voice mixed (an audio output's view)
+	{
+		const int n = netChannels();
+		if (n <= 1)
+			return read(normal);
+		double s = 0;
+		for (int c = 0; c < n; ++c)
+			s += readVoice(c);
+		return s;
+	}
+
 	// What an input sees: its normal when nothing is plugged in; else the net, outputs sharing it through their equal
 	// 1k output resistors (a net of inputs only is pulled to 0 by their pots).
 	double read(double normal = 0) const
@@ -56,6 +89,8 @@ public:
 	std::vector<Control> controls;
 	std::vector<std::vector<int>> links; // jacks wired together inside the module (multiples)
 	std::vector<const char *> lampNames;  // the panel's lamps, in the order of lamps()' bits
+	// The rate it wants, times the host's: 2 for circuit models, 1 for modules that anti-alias themselves, 0 for no say.
+	virtual int oversample() const { return 2; }
 	virtual void seed(unsigned) {}        // modules with noise: a different one in each slot
 	virtual unsigned lamps() const { return 0; } // which are lit; short flashes are held long enough to be seen
 

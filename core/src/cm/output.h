@@ -27,6 +27,7 @@ public:
 		addControl("LEVEL", 0.9);
 	}
 	const char *type() const override { return "OUTPUT"; }
+	int oversample() const override { return 0; }
 	void prepare(double fs) override
 	{
 		m_smooth = 1 - std::exp(-1 / (0.01 * fs));
@@ -37,9 +38,9 @@ public:
 	{
 		const double want = audioTaper(c(cLevel)) / 10.0;
 		m_gain = m_gain < 0 ? want : m_gain + m_smooth * (want - m_gain);
-		const double mono = jacks[kInMono].read();
-		left = clip((jacks[kInL].read() + mono) * m_gain);
-		right = clip((jacks[kInR].read() + mono) * m_gain);
+		const double mono = jacks[kInMono].readSum();
+		left = clip((jacks[kInL].readSum() + mono) * m_gain);
+		right = clip((jacks[kInR].readSum() + mono) * m_gain);
 		limit *= 0.9999;
 	}
 

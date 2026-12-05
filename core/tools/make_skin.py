@@ -786,7 +786,7 @@ def step_labels(i, steps):
         return "|".join(out)
     if i.get("marks") and len(i["marks"]) == steps:
         return "|".join(GLYPH_NAMES.get(m[1:], m) if m.startswith("@") else m for m in i["marks"])
-    first = -(steps // 2) if i["name"] == "TRANSPOSE" else 0
+    first = i["first"] if "first" in i else -(steps // 2) if i["name"] == "TRANSPOSE" else 0
     return "|".join(("+%d" % v if v > 0 and first < 0 else str(v)) for v in range(first, first + steps))
 
 def qlink(i):
@@ -910,7 +910,7 @@ def main():
     blanks = [save(art(n, 1, lambda: panel_art("", [], units=1)), "card_%s.png" % n) for n in ("blank", "blank1", "blank2")]
     r = rendered("bg_strip.png")
     strip_art = save(r.resize((PAGE_W, STRIP_H), Image.LANCZOS).convert("RGB") if r is not None else panel_art("STRIP", STRIP, units=PAGE_W / UNIT), "strip.png")
-    print("panels:", "rendered" if rendered("bg_110.png") is not None else "flat")
+    print("panels:", "rendered" if rendered("bg_%s.png" % mine[0]["type"].lower().replace("-", "").replace(" ", "")) is not None else "flat")
     jstrip = save(jack_strip(6.6 * PX), "jack.png")
 
     strips = {}

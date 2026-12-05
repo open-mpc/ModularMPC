@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "midicv.h"
+#include "midipoly.h"
 #include "module.h"
 #include "output.h"
 
@@ -66,12 +67,9 @@ class Rack {
 public:
 	void prepare(double sampleRate)
 	{
-		m_fs = sampleRate * 2;
-		for (auto &m : m_modules)
-			if (m)
-				m->prepare(m_fs);
-		m_decL = Decimator();
-		m_decR = Decimator();
+		m_base = sampleRate;
+		m_factor = wanted();
+		restart();
 	}
 	double rate() const { return m_fs; }
 
@@ -139,7 +137,7 @@ public:
 	{
 		for (int i = 0; i < n; ++i) {
 			double a[2], b[2];
-			for (int k = 0; k < 2; ++k) {
+			for (int k = 0; k < m_factor; ++k) {
 				Bus bus = onBus(m_keys ? m_keys->bus() : Bus());
 				a[k] = b[k] = 0;
 				for (int s : m_order) {
@@ -153,8 +151,8 @@ public:
 					b[k] += o->right;
 				}
 			}
-			l[i] = float(m_decL(a[0], a[1]));
-			r[i] = float(m_decR(b[0], b[1]));
+			l[i] = float(m_factor == 2 ? m_decL(a[0], a[1]) : a[0]);
+			r[i] = float(m_factor == 2 ? m_decR(b[0], b[1]) : b[0]);
 		}
 	}
 
@@ -167,9 +165,32 @@ private:
 	}
 	Jack &jackAt(JackRef j) { return m_modules[size_t(j.slot)]->jacks[size_t(j.jack)]; }
 
+	// 2x if any module is a circuit model (or none has a say), 1x if all that care anti-alias themselves.
+	int wanted() const
+	{
+		int f = 0;
+		for (auto &m : m_modules)
+			if (m)
+				f = std::max(f, m->oversample());
+		return f == 1 ? 1 : 2;
+	}
+	void restart() // every module at the rack's rate
+	{
+		m_fs = m_base * m_factor;
+		for (auto &m : m_modules)
+			if (m)
+				m->prepare(m_fs);
+		m_decL = Decimator();
+		m_decR = Decimator();
+	}
+
 	// Rebuild the nets and the run order.
 	void patch()
 	{
+		if (wanted() != m_factor) {
+			m_factor = wanted();
+			restart();
+		}
 		std::vector<int> base;
 		int total = 0;
 		for (auto &m : m_modules) {
@@ -261,7 +282,8 @@ private:
 				m_outputs.push_back(o);
 	}
 
-	double m_fs = 96000;
+	double m_base = 48000, m_fs = 96000;
+	int m_factor = 2;
 	std::vector<std::unique_ptr<Module>> m_modules;
 	std::vector<Cable> m_cables;
 	std::vector<int> m_order;

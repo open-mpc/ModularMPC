@@ -18,3 +18,12 @@ void nvgRGBA(void) {}
 void te_compile(void) {}
 void te_eval(void) {}
 void te_free(void) {}
+void json_delete(void) {}
+void json_loadf(void) {}
+void json_object_iter(void) {}
+void json_object_iter_key(void) {}
+void json_object_key_to_iter(void) {}
+void json_object_iter_next(void) {}
+void json_object_iter_value(void) {}
+void json_string_length(void) {}
+void json_object_del(void) {}

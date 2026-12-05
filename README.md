@@ -13,6 +13,7 @@ Shared by every family: [`core/`](core/README.md).
 | Folder | Plugin | Modelled on | State |
 | --- | --- | --- | --- |
 | [`sysm-100/`](sysm-100/README.md) | SYSM-100 | the Roland System 100M | in development; manual and screenshots in its README |
+| [`basics/`](basics/README.md) | BASICS | open-source modules (VCV Fundamental code), polyphonic | first build, PC tests only |
 
 ## Plan
 

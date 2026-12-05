@@ -4,6 +4,8 @@ Can open-source VCV Rack modules run inside ModularMPC, and what do they cost? T
 against Rack's own headers and a very small shim, hosts them as SYSM-100 rack modules, and measures CPU. It is a command-line
 benchmark: no plugin, no screen, no MPC restart.
 
+> The shim has since moved to [`../../core/rack-compat/`](../../core/rack-compat) and is used by the [`basics`](../../basics) pack.
+
 ## Method
 - The modules' DSP code is unchanged; `strip.py` cuts off each file's widget (panel) code and adds a factory function.
 - Rack's own `engine/Module`, `ParamQuantity`, `PortInfo`, `Quantity`, `random` and `string` are compiled in. `shim.cpp` and
@@ -13,7 +15,7 @@ benchmark: no plugin, no screen, no MPC restart.
   1 V/oct and 10 V-class gates). Mono only inside the rack: SYSM-100's cables carry one channel.
 - Upstream sources are fetched at pinned commits into `build/` (`fetch.sh`) and never committed.
 
-    ./fetch.sh && ZIG=<path to zig> ./build.sh arm64 arm32     # zig 0.14
+    ZIG=<path to zig> ./build.sh arm64 arm32     # zig 0.14; fetches the sources first
     scp build/bench-arm64 <device>:/tmp/ && ssh <device> /tmp/bench-arm64
 
 ## Results (2026-12-05, over ssh with MPC running, 4 s per row, mean % of one core at 48 kHz)

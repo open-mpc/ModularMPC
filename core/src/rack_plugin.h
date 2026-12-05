@@ -331,7 +331,7 @@ private:
 	{
 		const int st = e.data[0] & 0xF0;
 		for (int s = 0; s < NS; ++s) {
-			auto *k = dynamic_cast<cm::MidiCv *>(rack_.get(s));
+			auto *k = dynamic_cast<cm::MidiSink *>(rack_.get(s));
 			if (!k) continue;
 			if (st == 0x90) k->noteOn(e.data[1], e.data[2]);
 			else if (st == 0x80) k->noteOff(e.data[1]);
