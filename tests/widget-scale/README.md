@@ -12,9 +12,11 @@ python3 $SDK/tools/mpc_remote.py <device> --drive <n> --yes update "build/sd88me
 ```
 
 On the device: add **Patch Lab** to a track, time how long the page takes to appear, then turn Q-Links 1-8 (banks A and B) to
-step each screen column through the types. `scaletest.log` in the plugin folder logs each change.
+step each screen column through the types (they drive q01-q08, as SYSM-100's Q-Links do; bound straight to the 66-step
+choice parameters, the first test's Q-Links did nothing). `scaletest.log` in the plugin folder logs each change.
 
 | Types | Rack widgets | TUI.json | Package | Result on a device |
 | --- | --- | --- | --- | --- |
 | 21 (SYSM-100 today) | 4,286 | 3.4 MB | 21 MB | loads, fine (MPC Live III) |
-| 64 | 11,123 | 8.6 MB | 37 MB | waiting for the test |
+| 64 | 11,123 | 8.6 MB | 37 MB | loads a few seconds slower than SYSM-100; SETTINGS tab switch lags 1-2 s; memory +1 MB (Live III, 2026-12-05) |
+| 100 | 16,935 | 13.0 MB | 52 MB | waiting for the test |

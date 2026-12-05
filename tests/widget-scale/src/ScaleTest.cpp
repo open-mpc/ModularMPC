@@ -24,7 +24,9 @@ public:
 		for (int i = 0; i < prm::kNum; ++i) {
 			const prm::Def &d = prm::kDefs[i];
 			mpc::Param p;
-			if (isView(i)) {
+			if (i >= prm::k_q01 && i < prm::k_q01 + 8)
+				p = mpc::floatParam(d.id, ("Column " + std::to_string(i - prm::k_q01 + 1)).c_str(), 0.f, 1.f, 0.f, "", 3);
+			else if (isView(i)) {
 				std::vector<std::string> v{"Empty"};
 				for (int t = 1; t <= kScaleTypes; ++t) v.push_back("Type " + std::to_string(t));
 				v.push_back("Covered");
@@ -44,8 +46,21 @@ public:
 		logf("constructed: %d parameters, %d module types", prm::kNum, kScaleTypes);
 		worker_ = std::thread([this] {
 			int quiet = 0;
+			long long last = nowMs();
 			while (!quit_.load()) {
-				std::this_thread::sleep_for(std::chrono::seconds(1));
+				std::this_thread::sleep_for(std::chrono::milliseconds(20));
+				for (int k = 0; k < 8; ++k) { // a Q-Link turned: that column's module, told to the host as SYSM-100 does
+					const int t = want_[k].exchange(-1);
+					if (t < 0) continue;
+					const int i = prm::k_v0_module + k * prm::kViewStride;
+					values_[size_t(i)]->store(float(t) / float(kScaleTypes + 1), std::memory_order_relaxed);
+					pushing_.store(i);
+					notifyHostParameterChanged(i);
+					pushing_.store(-1);
+					logf("column %d -> type %d", k + 1, t);
+				}
+				if (nowMs() - last < 1000) continue;
+				last = nowMs();
 				const int n = calls_.exchange(0);
 				if (n || quiet < 3) logf("host parameter calls in the last second: %d", n);
 				quiet = n ? 0 : quiet + 1;
@@ -62,7 +77,12 @@ public:
 	void parameterChanged(int index, float plain) override
 	{
 		calls_.fetch_add(1);
-		if (index >= 0 && index < prm::kNum && isView(index)) logf("%s -> %d", prm::kDefs[index].id, int(plain + 0.5f));
+		if (index < 0 || index >= prm::kNum || index == pushing_.load()) return;
+		if (index >= prm::k_q01 && index < prm::k_q01 + 8) {
+			const int t = int(plain * float(kScaleTypes + 1) + 0.5f);
+			if (t != lastQ_[index - prm::k_q01]) { lastQ_[index - prm::k_q01] = t; want_[index - prm::k_q01].store(t); }
+		} else if (isView(index)) logf("%s -> %d", prm::kDefs[index].id, int(plain + 0.5f));
+		else if (seen_++ < 400) logf("parameter %d (%s) = %.3f", index, prm::kDefs[index].id, double(plain));
 	}
 	void process(mpc::ProcessContext &ctx) override
 	{
@@ -95,7 +115,9 @@ private:
 	}
 	FILE *log_ = nullptr;
 	long long t0_ = 0;
-	std::atomic<int> calls_{0};
+	std::atomic<int> calls_{0}, pushing_{-1}, seen_{0};
+	std::atomic<int> want_[8] = {{-1}, {-1}, {-1}, {-1}, {-1}, {-1}, {-1}, {-1}};
+	int lastQ_[8] = {-1, -1, -1, -1, -1, -1, -1, -1};
 	std::atomic<bool> quit_{false};
 	std::thread worker_;
 };
