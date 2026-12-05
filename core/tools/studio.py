@@ -1,7 +1,7 @@
 """The "studio" theme (pack.py THEME = "studio"; ModularMPC): the rack's own parts in near-black with a crimson accent, Titillium
 Web (SIL OFL) and a colour per module type. Module cards keep their packs' styles. Empty slots keep the rendered case, its inside
 thrown out of focus; the bottom row is rendered by Blender (blender/centum.py) from the same printed layer, in this finish."""
-import contextlib, os
+import contextlib, math, os
 from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter
 import draw
 
@@ -156,3 +156,134 @@ def cell(w, h, bar, name, on, kind):
         say(v, name, v.width / 2, v.height / 2, 11.5 * s)
         c.alpha_composite(v.rotate(90, expand=True), (int(x * s), 8 * s))
     return c.resize((w, h), Image.LANCZOS)
+
+
+# ---- studio cards (a pack's CARD_STYLE = "studio"; BASICS) ---------------------------------------------------------------------
+def card(items, units, name, brand, description, colour, ink, W, H, PX):
+    """A module's card: near-black with its type colour along the top, white Titillium lettering, flat sockets (outputs on a
+    plate of their own). ink: only what is printed or fitted, on nothing (make_skin's Q-Link number placing)."""
+    s = 4
+    im = Image.new("RGBA", (W * s, H * s), (0, 0, 0, 0) if ink else PANEL + (255,))
+    d = ImageDraw.Draw(im)
+    p = lambda mm: mm * PX * s
+    if not ink:
+        d.rectangle((0, 0, W * s - 1, H * s - 1), outline=(6, 6, 7, 255), width=2 * s)
+        d.rectangle((2 * s, 2 * s, (W - 2) * s, 8 * s), fill=colour + (255,))
+        for x, y in ((11, H - 11), (W - 11, H - 11)):
+            d.ellipse(((x - 5) * s, (y - 5) * s, (x + 5) * s, (y + 5) * s), fill=WELL + (255,), outline=LINE + (255,), width=s)
+    say(im, name, 16 * s, 31 * s, 29 * s, align="l")
+    with type_face():
+        after = 16 + draw.width(name, 29, 0.96) + 14
+    if units > 1:
+        say(im, description, after * s, 33 * s, 14 * s, MUTED, "l", "SemiBold")
+        say(im, brand, (W - 16) * s, 33 * s, 13 * s, colour, "r")
+    d.line((12 * s, 52 * s, (W - 12) * s, 52 * s), fill=LINE + (255,), width=s)
+    def socket(x, y, big, out):
+        r = p(4.2 if big else 3.4)
+        d.ellipse((x - r, y - r, x + r, y + r), fill=(150, 152, 158, 255), outline=(8, 8, 9, 255), width=s)
+        d.ellipse((x - r * 0.72, y - r * 0.72, x + r * 0.72, y + r * 0.72), fill=(104, 106, 112, 255))
+        d.ellipse((x - r * 0.46, y - r * 0.46, x + r * 0.46, y + r * 0.46), fill=(6, 6, 7, 255))
+    outs = [i for i in items if i["kind"] == "jack" and i["y"] < 40]          # the top row is the outputs'
+    if outs and not ink:
+        x0, x1 = min(i["x"] for i in outs), max(i["x"] for i in outs)
+        d.rounded_rectangle((p(x0 - 6.0), p(18.0), p(x1 + 6.0), p(33.0)), 7 * s, fill=WELL + (255,), outline=colour + (255,), width=s)
+    for i in items:
+        k, x, y = i["kind"], i.get("x"), i.get("y")
+        label = i.get("label")
+        if k == "text" and not i.get("pill"):
+            say(im, i["text"], p(x), p(y), p(i["size"]) * 1.1, MUTED)
+        elif k == "jack":
+            if not ink:
+                socket(p(x), p(y), i["big"], y < 40)
+            else:
+                d.ellipse((p(x) - p(3.4), p(y) - p(3.4), p(x) + p(3.4), p(y) + p(3.4)), fill=TEXT + (255,))
+            if label:
+                lines = label.split("\n")
+                for n, line in enumerate(lines):
+                    say(im, line, p(x), p(y - 6.4 - (len(lines) - 1 - n) * 2.5), p(2.4))
+        elif k == "slider":
+            if not ink:
+                d.rounded_rectangle((p(x) - p(0.8), p(i["y0"]), p(x) + p(0.8), p(i["y1"])), p(0.8), fill=WELL + (255,), outline=LINE + (255,), width=s)
+                for n in range(11):
+                    yy = p(i["y0"] + 3.0 + (i["y1"] - i["y0"] - 6.0) * n / 10)
+                    for side in (-1, 1):
+                        d.line((p(x) + side * p(2.4), yy, p(x) + side * p(3.6 if n % 5 == 0 else 3.1), yy), fill=LINE + (255,), width=s)
+            if label:
+                say(im, label, p(x), p(i["y0"] - 3.2), p(2.6))
+        elif k == "knob":
+            r = i["d"] / 2
+            marks = i.get("marks")
+            if marks and len(marks) == 3:           # a centred control: its ends and middle
+                for m, (dx, dy) in zip(marks, ((-0.86, 0.80), (0, -1.30), (0.86, 0.80))):
+                    say(im, m, p(x + dx * r * 1.12), p(y + dy * r), p(2.1), MUTED)
+            if label:
+                say(im, label, p(x), p(y - (r * 1.30 + 4.0 if marks else r + 3.4)), p(2.4))
+        elif k == "switch":
+            n = len(i["values"])
+            h = 4.6 * n + 2
+            for q, text in enumerate(i["labels"]):
+                say(im, text, p(x + 4.6), p(y - h / 2 + 1 + (h - 2) * (q + 0.5) / n), p(2.0), MUTED, "l", "SemiBold")
+            if label:
+                say(im, label, p(x), p(y - h / 2 - 3.2), p(2.4))
+        elif k == "button":
+            if not ink:
+                d.ellipse((p(x - 4.0), p(y - 4.0), p(x + 4.0), p(y + 4.0)), fill=WELL + (255,), outline=LINE + (255,), width=s)
+            if label:
+                say(im, label, p(x), p(y - 6.8), p(2.4))
+    return im.resize((W * 2, H * 2), Image.LANCZOS) if ink else im.resize((W, H), Image.LANCZOS).convert("RGB")
+
+def knob(size, angle, span, colour, centred):
+    """A flat knob: an arc in the type colour (from the middle if centred) round a dark cap with a white pointer."""
+    s = 4
+    im = Image.new("RGBA", (size * s, size * s), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    c, r = size * s / 2, size * s / 2 - 2 * s
+    w = max(3 * s, int(r * 0.13))
+    box = (c - r, c - r, c + r, c + r)
+    a = lambda v: v - 90                          # PIL's angles run from 3 o'clock
+    d.arc(box, a(-span / 2), a(span / 2), fill=WELL + (255,), width=w)
+    lo = 0 if centred else -span / 2
+    if abs(angle - lo) > 0.5:
+        d.arc(box, a(min(lo, angle)), a(max(lo, angle)), fill=colour + (255,), width=w)
+    cr = r - w - 3 * s
+    shadow = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    ImageDraw.Draw(shadow).ellipse((c - cr, c - cr + 3 * s, c + cr, c + cr + 3 * s), fill=(0, 0, 0, 170))
+    im.alpha_composite(shadow.filter(ImageFilter.GaussianBlur(2 * s)))
+    d = ImageDraw.Draw(im)
+    d.ellipse((c - cr, c - cr, c + cr, c + cr), fill=lit(RAISED, 1.25) + (255,), outline=(8, 8, 9, 255), width=s)
+    d.ellipse((c - cr * 0.84, c - cr * 0.84, c + cr * 0.84, c + cr * 0.84), fill=RAISED + (255,))
+    t = math.radians(angle - 90)
+    d.line((c + math.cos(t) * cr * 0.34, c + math.sin(t) * cr * 0.34, c + math.cos(t) * cr * 0.92, c + math.sin(t) * cr * 0.92),
+           fill=TEXT + (255,), width=max(3 * s, int(cr * 0.11)))
+    return im.resize((size, size), Image.LANCZOS)
+
+def slider(w, track, h, f, colour):
+    """Frame f (0..63) of a fader: the track filled in the type colour up to a flat cap. w x (track + h)."""
+    s = 4
+    im = Image.new("RGBA", (w * s, (track + h) * s), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    top = int(track * (1 - f / 63))
+    mid = (top + h / 2) * s
+    d.rectangle((w * s / 2 - 2.5 * s, mid, w * s / 2 + 2.5 * s, (track + h / 2) * s), fill=colour + (255,))
+    im = im.resize((w, track + h), Image.LANCZOS)
+    im.alpha_composite(slab(w, h, (214, 214, 218), 4), (0, top))
+    ImageDraw.Draw(im).rectangle((4, top + h // 2 - 2, w - 5, top + h // 2), fill=colour + (255,))
+    return im
+
+def switch(w, h, pos, n, colour):
+    s = 4
+    im = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle((s, s, (w - 1) * s, (h - 1) * s), 6 * s, fill=WELL + (255,), outline=LINE + (255,), width=s)
+    step = (h - 6) / n
+    d.rounded_rectangle((4 * s, (3 + step * pos) * s, (w - 4) * s, (3 + step * (pos + 1)) * s), 4 * s, fill=colour + (255,))
+    return im.resize((w, h), Image.LANCZOS)
+
+def key(size, colour, down):
+    s = 4
+    im = Image.new("RGBA", (size * s, size * s), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    c, r = size * s / 2, size * s / 2 - 3 * s
+    d.ellipse((c - r, c - r, c + r, c + r), fill=(colour if down else lit(RAISED, 1.2)) + (255,), outline=(8, 8, 9, 255), width=s)
+    d.ellipse((c - r * 0.42, c - r * 0.42, c + r * 0.42, c + r * 0.42), fill=(TEXT if down else colour) + (255,))
+    return im.resize((size, size), Image.LANCZOS)

@@ -16,6 +16,9 @@ def picker_style(t):
     """A module's picker tile wears its family's looks (its pack.py PICKER_TILE)."""
     return getattr(_OF[t], "PICKER_TILE", None) if t in _OF else None
 
+def card_style(t):
+    return getattr(_OF[t], "CARD_STYLE", None) if t in _OF else None
+
 def brand(t):
     return _OF[t].NAME if t in _OF else NAME
 

@@ -37,6 +37,12 @@ A pack wraps each in a small source (see [`../basics/rack`](../basics/rack)) and
 Not hosted: lights, state a module keeps outside its parameters, its own displays, expanders. Each module's code and art licence
 must be checked: draw our own panels, and use no "VCV" in names.
 
+## Looks
+A pack draws its cards in the 100M's materials (flat art, then Blender renders) unless its `pack.py` says `CARD_STYLE =
+"studio"` (BASICS): then they are drawn by `tools/studio.py`, a colour per module type, with flat knobs, faders and switches.
+`THEME = "studio"` gives the rack's own parts (bottom row, empty slots, pages) the studio look; a studio theme's bottom row and
+empty case are still Blender renders (`render.sh`), and the patch plugs come from `render.sh plugs`.
+
 ## Module identity
 Each module is an entry of the pack's `registry()` (`src/cm/all.h`): a stable id (`sysm100.110`), the panel name, categories,
 a description. Saves hold the id of each slot's module (`m<slot>=<id>:<width>;` in the extra state, after `i1;`); the slot's

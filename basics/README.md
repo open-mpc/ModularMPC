@@ -21,11 +21,11 @@ of VCV Rack (GPL-3.0-or-later), unchanged but for the removal of their panel cod
 section 13 allows.
 
 **Not used:** Fundamental's panel artwork (CC BY-NC-ND 4.0) and the VCV name and logo (trademarks). The panels and layouts here
-are our own. BASICS is not affiliated with or endorsed by VCV.
+are our own (the studio theme, `../core/tools/studio.py`). BASICS is not affiliated with or endorsed by VCV.
 
 ## Building
     ./build.sh test     # fetch, check, skin, plugin (needs the SDK and zig), host test
-    ./render.sh         # Blender panels (Docker), then ./build.sh again
+    ./render.sh         # Blender bottom row and empty case (Docker; once also: ./render.sh plugs 48), then ./build.sh again
 
 The plugin is in `build/stage/pack/build/sd88me - VST - BASICS/` (the build is staged because the SDK only searches a plugin's
 `src/` for headers).

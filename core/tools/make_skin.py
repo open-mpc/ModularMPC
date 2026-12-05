@@ -37,12 +37,24 @@ if THEME:
 brand = getattr(PACK, "brand", lambda t: PACK.NAME)        # the name printed on a module's card
 GEN = os.path.abspath(os.environ["GEN"]) if os.environ.get("GEN") else ROOT       # where skins/ and src/*.h are written
 
-_descr = {}
-def descr(t):
-    if not _descr:
+_mods = {}
+def module_info(t):
+    if not _mods:
         for m in read_modules(os.path.join(ROOT, "build", "modules.txt")):
-            _descr[m["type"]] = m.get("descr", "")
-    return _descr[t]
+            _mods[m["type"]] = m
+    return _mods.get(t, {})
+
+def descr(t):
+    return module_info(t).get("descr", "")
+
+def studio_card(t):
+    """The type colour of a module whose card is the studio theme's (its pack's CARD_STYLE = "studio"), else None."""
+    style = getattr(PACK, "card_style", lambda t: getattr(PACK, "CARD_STYLE", None))
+    cats = module_info(t).get("categories")
+    if not cats or style(t) != "studio":
+        return None
+    import studio
+    return studio.TYPE[cats[0]]
 PAGE_W, PAGE_H = 1280, 628
 PX = CARD_PX                            # px per mm (4.6)
 UNIT, CARD_H = UNIT_PX, CARD_H_PX       # 320 x 562
@@ -175,6 +187,9 @@ def crowded(i, near):
     return i["scale"] == "10" and any(j["kind"] == "slider" and 0 < j["x"] - i["x"] < 11.2 and j["y0"] < i["y1"] and j["y1"] > i["y0"] for j in near)
 
 def panel_art(t, items, ink=False, units=1, near=None):
+    colour = studio_card(t)
+    if colour:
+        return studio.card(items, units, shown_name(t), brand(t), descr(t), colour, ink, int(units * UNIT), CARD_H, PX)
     if THEME and t == "STRIP":                  # the bottom row's legends in the theme's face
         with studio.type_face():
             return _panel_art(t, items, ink, units, near)
@@ -309,6 +324,8 @@ def blender_job(mods):
     for t in [m["type"] for m in mods] + ["blank", "blank1", "blank2"]:   # three wirings for the empty case, so neighbours differ
         empty = t.startswith("blank")
         units, items = (1, []) if empty else CARDS[t]
+        if not empty and studio_card(t):          # drawn, not rendered
+            continue
         w2 = int(units * UNIT * 2)
         ink = panel_art("" if empty else t, items, ink=True, units=units)
         name = "ink_%s.png" % t.lower().replace("-", "").replace(" ", "")
@@ -728,7 +745,11 @@ def picker_layer(types, P, units, lamp, mods=()):
             m = next(m for m in mods if m["type"] == name)
             return s((tw, th), name, descr(name), size_of(name), studio.TYPE[m["categories"][0]], on)
         with studio.type_face():
-            return tile_art(name, on, dual)
+            im = tile_art(name, on, dual)
+        m = next((m for m in mods if m["type"] == name), None)
+        if m:                                             # the type colour along the top, as on a studio card
+            ImageDraw.Draw(im).rectangle((10, 3, tw - 11, 8), fill=studio.TYPE[m["categories"][0]] + (255,))
+        return im
     def tile_art(name, on, dual):
         classic = style(name) == "100m"
         im = cap_image("tile", down=on, classic=classic)
@@ -750,6 +771,12 @@ def picker_layer(types, P, units, lamp, mods=()):
                 u = size_of(name)
                 draw.text(t, u, (im.width - 20 - draw.width(u, 14, 0.86)) * S, 34 * S, 14 * S, align="l", colour=ink)
         im.alpha_composite(t.resize(im.size, Image.LANCZOS))
+        if classic:                                       # a lamp in the module type's colour, in the panel's manner
+            kinds = {m["type"]: m["categories"][0] for m in mods}
+            if name in kinds:
+                big = Image.new("RGBA", (96, 96), (0, 0, 0, 0))
+                draw.led(big, 48, 48, 22, studio.TYPE[kinds[name]], on=True)
+                im.alpha_composite(big.resize((28, 28), Image.LANCZOS), (im.width - 31, 0))
         return im
     files, subs = {}, {}
     for n, name in enumerate(menu):
@@ -1013,6 +1040,8 @@ def main():
     # art
     arts = {}
     def art(t, units, flat):
+        if studio_card(t):
+            return flat()
         r = rendered("bg_%s.png" % t.lower().replace("-", "").replace(" ", ""))   # the Blender render (tools/blender/centum.py), else flat art
         return r.resize((int(units * UNIT), CARD_H), Image.LANCZOS).convert("RGB") if r is not None else flat()
     for m in mine:
@@ -1100,6 +1129,40 @@ def main():
             btn_imgs[key] = (save(on, "btn_%02x%02x%02x_on.png" % key), save(off, "btn_%02x%02x%02x_off.png" % key), dpx)
         return btn_imgs[key]
 
+    def studio_strip(kind, colour, *a):
+        """The studio cards' moving parts, drawn per type colour: the same frame sizes and places as the rendered ones."""
+        key = ("studio", kind, colour) + tuple(tuple(v) if isinstance(v, list) else v for v in a)
+        if key not in strips:
+            tag = "%02x%02x%02x" % colour
+            if kind == "slider":
+                track, = a
+                cw, ch = int(5.6 * PX) + 4, int(4.0 * PX) + 4
+                fr = [studio.slider(cw, track, ch, f, colour) for f in range(64)]
+                name = "st_slider_%d_%s.png" % (track, tag)
+            elif kind == "knob":
+                dmm, span, centred = a
+                size = int(round(dmm * PX * 0.92))
+                fr = [studio.knob(size, -span / 2 + span * f / 63, span, colour, centred) for f in range(64)]
+                name = "st_knob_%d_%d_%d_%s.png" % (size, span, centred, tag)
+            else:
+                values, orient = a
+                w, h = (int(v) for v in switch_size(len(values), orient))
+                fr = [studio.switch(w, h, values.index(f), len(values), colour) for f in range(len(values))]
+                name = "st_switch_%s_%s.png" % ("".join(map(str, values)), tag)
+            im = Image.new("RGBA", (fr[0].width, fr[0].height * len(fr)), (0, 0, 0, 0))
+            for n, f in enumerate(fr):
+                im.alpha_composite(f, (0, n * f.height))
+            strips[key] = (save(im, name), fr[0].width, fr[0].height, len(fr))
+        return strips[key]
+    def studio_held(colour):
+        key = ("studio held", colour)
+        if key not in strips:
+            dpx = int(7 * PX)
+            s = Image.new("RGBA", (dpx, dpx * 21), (0, 0, 0, 0))
+            for n in range(21):
+                s.alpha_composite(studio.key(dpx, colour, n > 0), (0, n * dpx))
+            strips[key] = (save(s, "st_held_%02x%02x%02x.png" % colour), dpx)
+        return strips[key]
     held_strips = {}
     def held(colour):
         key = tuple(colour)
@@ -1176,17 +1239,19 @@ def main():
                     continue
                 if i["kind"] == "slider":
                     tp = int(round((i["y1"] - i["y0"] - 6.0) * PX))      # the cap runs from the "0" tick to the "10" tick
-                    f, w, fh, n = slider_strip(tp)
+                    f, w, fh, n = studio_strip("slider", studio_card(t), tp) if studio_card(t) else slider_strip(tp)
                     ctl_layer.append(control(strip_def(f, w, fh, n), h, B_(x0 + i["x"] * PX - w / 2, (i["y0"] + 3.0) * PX - (fh - tp) / 2, w, fh), ind))
                 elif i["kind"] == "knob":
-                    f, w, fh, n = knob_strip(i["d"], 120 if i["marks"] and len(i["marks"]) == 5 else 270)
+                    span = 120 if i["marks"] and len(i["marks"]) == 5 else 270
+                    centred = bool(i["marks"] and len(i["marks"]) == 3)
+                    f, w, fh, n = studio_strip("knob", studio_card(t), i["d"], span, centred) if studio_card(t) else knob_strip(i["d"], span)
                     ctl_layer.append(control(strip_def(f, w, fh, n), h, B_(x0 + i["x"] * PX - w / 2, i["y"] * PX - fh / 2, w, fh), ind))
                 elif i["kind"] == "switch":
-                    f, w, fh, n = switch_strip(i["values"], i["orient"])
+                    f, w, fh, n = studio_strip("switch", studio_card(t), i["values"], i["orient"]) if studio_card(t) else switch_strip(i["values"], i["orient"])
                     o = "Vertical" if i["orient"] == "v" else "Horizontal"
                     ctl_layer.append(control(strip_def(f, w, fh, n, o), h, B_(x0 + i["x"] * PX - w / 2, i["y"] * PX - fh / 2, w, fh), ind))
                 elif i["kind"] == "button":
-                    f, dpx = held(i["colour"])
+                    f, dpx = studio_held(studio_card(t)) if studio_card(t) else held(i["colour"])
                     ctl_layer.append(entry("btn %d %s %d" % (k, t, cn), "Knob",
                                            {"version": 3, "knobType": "FilmStrip", "filmStrip": f, "numFrames": 21, "invert": False,
                                             "dragOrientation": "AbsoluteRotaryKnob", "handleName": "ResetOnGestureEnd/" + h},
