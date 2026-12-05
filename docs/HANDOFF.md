@@ -94,7 +94,7 @@ Read `docs/DESIGN.md` first (design plus the device results so far). This file i
   LOCAL ONLY: its skin uses the case photo with Roland marks: never commit `spike/skins` or publish the package.
   - Build: `cd spike && python3 tools/make_spike.py && python3 ~/mpc-plugin-builder-sdk-next/tools/build.py .`
   - Offline tests: `g++ -std=c++17 -fsanitize=address,undefined -I ~/mpc-plugin-builder-sdk-next/framework tests/gesture_test.cpp -o build/gesture_test -ldl && ./build/gesture_test build/native/patch-lab.so` (9/9 pass).
-  - Install: `python3 ~/mpc-plugin-builder-sdk-next/tools/mpc_remote.py <device address> --drive 1 --yes update "spike/build/sd88me - VST - Patch Lab"`,
+  - Install: `python3 ~/mpc-plugin-builder-sdk-next/tools/mpc_remote.py <device> --drive 1 --yes update "spike/build/sd88me - VST - Patch Lab"`,
     then the user removes and re-adds the plugin on its track (no MPC restart needed). Ask before any MPC restart.
   - Log: `/nvme/VST2 Plugins/sd88me - VST - Patch Lab/patchlab.log` (ssh; BusyBox, no `head -N`).
 - User verdict 2026-12-04: patching **works** (BOTH gesture, snap at the finger, CASES edge flip). The user tests with a mouse
