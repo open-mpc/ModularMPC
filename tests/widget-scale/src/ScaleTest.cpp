@@ -1,6 +1,10 @@
 // Widget-scale test (tests/widget-scale): SYSM-100's parameters and a skin with many more module types, no sound. Q-Links 1-8
 // choose the module in each screen column; every change and the rate of host calls go to scaletest.log in the plugin folder.
 // Uses the Patch Lab slot (uid S1Lb) that the device already lists, so it needs no MPC restart.
+#include <dirent.h>
+#include <dlfcn.h>
+#include <sys/stat.h>
+#include <vector>
 #include <atomic>
 #include <cstdarg>
 #include <chrono>
@@ -47,6 +51,7 @@ public:
 		worker_ = std::thread([this] {
 			int quiet = 0;
 			long long last = nowMs();
+			bool fetched = false, installed = false;
 			while (!quit_.load()) {
 				std::this_thread::sleep_for(std::chrono::milliseconds(20));
 				for (int k = 0; k < 8; ++k) { // a Q-Link turned: that column's module, told to the host as SYSM-100 does
@@ -59,6 +64,8 @@ public:
 					pushing_.store(-1);
 					logf("column %d -> type %d", k + 1, t);
 				}
+				if (!fetched && nowMs() - t0_ > 5000) { fetched = true; fetchTest(); }
+				if (!installed && nowMs() - t0_ > 20000) { installed = true; installSkin(); }
 				if (nowMs() - last < 1000) continue;
 				last = nowMs();
 				const int n = calls_.exchange(0);
@@ -101,6 +108,70 @@ private:
 		i.numInputs = 0;
 		i.numOutputs = 2;
 		return i;
+	}
+	// ---- test 2: a download from inside the plugin, through the system libcurl (as the Plugin Manager does)
+	static size_t onData(char *p, size_t sz, size_t n, void *ud) { static_cast<std::string *>(ud)->append(p, sz * n); return sz * n; }
+	void fetchTest()
+	{
+		void *h = dlopen("libcurl.so.4", RTLD_NOW | RTLD_LOCAL);
+		if (!h) { logf("download: no libcurl.so.4 (%s)", dlerror()); return; }
+		using Curl = void;
+		auto init = (Curl * (*)()) dlsym(h, "curl_easy_init");
+		auto setopt = (int (*)(Curl *, int, ...)) dlsym(h, "curl_easy_setopt");
+		auto perform = (int (*)(Curl *)) dlsym(h, "curl_easy_perform");
+		auto cleanup = (void (*)(Curl *)) dlsym(h, "curl_easy_cleanup");
+		auto err = (const char *(*)(int)) dlsym(h, "curl_easy_strerror");
+		if (!init || !setopt || !perform || !cleanup || !err) { logf("download: libcurl symbols missing"); return; }
+		const char *url = "https://open-mpc.github.io/catalog.json";
+		std::string body;
+		Curl *c = init();
+		setopt(c, 10002, url);                                  // URL
+		setopt(c, 52, 1L);                                      // FOLLOWLOCATION
+		setopt(c, 45, 1L);                                      // FAILONERROR
+		setopt(c, 10018, "mpc-rack-test/0.1");                  // USERAGENT
+		struct stat st {};
+		if (::stat("/etc/ssl/certs/ca-certificates.crt", &st) == 0) setopt(c, 10065, "/etc/ssl/certs/ca-certificates.crt"); // CAINFO
+		setopt(c, 78, 15L);                                     // CONNECTTIMEOUT
+		setopt(c, 20011, &ScaleTest::onData);                   // WRITEFUNCTION
+		setopt(c, 10001, &body);                                // WRITEDATA
+		const long long t = nowMs();
+		const int rc = perform(c);
+		cleanup(c);
+		if (rc) logf("download %s: FAILED: %s", url, err(rc));
+		else logf("download %s: OK, %zu bytes in %lld ms, starts: %.40s", url, body.size(), nowMs() - t, body.c_str());
+	}
+	// ---- test 1: the plugin rewrites its own skin (staged/ -> Plugin Skins/), each file by .new + rename, TUI.json last
+	static bool copyFile(const std::string &from, const std::string &to)
+	{
+		FILE *a = std::fopen(from.c_str(), "rb");
+		if (!a) return false;
+		FILE *b = std::fopen((to + ".new").c_str(), "wb");
+		if (!b) { std::fclose(a); return false; }
+		char buf[65536];
+		size_t n;
+		bool ok = true;
+		while ((n = std::fread(buf, 1, sizeof buf, a)) > 0) ok &= std::fwrite(buf, 1, n, b) == n;
+		std::fclose(a);
+		ok &= std::fclose(b) == 0;
+		return ok && std::rename((to + ".new").c_str(), to.c_str()) == 0;
+	}
+	void installSkin()
+	{
+		const std::string dir = mpc::detail::computePluginFolder(), staged = dir + "/staged", skins = dir + "/Plugin Skins";
+		struct stat st {};
+		if (::stat((skins + "/installed.txt").c_str(), &st) == 0) { logf("skin: already the rebuilt one (installed.txt)"); return; }
+		DIR *d = ::opendir(staged.c_str());
+		if (!d) { logf("skin: no staged/ folder"); return; }
+		std::vector<std::string> files;
+		while (dirent *e = ::readdir(d)) if (e->d_name[0] != '.' && std::strcmp(e->d_name, "TUI.json")) files.push_back(e->d_name);
+		::closedir(d);
+		files.push_back("TUI.json");
+		const long long t = nowMs();
+		int ok = 0;
+		for (const std::string &f : files) ok += copyFile(staged + "/" + f, skins + "/" + f);
+		FILE *m = std::fopen((skins + "/installed.txt").c_str(), "w");
+		if (m) { std::fputs("rebuilt by the plugin\n", m); std::fclose(m); }
+		logf("skin: %d of %zu files written in %lld ms: remove and re-add the plugin to see it", ok, files.size(), nowMs() - t);
 	}
 	void logf(const char *fmt, ...)
 	{

@@ -24,3 +24,13 @@ choice parameters, the first test's Q-Links did nothing). `scaletest.log` in the
 The 64-type run showed no memory change in the same log; recheck before relying on either memory figure.
 
 Reading: load and tab-switch time grow with the widget count; switching what a column shows costs almost nothing.
+
+## Install test (2026-12-05, MPC Live III, no restart)
+
+Version 0.0.4: the plugin ships with 21 types in a menu of 64 and a `staged/` set (30 types). While loaded it downloads
+`https://open-mpc.github.io/catalog.json` through the system libcurl at 5 s and copies `staged/` into its own `Plugin Skins/`
+at 20 s (each file by `.new` + rename, TUI.json last).
+- Download from inside the plugin: works (6 MB in 0.86 s).
+- After remove and re-add, the rebuilt skin shows, **including an image overwritten under its own name** (the bottom row's stamp):
+  MPC re-reads changed skin files, so installs need no new file names and no restart.
+- Positions past the installed types draw blank (black), as expected.
