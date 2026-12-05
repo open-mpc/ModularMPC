@@ -12,6 +12,10 @@ _OF = {t: p for p, c in zip(_PACKS, cards_of()) for t in c.CARDS}
 SINGLES = tuple(s for p in _PACKS for s in p.SINGLES)
 SHORT = {k: v for p in _PACKS for k, v in p.SHORT.items()}
 
+def picker_style(t):
+    """A module's picker tile wears its family's looks (its pack.py PICKER_TILE)."""
+    return getattr(_OF[t], "PICKER_TILE", None) if t in _OF else None
+
 def brand(t):
     return _OF[t].NAME if t in _OF else NAME
 

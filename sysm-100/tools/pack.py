@@ -3,6 +3,7 @@ from cards import CARDS, PX, UNIT_PX
 
 NAME = "SYSM-100"                       # printed on every panel
 UNIT = UNIT_PX
+PICKER_TILE = "100m"                    # in a combined rack's picker: the grey plate and cream buttons of this plugin
 # this plugin's own table: a place per module, bounds that fit its largest card (core/tools/make_skin.py RACK: the combined one's)
 PROFILE = dict(places=None, nctl=25, njack=40, nlamp=8, whole_wide=False)
 

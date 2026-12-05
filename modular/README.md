@@ -8,7 +8,8 @@ Private, like the rest of the repository.
   them).
 - **Look:** the studio theme (`core/tools/studio.py`): near-black and crimson, Titillium Web, a colour per module type in the
   picker and rack bar; empty slots show the case with its inside out of focus; the bottom row is a rendered case section. The
-  module cards keep their packs' own styles.
+  module cards keep their packs' own styles, and so do their tiles in the picker (a pack's `PICKER_TILE`: SYSM-100's grey
+  plate and cream buttons; BASICS' off-white plate under a band in the type colour).
 - **Picker:** tap a column's top plate. Filters: ALL, a family, or a type (oscillators, filters, ...); `< PREV` / `NEXT >` turn
   the pages; X closes. It reopens on the page it was left on.
 - **Patches:** a new instance holds BASICS' six-voice synth. The factory presets of both packs are included (the families' own

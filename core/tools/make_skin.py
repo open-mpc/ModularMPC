@@ -606,10 +606,10 @@ def ui_panel(name, n_opts):
     r = rendered("bg_%s.png" % name)
     return r.resize((w, h), Image.LANCZOS).convert("RGB") if r is not None else ui_ink(w, h, spec, ink=False).convert("RGB")
 
-def cap_image(kind, text="", down=False, red=False, size=None):
-    """A push cap with its legend: the Blender render (centum.py ui), else drawn."""
+def cap_image(kind, text="", down=False, red=False, size=None, classic=False):
+    """A push cap with its legend: the theme's, else (or classic) the Blender render (centum.py ui), else drawn."""
     w, h = next((w, h) for n, w, h in UI_CAPS + [UI_TILE] if n == kind)
-    if THEME:
+    if THEME and not classic:
         return studio.cap(kind, w, h, text, down, red, size)
     r = rendered("ui_%s_%s.png" % (kind, "down" if down else "up"))
     if r is not None:
@@ -636,8 +636,8 @@ def cap_image(kind, text="", down=False, red=False, size=None):
         im.alpha_composite(t.resize((w, h), Image.LANCZOS))
     return im
 
-def cap_files(key, kind, text, red=False, size=None):
-    return (save(cap_image(kind, text, True, red, size), "ui_%s_down.png" % key), save(cap_image(kind, text, False, red, size), "ui_%s_up.png" % key))
+def cap_files(key, kind, text, red=False, size=None, classic=False):
+    return (save(cap_image(kind, text, True, red, size, classic), "ui_%s_down.png" % key), save(cap_image(kind, text, False, red, size, classic), "ui_%s_up.png" % key))
 
 # ---- the module picker (drawn: MPC's MenuOverlay shows no items for a VST2 parameter, NOTES 2026-09-24) ----------------------------
 def picker_menu(types):
@@ -715,20 +715,24 @@ def picker_layer(types, P, units, lamp, mods=()):
     def size_of(t):
         u = units[t]
         return "HALF UNIT" if u == 0.5 else "%s UNIT%s" % ("%g" % u if u != 1.5 else "1 1/2", "S" if u > 1 else "")
+    # In a themed (combined) rack a module's tile wears its family's looks (pack.py picker_style): "100m", the family plugin's own
+    # tile and buttons; a function, the family's own drawing; None (and the Empty tile), the theme's.
+    style = lambda name: getattr(PACK, "picker_style", lambda t: None)(name) if THEME else None
     def tile(name, on, dual):
-        if not THEME:
+        s = style(name)
+        if s == "100m" or not THEME:
             return tile_art(name, on, dual)
+        if callable(s):
+            m = next(m for m in mods if m["type"] == name)
+            return s((tw, th), name, descr(name), size_of(name), studio.TYPE[m["categories"][0]], on)
         with studio.type_face():
-            im = tile_art(name, on, dual)
-        kinds = {m["type"]: m["categories"][0] for m in mods}
-        if name in kinds:
-            ImageDraw.Draw(im).rounded_rectangle((4, 10, 9, th - 12), 2, fill=studio.TYPE[kinds[name]] + (255,))
-        return im
+            return tile_art(name, on, dual)
     def tile_art(name, on, dual):
-        im = cap_image("tile", down=on)
+        classic = style(name) == "100m"
+        im = cap_image("tile", down=on, classic=classic)
         S = 3
         t = Image.new("RGBA", (im.width * S, im.height * S), (0, 0, 0, 0))
-        ink = (255, 255, 255) if THEME else (255, 190, 80) if on else (236, 236, 230)
+        ink = (255, 255, 255) if THEME and not classic else (255, 190, 80) if on else (236, 236, 230)
         if dual:
             draw.text(t, name, 18 * S, 31 * S, 32 * S, align="l", colour=ink)
             x = 18 + draw.width(name, 32, 0.86) + 12
@@ -751,7 +755,7 @@ def picker_layer(types, P, units, lamp, mods=()):
             files[name] = save(tile(name, False, True), "pick_%d_plate.png" % n)
             for kind, t in (("DUAL", name), ("SINGLE", name + "S")):
                 label_ = "%s  %s" % (kind, "%gU" % units[t] if units[t] != 1.5 else "1.5U")
-                subs[t] = cap_files("sub_%s" % t, "sub", label_, size=15)
+                subs[t] = cap_files("sub_%s" % t, "sub", label_, size=15, classic=style(name) == "100m")
         else:
             files[name] = (save(tile(name, True, False), "pick_%d_on.png" % n), save(tile(name, False, False), "pick_%d_off.png" % n))
     xon, xoff = cap_files("pick_x", "x", "X", red=True)
