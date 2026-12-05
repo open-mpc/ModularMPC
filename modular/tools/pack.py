@@ -1,0 +1,27 @@
+"""What makes the skin ModularMPC's (core/tools/make_skin.py imports this and cards.py): each pack's names and Q-Link layouts,
+in the combined rack's profile."""
+from cardlib import UNIT_PX
+from packs import cards_of, pack_of
+
+NAME = "ModularMPC"                     # on the plugin's own pages; a card carries its pack's name
+UNIT = UNIT_PX
+PROFILE = "rack"                        # core/tools/make_skin.py RACK
+_PACKS = pack_of()
+_OF = {t: p for p, c in zip(_PACKS, cards_of()) for t in c.CARDS}
+SINGLES = tuple(s for p in _PACKS for s in p.SINGLES)
+SHORT = {k: v for p in _PACKS for k, v in p.SHORT.items()}
+
+def brand(t):
+    return _OF[t].NAME if t in _OF else NAME
+
+def shown_name(t):
+    return _OF[t].shown_name(t) if t in _OF else t
+
+def short_control(n, t):
+    return _OF[t].short_control(n, t) if t in _OF else n
+
+def section_spans(t, w):
+    return _OF[t].section_spans(t, w)
+
+def qlink_layout():
+    return {t: v for p in _PACKS for t, v in p.qlink_layout().items()}

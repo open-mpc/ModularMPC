@@ -51,6 +51,9 @@ start only on whole-unit columns (a free half column goes before them). `RACK_PR
 pack that way; `tests/rack.sh` (run in a pack's folder after its build) checks it. Cable ends are saved as slot x jacks-per-module
 + jack, so a profile's bounds must never change once saves exist.
 
-Not yet: the combined plugin itself, and a picker for more than about 19 tiles (it needs paging or filters).
+The rack profile's picker is paged: one set of widgets with filters by family and type (`pk_view`: the page shown, `pk_pick`:
+the choice for the column in `ui_open`). Families keep one page per column. A pack whose build needs open-source modules sources
+`tools/stage.sh` (see [`../modular/build.sh`](../modular/build.sh)); the combined plugin takes each pack's `src/cm/entries.h`,
+`tools/cards.py` and `tools/pack.py`.
 
 A pack's `build.sh` shows the order. Fonts: Liberation Sans (SIL Open Font License).

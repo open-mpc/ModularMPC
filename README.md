@@ -8,6 +8,9 @@ and later one combined plugin whose rack takes modules from every family.
 
 Shared by every family: [`core/`](core/README.md).
 
+## The combined plugin
+[`modular/`](modular/README.md): **ModularMPC**, one rack for every family's modules, with a filtered module picker.
+
 ## Families
 
 | Folder | Plugin | Modelled on | State |

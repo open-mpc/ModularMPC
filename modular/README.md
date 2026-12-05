@@ -1,0 +1,24 @@
+# ModularMPC (the combined plugin)
+
+One rack that takes the modules of every pack: SYSM-100's 21 and BASICS' 5. **State: built and tested on the PC only.**
+Private, like the rest of the repository.
+
+- **Rack:** as the families' own ([SYSM-100's manual](../sysm-100/README.md) for patching, scrolling, Q-Links and presets), in the
+  combined profile: 64 module places, and cards of 3 units and more start on whole-unit columns (a free half column goes before
+  them).
+- **Picker:** tap a column's top plate. Filters: ALL, a family, or a type (oscillators, filters, ...); `< PREV` / `NEXT >` turn
+  the pages; X closes. It reopens on the page it was left on.
+- **Patches:** a new instance holds BASICS' six-voice synth. The factory presets of both packs are included (the families' own
+  plugins keep theirs).
+- **Mixing families:** cables work between them. A SYSM-100 module anywhere in the rack puts the whole rack at twice the sample
+  rate. Pitch voltages differ: SYSM-100's keyboard (MIDI-CV) has 0 V at note 36 and BASICS' KEYS at note 60, so feed each
+  family's oscillators from its own keyboard module, or retune. A SYSM-100 module takes the first voice of a polyphonic cable.
+
+## Building
+    (cd ../sysm-100 && ./render.sh) && (cd ../basics && ./render.sh)   # the cards' renders, once
+    ./build.sh test       # then ./render.sh (the picker and settings pages) and ./build.sh again
+
+The plugin is in `build/stage/pack/build/sd88me - VST - ModularMPC/`. Licences: AGPL-3.0; the BASICS modules' code is GPL-3.0
+(see [`../basics`](../basics/README.md)).
+
+Not yet: installing and removing modules (the plugin rebuilding its own skin), the download catalog.

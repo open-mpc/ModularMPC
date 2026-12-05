@@ -2696,6 +2696,8 @@ constexpr int k_pr_info = 2596;
 constexpr int k_pr_row0 = 2597;
 constexpr int k_pr_prev = 2605;
 constexpr int k_kb_k00 = 2610;
+constexpr int k_pk_view = -1;
+constexpr int k_pk_pick = -1;
 constexpr int kSlotStride = 26, kViewStride = 74;
 constexpr int kViewJackOffset = 26, kViewLampOffset = 66, kViewLamps = 8;
 } // namespace prm

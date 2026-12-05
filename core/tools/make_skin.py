@@ -22,11 +22,16 @@ from pack import SINGLES, shown_name
 CATEGORIES = ("oscillators", "filters", "amplifiers", "envelopes", "modulators", "utilities", "sequencers", "effects")
 # The combined rack's fixed bounds: its parameter table is the same whatever is installed. Wide cards (3 units and up) start
 # only on whole-unit columns there, so the skin carries them at half the columns.
-RACK = dict(places=64, nctl=32, njack=48, nlamp=16, whole_wide=True)
+RACK = dict(places=64, nctl=32, njack=48, nlamp=16, whole_wide=True, paged=True)
+# paged: the picker is one set of widgets with family and type filters and pages (pk_view picks the page shown, pk_pick the
+# choice, applied to the column in ui_open); else a page of every module per column.
+PK_VIEWS = 64                                 # pages the parameter table allows for
 # A family plugin has a place per module of its own and its own bounds (pack.py PROFILE). RACK_PROFILE=1 builds the pack as
 # installed into the combined rack instead (core/tests); INSTALLED=id,id,... installs only those.
 RACKED = os.environ.get("RACK_PROFILE") == "1"
-PROFILE = RACK if RACKED else PACK.PROFILE
+PROFILE = RACK if RACKED or PACK.PROFILE == "rack" else PACK.PROFILE
+PAGED = PROFILE.get("paged", False)
+brand = getattr(PACK, "brand", lambda t: PACK.NAME)        # the name printed on a module's card
 GEN = os.path.abspath(os.environ["GEN"]) if os.environ.get("GEN") else ROOT       # where skins/ and src/*.h are written
 
 _descr = {}
@@ -148,7 +153,10 @@ def full_params(types):
             P.append(("h%d_%02dx" % (c, i), "puck", 0)); P.append(("h%d_%02dy" % (c, i), "puck", 0))
     P.append(("ui_open", "int", (0, COLS, 0)))   # the module picker: 0 closed, k + 1 open for column k (MPC's MenuOverlay is empty for VST2)
     P.append(("pview", "bool", 0))   # set by the plugin: cables drawn in full (CABLES, MAP, or one in the hand), over the controls
-    return P + preset_params()
+    P += preset_params()
+    if PAGED:                    # (after the preset page's: not saved in presets)
+        P += [("pk_view", "int", (0, PK_VIEWS - 1, 0)), ("pk_pick", "int", (0, len(types) + 1, 0))]
+    return P
 
 # ---- art ----------------------------------------------------------------------------------------------------------------------
 def mm(v):
@@ -180,7 +188,7 @@ def panel_art(t, items, ink=False, units=1, near=None):
     elif t and units < 1:      # a half-width card: its name alone
         draw.text(im, t, mm(wmm / 2), mm(6.0), mm(4.0), squeeze=0.86)
     elif t:
-        draw.text(im, PACK.NAME, mm(11), mm(6.2), mm(3.0), align="l", squeeze=0.80)
+        draw.text(im, brand(t), mm(11), mm(6.2), mm(3.0), align="l", squeeze=0.80)
         draw.text(im, shown_name(t), mm(36), mm(5.8), mm(5.0), align="l", squeeze=0.86)
         if units > 1:      # what the module is, after its number (a one-unit card's name already says it)
             draw.text(im, descr(t), mm(36) + draw.width(shown_name(t), mm(5.0), 0.86) + mm(5), mm(6.2), mm(3.0), align="l")
@@ -518,6 +526,13 @@ CABLES_LAMP = (1228, 13)              # in the bottom row
 SET = dict(rows=8, rx=668, rw=578, ry=148, rh=44, by=520)
 PICK_COLS, PICK_GAP = 4, 10
 
+PG_COLS, PG_ROWS, PG_TOP = 4, 3, 164           # the paged picker: tiles under the title and two rows of filters
+
+def paged_geom():
+    pw = PG_COLS * UI_TILE[1] + (PG_COLS + 1) * PICK_GAP + 24
+    ph = PG_TOP + PG_ROWS * (UI_TILE[2] + PICK_GAP) + 62
+    return pw, ph, (PAGE_W - pw) // 2, max(2, (CARD_H - ph) // 2)
+
 def picker_geom(n_opts):
     rows = (n_opts + PICK_COLS - 1) // PICK_COLS
     tw, th = UI_TILE[1], UI_TILE[2]
@@ -542,7 +557,7 @@ def ui_panels(n_opts):
         s["lamps"].append((646, y + 18, AMBER))
     k = dict(texts=[("brand", PACK.NAME, 52, 30, 17, "l"), ("title", "NAME THE PRESET", 170, 28, 28, "l"), ("rule", "", 36, 56, PAGE_W - 36, "")],
              lamps=[], windows=[(40, 70, PAGE_W - 80, 60)], screws=corner(PAGE_W, PAGE_H))
-    pw, ph, _, _ = picker_geom(n_opts)
+    pw, ph, _, _ = paged_geom() if PAGED else picker_geom(n_opts)
     p = dict(texts=[("brand", PACK.NAME, 44, 28, 15, "l"), ("title", "CHOOSE A MODULE", 148, 27, 22, "l"), ("rule", "", 32, 50, pw - 100, "")],
              lamps=[], windows=[], screws=corner(pw, ph))
     return {"ui_settings": (PAGE_W, PAGE_H, s), "ui_keyboard": (PAGE_W, PAGE_H, k), "ui_picker": (pw, ph, p)}
@@ -616,7 +631,58 @@ def picker_menu(types):
     """The picker's tiles: Empty, then a tile per module; a single version shares its dual's tile if both are there."""
     return ["Empty"] + [t for t in types if shown_name(t) == t or shown_name(t) not in types]
 
-def picker_layer(types, P, units, lamp):
+def paged_picker(types, P, units, tile_of, mods):
+    """The combined rack's picker: filters (all, a family, a type) and pages, all static: pk_view is the page shown (0: closed;
+    the plugin opens it with ui_open), set by the filter, arrow and close buttons; a module's button sets pk_pick."""
+    opts = ["Empty"] + types
+    menu = picker_menu([t for t in types if t])
+    info = {m["type"]: m for m in mods}
+    fam = lambda t: brand(t)
+    families = list(dict.fromkeys(fam(m["type"]) for m in mods))
+    row1 = [("ALL", menu)] + [(f, [t for t in menu if t != "Empty" and fam(t) == f]) for f in families]
+    row2 = [(c.upper(), [t for t in menu if t != "Empty" and c in info[t]["categories"]]) for c in CATEGORIES]
+    row2 = [f for f in row2 if f[1]]
+    per = PG_COLS * PG_ROWS
+    pages, first = [], {}                     # (filter, tiles, page number, pages)
+    for name, items in row1 + row2:
+        n = (len(items) + per - 1) // per
+        first[name] = len(pages)
+        pages += [(name, items[i * per:(i + 1) * per], i, n) for i in range(n)]
+    assert len(pages) < PK_VIEWS, "too many picker pages"
+    pw, ph, px0, py0 = paged_geom()
+    panel = ui_panel("ui_picker", 0).convert("RGBA")
+    ImageDraw.Draw(panel).rectangle((0, 0, pw - 1, ph - 1), outline=(6, 6, 7, 255), width=4)
+    pfile = save(panel.convert("RGB"), "picker.png")
+    clear = save(Image.new("RGBA", (8, 8), (255, 255, 255, 3)), "clear.png")
+    sw, sh = next((w, h) for n, w, h in UI_CAPS if n == "sub")
+    chips = {name: (save(cap_image("sub", name, True, True, 13), "ui_chip_%d_on.png" % n),       # (the filter shown: red)
+                    save(cap_image("sub", name, False, False, 13), "ui_chip_%d_off.png" % n)) for n, (name, _) in enumerate(row1 + row2)}
+    arrows = {t: cap_files("pk_" + k, "sub", t, size=18) for k, t in (("prev", "< PREV"), ("next", "NEXT >"))}
+    xon, xoff = cap_files("pick_x", "x", "X", red=True)
+    out = []
+    for v, (name, items, i, n) in enumerate(pages):
+        ind = ["IndexedEnabling/%d/%d/%s" % (v + 1, PK_VIEWS, P["pk_view"])]      # page v is value v + 1
+        out.append(image("picker page %d" % v, pfile, B_(px0, py0, pw, ph), ind=ind))
+        for r, row in enumerate((row1, row2)):
+            x = px0 + 20
+            for other, _ in row:
+                box = B_(x, py0 + 58 + r * (sh + 6), sw, sh)
+                out.append(image("chip %d %s" % (v, other), chips[other][0 if other == name else 1], box, ind=ind))
+                out.append(button("filter %d %s" % (v, other), clear, clear, P["pk_view"], box, first[other] + 1, PK_VIEWS, ind=ind))
+                x += sw + 4
+        for m, t in enumerate(items):
+            x = px0 + 12 + PICK_GAP + (m % PG_COLS) * (UI_TILE[1] + PICK_GAP)
+            y = py0 + PG_TOP + (m // PG_COLS) * (UI_TILE[2] + PICK_GAP)
+            out += tile_of(t, x, y, ind, opts, "page %d" % v, P["pk_pick"], len(types) + 2, 1)
+        yb = py0 + ph - 54
+        if i:
+            out.append(button("pk prev %d" % v, arrows["< PREV"][0], arrows["< PREV"][1], P["pk_view"], B_(px0 + 20, yb, sw, sh), v, PK_VIEWS, ind=ind))
+        if i < n - 1:
+            out.append(button("pk next %d" % v, arrows["NEXT >"][0], arrows["NEXT >"][1], P["pk_view"], B_(px0 + pw - 20 - sw, yb, sw, sh), v + 2, PK_VIEWS, ind=ind))
+        out.append(button("pick close %d" % v, xon, xoff, P["pk_view"], B_(px0 + pw - 104, py0 + 9, 60, 40), 0, PK_VIEWS, ind=ind))
+    return out
+
+def picker_layer(types, P, units, lamp, mods=()):
     opts = ["Empty"] + types                          # a button's id is its place among the view parameter's choices
     nview = len(menus(types)[1])
     menu = picker_menu([t for t in types if t])       # one tile each
@@ -660,6 +726,21 @@ def picker_layer(types, P, units, lamp):
         else:
             files[name] = (save(tile(name, True, False), "pick_%d_on.png" % n), save(tile(name, False, False), "pick_%d_off.png" % n))
     xon, xoff = cap_files("pick_x", "x", "X", red=True)
+    def tiles(name, x, y, ind, opts, key, handle, group, offset):
+        """A module's tile (one button, or a plate with DUAL and SINGLE buttons); a button's value is its place + offset."""
+        out = []
+        if name in SINGLES and name + "S" in opts:
+            out.append(image("pick %s %s" % (key, name), files[name], B_(x, y, tw, th), ind=ind))
+            for m, t in enumerate((name, name + "S")):
+                on, off = subs[t]
+                out.append(button("pick %s %s" % (key, t), on, off, handle, B_(x + 6 + m * (sw + 2), y + th - sh - 6, sw, sh),
+                                  opts.index(t) + offset, group, ind=ind))
+        else:
+            on, off = files[name]
+            out.append(button("pick %s %s" % (key, name), on, off, handle, B_(x, y, tw, th), opts.index(name) + offset, group, ind=ind))
+        return out
+    if PAGED:
+        return paged_picker(types, P, units, tiles, mods)
     out = []
     for k in range(COLS):
         ind = ["IndexedEnabling/%d/%d/%s" % (k + 1, COLS + 1, P["ui_open"])]
@@ -667,15 +748,7 @@ def picker_layer(types, P, units, lamp):
         for n, name in enumerate(menu):
             x = px0 + 12 + PICK_GAP + (n % PICK_COLS) * (tw + PICK_GAP)
             y = py0 + 64 + PICK_GAP + (n // PICK_COLS) * (th + PICK_GAP)
-            if name in SINGLES and name + "S" in opts:
-                out.append(image("pick %d %s" % (k, name), files[name], B_(x, y, tw, th), ind=ind))
-                for m, t in enumerate((name, name + "S")):
-                    on, off = subs[t]
-                    out.append(button("pick %d %s" % (k, t), on, off, P["v%d_module" % k], B_(x + 6 + m * (sw + 2), y + th - sh - 6, sw, sh),
-                                      opts.index(t), nview, ind=ind))
-            else:
-                on, off = files[name]
-                out.append(button("pick %d %s" % (k, name), on, off, P["v%d_module" % k], B_(x, y, tw, th), opts.index(name), nview, ind=ind))
+            out += tiles(name, x, y, ind, opts, "%d" % k, P["v%d_module" % k], nview, 0)
         out.append(button("pick close %d" % k, xon, xoff, P["ui_open"], B_(px0 + pw - 104, py0 + 9, 60, 40), 0, COLS + 1, ind=ind))
     return out
 
@@ -1204,7 +1277,7 @@ def main():
     save(Image.new("RGBA", (6, 6), (255, 255, 255, 3)), "touch_puck.png")
     touch = [xypad("touch", "ResetOnGestureEnd/" + P["tcx"], "ResetOnGestureEnd/" + P["tcy"], "touch_puck.png", B_(0, 0, PAGE_W, PAGE_H))]
 
-    picker = picker_layer(types, P, {t: CARDS[t][0] for t in installed}, lamp)
+    picker = picker_layer(types, P, {t: CARDS[t][0] for t in installed}, lamp, mine)
     # full cables go over the controls (with their own touch pad above them); otherwise the controls sit on top of the touch pad
     touch_top = [xypad("touch top", "ResetOnGestureEnd/" + P["tcx"], "ResetOnGestureEnd/" + P["tcy"], "touch_puck.png", B_(0, 0, PAGE_W, PAGE_H),
                        ind=["IndexedEnabling/1/2/%s" % P["pview"]])]
@@ -1241,8 +1314,8 @@ def main():
     h.append("};")
     for name in ("status", "patching", "cables", "map", "scroll", "prev", "next", "tcx", "tcy", "drag_x", "drag_y", "drag_col", "clear", "quality",
                  "pv00", "hv0", "out_level", "limit", "focus_req", "bv00", "cnv", "bg00x", "cn0x", "q01", "w00", "s00_module", "v0_module", "x_j01",
-                 "p0_000x", "h0_00x", "ui_open", "pview", "kb_open", "kb_name", "pr_sel", "pr_info", "pr_row0", "pr_prev", "kb_k00"):
-        h.append("constexpr int k_%s = %d;" % (name, pid[name]))
+                 "p0_000x", "h0_00x", "ui_open", "pview", "kb_open", "kb_name", "pr_sel", "pr_info", "pr_row0", "pr_prev", "kb_k00", "pk_view", "pk_pick"):
+        h.append("constexpr int k_%s = %d;" % (name, pid.get(name, -1)))
     h += ["constexpr int kSlotStride = %d, kViewStride = %d;" % (pid["s01_module"] - pid["s00_module"], pid["v1_module"] - pid["v0_module"]),
           "constexpr int kViewJackOffset = %d, kViewLampOffset = %d, kViewLamps = %d;" % (pid["v0_j01"] - pid["v0_module"], pid["v0_l1"] - pid["v0_module"], NLAMP), "} // namespace prm", ""]
     open(os.path.join(GEN, "src", "params.h"), "w").write("\n".join(h))

@@ -96,6 +96,14 @@ half, 1.5 and 2-unit cards anywhere. Grid-snapped panels and a focus view were d
 - For step 3: the picker needs paging / filters beyond about 19 tiles; `layout.h` is still compiled in, so the on-device skin
   rebuild must also load the layout at run time.
 
+## Step 3, parts 1 and 2 (2026-12-05, PC only)
+
+[`modular/`](../modular/README.md): the combined ModularMPC plugin (uid MMPC) with both packs compiled in, the rack profile, a
+paged picker with family and type filters, and both factory banks (36 presets, all load and sound in the host test). 4165 + 85
+widgets, TUI.json 3.3 MB, 25 MB installed. Next: part 3, install / remove modules (skin rebuilt on the device; `layout.h` must
+become data), then step 4 (catalog). Open: the families' pitch references differ (see modular/README.md); BASICS was installed
+on the Live III (no restart) and awaits the user's test, as does the updated SYSM-100.
+
 ## VCV support (user's decision 2026-12-05: include it)
 
 Done, PC only: polyphonic cables, 1x rate for self-anti-aliasing modules, `MidiPoly`, `core/src/cm/hosted.h` +

@@ -250,7 +250,8 @@ public:
 		for (int i = prm::k_s00_module; i < prm::k_v0_module; ++i) dirty_[size_t(i)].store(0);
 		for (int i = prm::k_v0_module; i < prm::k_v0_module + NV * prm::kViewStride; ++i) dirty_[size_t(i)].store(0);
 		for (int i = 0; i < lay::kQ; ++i) dirty_[size_t(prm::k_q01 + i)].store(0);
-		for (int i : {int(prm::k_ui_open), int(prm::k_focus_req), int(prm::k_clear)}) dirty_[size_t(i)].store(0);
+		for (int i : {int(prm::k_ui_open), int(prm::k_focus_req), int(prm::k_clear), int(prm::k_pk_view), int(prm::k_pk_pick)})
+			if (i >= 0) dirty_[size_t(i)].store(0);
 		for (int i = prm::k_kb_open; i < prm::k_kb_k00 + cm::PresetUi::kKeys; ++i) dirty_[size_t(i)].store(0);
 		for (int i = 0; i < kTaps; ++i) taps_[i].store(0);
 		closeKeyboard_.store(true);
@@ -1013,6 +1014,12 @@ private:
 		for (int c = 0; c < lay::kColours; ++c) pushValue(prm::k_hv0 + c, c == col ? 1.f : 0.f);
 	}
 
+	void closePicker()
+	{
+		pushValue(prm::k_ui_open, 0.f);
+		if (prm::k_pk_view >= 0) pushValue(prm::k_pk_view, 0.f);
+	}
+
 	// ---- parameters that changed (host, skin) -----------------------------------------------------------------------------
 	void handleDirty()
 	{
@@ -1046,12 +1053,23 @@ private:
 		for (int i = 0; i < prm::kNum; ++i) {
 			if (!dirty_[size_t(i)].exchange(0)) continue;
 			pushed_[size_t(i)] = values_[size_t(i)]->load();
-			if (i == prm::k_ui_open) {   // a covered column's plate opens the picker of the card over it
+			if (prm::k_pk_view >= 0 && i == prm::k_pk_view) { // the paged picker: a filter or arrow, or 0 from its X
+				if (getInt(i)) pickerPage_ = getInt(i);
+				else pushValue(prm::k_ui_open, 0.f);
+			} else if (prm::k_pk_pick >= 0 && i == prm::k_pk_pick) { // a module chosen in it, for the column it was opened on
+				const int v = getInt(i), k = getInt(prm::k_ui_open) - 1;
+				if (v > 0) {
+					if (k >= 0 && k < NV && colSlot_[k] >= 0) setSlotModule(colSlot_[k], v - 1, true);
+					pushValue(i, 0.f);
+					closePicker();
+				}
+			} else if (i == prm::k_ui_open) {   // a covered column's plate opens the picker of the card over it
 				int k = getInt(i) - 1;
 				if (k >= 0 && k < NV && (colSlot_[k] == kColCovered || colSlot_[k] == kColMissing)) {
 					while (k > 0 && colSlot_[k] < 0) --k;
 					pushValue(i, float(k + 1));
 				}
+				if (prm::k_pk_view >= 0) pushValue(prm::k_pk_view, getInt(prm::k_ui_open) ? float(pickerPage_) : 0.f);
 			} else if (i == prm::k_scroll) {
 				if (getInt(i) != first_) scrollTo(getInt(i));
 			} else if (i == prm::k_pr_sel) {
@@ -1077,7 +1095,7 @@ private:
 				if (o == 0) {
 					if (s >= 0 && getInt(i) <= lay::kTypes) setSlotModule(s, getInt(i), true);   // (Missing, Gap, Covered are the screen's)
 					else syncView(k);
-					pushValue(prm::k_ui_open, 0.f);   // the picker closes once a module is chosen
+					closePicker();   // the picker closes once a module is chosen
 				}
 				else if (o <= NC && s >= 0) setControl(s, o - 1, get(i), i);
 			}
@@ -1273,6 +1291,7 @@ private:
 	std::vector<std::string> slotId_, pendingIds_; // patchMu_ for writing: each slot's module id (kept while it is missing)
 	std::vector<int> missingHalves_, pendingHalves_;
 	bool haveIds_ = false;
+	int pickerPage_ = 1;
 	std::mutex rackMu_, patchMu_, statusMu_;
 	std::vector<Cable> cables_;
 	std::vector<bool> chained_;
