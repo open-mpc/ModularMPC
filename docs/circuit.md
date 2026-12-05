@@ -150,9 +150,17 @@ across 100k B sliders, buffered. The adjustment's VR11 reads "10.5 +-10 mV" (kep
   C65 2.2 uF) then IC10 (GATE TIME VR10 2M A, C66 2.2 uF): 1.1 RC = 0.24 ms - 4.8 s each (spec 0.3 ms - 6 s). GATE OUT 0 / +15 V.
 
 ## 165: dual portamento (165/173/174 notes p.2-4; `m165.h`)
-A comparator and an OTA integrator (BA662, C5 0.1 uF): **linear glides**, not RC. Time defined by the adjustment as 0 -> +5 V: 2 ms -
-5 s (spec), log over the slider (the expo converter's law not derived). MPX IN (> 3.5 V) picks MPX instead of INITIAL. PORTAMENTO CV
-IN divides the rate (1/x divider): time x V / 5 V (the 5 V reference **assumed**). CV IN normalled to the keyboard bus.
+A comparator and an OTA integrator (BA662, C5 0.1 uF): **linear glides**, not RC. CV IN normalled to the keyboard bus.
+- Rate: IC4A / Q6 make the integrator's current **linearly**: a floor (MAX TIME TM6 through R31 4.7M) plus the INITIAL or MPX wiper
+  (IC4B, MIN TIME TM1 + R32 18k). MPX IN (> 3.5 V) picks MPX.
+- Pots: 100k A fed from TP-1 at terminal 3, R6 220 to ground at the LONG end, R5 1k from wiper to terminal 1. A taper 15 % at mid
+  (assumed: "A" only). The result is not a plain log law: about 3 - 70 ms over the bottom tenth, 70 - 320 ms across the middle,
+  320 ms - 1 s over the top tenth (5 V times).
+- PORTAMENTO CV: the empty jack is **grounded**, clamps -0.6 / +10.8 V. IC2A (R23 100k, R50 1.5M to -15 V, R44 2.2M and diode legs
+  27k/270k, 33k/259k, 120k/470k, 680k/1.2M to -15 V) makes about 4.5 / V; IC1 (BA662, 100k / 470 in) turns it into TP-1. TP-1 falls to
+  2 % of its 0 V value at 10 V.
+- Trimmed as the adjustment (p.4) says: INITIAL 10, 0 -> 5 V in **1 s at 0 V** and **5 s at 10 V** on PORTAMENTO CV. That fixes the two
+  constants; SHORT then comes out at 2.7 ms (spec 2 ms). So the spec's 5 s needs 10 V at the jack.
 
 ## 173: signal gates and multiples (p.5; `m173.h`)
 Buffer, JFET switch (with a capacitor on its gate: 1 ms assumed), buffer. Open while GATE IN > 3.5 V, or the inverted GATE IN is

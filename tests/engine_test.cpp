@@ -756,31 +756,52 @@ int main()
 	}
 	std::printf("-- 165\n");
 	{
+		auto rise = [&](double slider, double porta) { // seconds for 0 -> 5 V; porta < 0: the jack empty
+			Module165 m;
+			m.prepare(kFs);
+			wire(m, Module165::kCvIn, srcA);
+			if (porta >= 0) {
+				srcB.out = porta;
+				wire(m, Module165::kPortaCv, srcB);
+			}
+			m.set("CH-1 INITIAL", slider);
+			srcA.out = 0;
+			m.tick(Bus());
+			srcA.out = 5;
+			int n = 0;
+			while (m.jacks[Module165::kCvOut].out < 4.999 && n < int(10 * kFs)) {
+				m.tick(Bus());
+				++n;
+			}
+			return n / kFs;
+		};
+		check("INITIAL 10, nothing at PORTAMENTO CV: 0 -> 5 V, s (the notes' trim: 1)", rise(1, -1), 0.99, 1.01);
+		check("0 V at PORTAMENTO CV is the same as nothing, s", rise(1, 0), 0.99, 1.01);
+		check("INITIAL 10, 10 V at PORTAMENTO CV, s (the notes' trim: 5)", rise(1, 10), 4.95, 5.05);
+		check("INITIAL 0, s (spec 2 ms)", rise(0, -1), 0.0018, 0.0032);
+		check("INITIAL 5, s", rise(0.5, -1), 0.18, 0.21);
+		check("more volts at PORTAMENTO CV glide longer: 5 V against 2 V", rise(0.5, 5) / rise(0.5, 2), 1.3, 4.0);
+
 		Module165 m;
 		m.prepare(kFs);
 		wire(m, Module165::kCvIn, srcA);
-		m.set("CH-1 INITIAL", 0.5);
+		m.set("CH-1 INITIAL", 1);
 		srcA.out = 0;
 		m.tick(Bus());
 		srcA.out = 5;
-		int n = 0;
-		while (m.jacks[Module165::kCvOut].out < 4.999 && n < int(10 * kFs)) {
+		for (int i = 0; i < int(kFs); ++i)
 			m.tick(Bus());
-			++n;
-		}
-		const double t = 0.002 * std::pow(2500.0, 0.5);
-		check("0 -> 5 V at INITIAL 5, s (2 ms .. 5 s, log)", n / kFs, t * 0.99, t * 1.01);
 		srcA.out = 2.5;
-		for (int i = 0; i < int(t / 4 * kFs); ++i)
+		for (int i = 0; i < int(0.25 * kFs); ++i)
 			m.tick(Bus());
 		check("linear glide: half way down in a quarter of the 5 V time", m.jacks[Module165::kCvOut].out, 3.7, 3.8);
 		wire(m, Module165::kMpx, srcB);
 		srcB.out = 10;
 		m.set("CH-1 MPX", 0);
 		srcA.out = 0;
-		for (int i = 0; i < int(0.003 * kFs); ++i)
+		for (int i = 0; i < int(0.006 * kFs); ++i)
 			m.tick(Bus());
-		check("MPX IN high selects the MPX time (2 ms)", m.jacks[Module165::kCvOut].out, -0.001, 0.001);
+		check("MPX IN high selects the MPX time (SHORT)", m.jacks[Module165::kCvOut].out, -0.001, 0.001);
 	}
 	std::printf("-- 173\n");
 	{
