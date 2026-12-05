@@ -123,7 +123,7 @@ def panel_art(t, items, ink=False, units=1, near=None):
     strip = t == "STRIP"
     W, H = int(units * UNIT), STRIP_H if strip else CARD_H
     near = items if near is None else near
-    im = Image.new("RGBA", (W * S, H * S), (0, 0, 0, 0) if ink else draw.PANEL + (255,))
+    im = Image.new("RGBA", (W * S, H * S), (0, 0, 0, 0) if ink else (draw.CASE if strip else draw.PANEL) + (255,))
     d = ImageDraw.Draw(im)
     if not ink:
         d.rectangle((0, 0, im.width - 1, im.height - 1), outline=draw.PANEL_EDGE + (255,), width=S * 2)
@@ -213,6 +213,23 @@ def panel_art(t, items, ink=False, units=1, near=None):
     if ink:
         return im.resize((W * 2, H * 2), Image.LANCZOS)
     return im.resize((W, H), Image.LANCZOS).convert("RGB")
+
+def edged(im):
+    """A card's art with its edge picked out: a black seam round the plate (two cards side by side leave a 4 px gap), then a lit
+    chamfer on the top and left and a shaded one on the bottom and right."""
+    im = im.convert("RGBA")
+    o = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(o)
+    w, h = im.size
+    for n in (2, 3):
+        a = 120 if n == 2 else 55
+        d.line((n, n, w - 1 - n, n), fill=(255, 255, 255, a))
+        d.line((n, n, n, h - 1 - n), fill=(255, 255, 255, a))
+        d.line((n, h - 1 - n, w - 1 - n, h - 1 - n), fill=(0, 0, 0, a))
+        d.line((w - 1 - n, n, w - 1 - n, h - 1 - n), fill=(0, 0, 0, a))
+    d.rectangle((0, 0, w - 1, h - 1), outline=(6, 6, 7, 255), width=2)
+    im.alpha_composite(o)
+    return im.convert("RGB")
 
 # ---- Blender: the printed layer and the geometry for tools/blender/centum.py (2x the skin's size) ----------------------------
 RENDER = os.path.join(ROOT, "build", "skin", "render")
@@ -544,6 +561,11 @@ def step_labels(i, steps):
     first = -(steps // 2) if i["name"] == "TRANSPOSE" else 0
     return "|".join(("+%d" % v if v > 0 and first < 0 else str(v)) for v in range(first, first + steps))
 
+def qlink(i):
+    """The Q-Link for the plugin's i-th (badge i + 1). The 4 x 4 grid is numbered from the bottom row up, and its banks with
+    RowTopDown are the rows from the top (A = Q-Links 13-16): so badges 1-4 are bank A / the top row, 5-8 bank B, and so on."""
+    return 13 - 4 * (i // 4) + i % 4
+
 def qname(n):
     for a, b in (("INTENSITY", "INT"), ("BAND WIDTH", "WIDTH"), ("GATE DELAY", "G.DLY"), ("FREQUENCY", "FREQ"), ("OUTPUT", "OUT"), ("STANDARD", "STD")):
         if len(n) > 15:
@@ -583,7 +605,7 @@ def main():
         return r.resize((int(units * UNIT), CARD_H), Image.LANCZOS).convert("RGB") if r is not None else flat()
     for m in mods:
         t = m["type"]
-        arts[t] = save(art(t, CARDS[t][0], lambda t=t: panel_art(t, CARDS[t][1], units=CARDS[t][0])), "card_%s.png" % t.lower().replace("-", "").replace(" ", ""))
+        arts[t] = save(edged(art(t, CARDS[t][0], lambda t=t: panel_art(t, CARDS[t][1], units=CARDS[t][0]))), "card_%s.png" % t.lower().replace("-", "").replace(" ", ""))
     blanks = [save(art(n, 1, lambda: panel_art("", [], units=1)), "card_%s.png" % n) for n in ("blank", "blank1", "blank2")]
     r = rendered("bg_strip.png")
     strip_art = save(r.resize((PAGE_W, STRIP_H), Image.LANCZOS).convert("RGB") if r is not None else panel_art("STRIP", STRIP, units=PAGE_W / UNIT), "strip.png")
@@ -773,7 +795,7 @@ def main():
             c = Image.new("RGBA", (CELL_PNG * 4, BAR_H * 4), (0, 0, 0, 0))
             dc = ImageDraw.Draw(c)
             xa = (CELL_PNG - BAR_W) / 2 * 4
-            fill = ((112, 114, 124) if name else (62, 64, 72)) if on else ((62, 64, 70) if name else (26, 27, 31))
+            fill = ((112, 114, 124) if name else (82, 84, 94)) if on else ((72, 74, 82) if name else (50, 52, 60))
             dc.rectangle((xa + 3, 8, xa + BAR_W * 4 - 4, BAR_H * 4 - 9), fill=fill + (255,))
             if on:
                 for yy in (0, BAR_H * 4 - 6):
@@ -881,7 +903,7 @@ def main():
     open(os.path.join(OUT, "TUI.json"), "w").write(txt)
     # Q-Links: the sixteen on both tabs; the plugin points them at the section in focus
     qmap = [{"Tab": n + 1, "SubTab": 1, "Bank Direction": "RowTopDown",
-             "Q-Links": {"Q-Link %d" % (i + 1): pid["q%02d" % (i + 1)] for i in range(NQ)}} for n in range(len(tabs))]
+             "Q-Links": {"Q-Link %d" % qlink(i): pid["q%02d" % (i + 1)] for i in range(NQ)}} for n in range(len(tabs))]
     json.dump({"version": 4, "info": {"version": 1, "type": "CompleteDescription"}, "Screen Mode Q-Links": {"version": 4, "map": qmap},
                "Program Mode Q-Links": {"Q-Link %d" % (i + 1): -1 for i in range(16)}}, open(os.path.join(OUT, "Q-Links.json"), "w"), indent=1)
 

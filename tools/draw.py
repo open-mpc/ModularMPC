@@ -7,6 +7,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 FONT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fonts", "LiberationSans-Bold.ttf")   # OFL; close to the 100M's legends
 PANEL = (86, 88, 94)          # the anodised grey of the photos
 PANEL_EDGE = (70, 72, 77)
+CASE = (24, 25, 29)           # the bottom row: the 191J's near-black plate
 INK = (236, 236, 230)         # white legends
 DARK = (26, 26, 28)
 SS = 4                        # supersampling

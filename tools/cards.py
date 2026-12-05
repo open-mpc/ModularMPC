@@ -261,7 +261,7 @@ CARDS = {
 def _p(v):
     return v / PX
 
-STRIP = [T("KEY", _p(46), _p(26), 2.2), T("BOARD", _p(46), _p(40), 2.2)] + [
+STRIP = [T("KEY", _p(46), _p(20), 2.2), T("BOARD", _p(46), _p(33), 2.2), T("BUS", _p(46), _p(46), 2.2)] + [
     it for n, x in (("CV", 96), ("GATE", 172), ("TRIG", 248)) for it in (
         J(n + " IN", _p(x), _p(33)), J(n + " OUT", _p(x + 36), _p(33)), A((_p(x + 17), _p(33)), (_p(x + 19), _p(33)), head=False),
         T(n, _p(x + 18), _p(9), 2.2), T("IN", _p(x - 1), _p(57), 1.7), T("OUT", _p(x + 37), _p(57), 1.7))] + [
@@ -271,7 +271,8 @@ STRIP = [T("KEY", _p(46), _p(26), 2.2), T("BOARD", _p(46), _p(40), 2.2)] + [
     J("L", _p(1098), _p(37), None), J("R", _p(1134), _p(37), None), J("MONO", _p(1171), _p(37), None),
     T("L", _p(1098), _p(11), 2.0), T("R", _p(1134), _p(11), 2.0), T("MONO", _p(1171), _p(11), 2.0),
     L("LIMIT LED", _p(979), _p(56)), T("LIMIT", _p(1004), _p(56), 1.7),
-]
+] + [dict(kind="line", x0=_p(x0), y0=_p(y0), x1=_p(x1), y1=_p(y1)) for x0, y0, x1, y1 in      # the 191J's white rules
+     ((304, 6, 304, 58), (872, 6, 872, 58), (36, 63, 1244, 63))]
 
 def check(path):
     eng, cur = {}, None

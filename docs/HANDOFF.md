@@ -135,3 +135,11 @@ Offline (2026-12-04): gesture tests 12/12; a full redraw of the demo patch is ab
 needed: ask first). Watch for: sluggish page redraws with 576 pucks, freezes, puck/jack alignment near the page edges.
 
 Then pick one look and go on to the real plugin: 110 + MIDI-CV + OUTPUT end to end (DESIGN.md section 8 order).
+
+## 2026-12-05 late: first look on the Live III
+
+- User report (device): Q-Links 1-4 sat on Q-Link bank D. With `RowTopDown` the banks are the grid's rows from the top (A = Q-Links
+  13-16), so `make_skin.qlink()` now puts q01-q04 on 13-16, q05-q08 on 9-12, and so on. Fix tested offline only.
+- Asked for and done (offline): the bottom row painted near-black with the 191J's white rules, "KEY BOARD BUS", and a seam with a lit
+  and shaded chamfer round every card (`make_skin.edged()`, no re-render needed).
+- The yellow line in the bottom row is the status label: the section the Q-Links are on and the number of cables.

@@ -31,6 +31,7 @@ for _e in _ramp.color_ramp.elements:
     _e.color = (0.42, 0.42, 0.43, 1)   # most of the light is even (a lit room, not the sun)
 world.node_tree.nodes["Background"].inputs[1].default_value = 1.0
 
+BLACK = (0.0090, 0.0115, 0.0200)  # the bottom row: the 191J's near-black plate
 GREY = (0.088, 0.092, 0.104)      # linear: the photos' anodised grey (about 86 / 88 / 94 sRGB)
 
 
@@ -38,11 +39,11 @@ def anodised(name="anodised"):
     return mat(name, GREY, 0.50, metal=0.25, spec=0.45, noise_bump=0.16, noise_col=0.06)
 
 
-def printed(ink_path):
+def printed(ink_path, base=GREY):
     """The anodised plate with the printed layer: the ink's alpha mixes in a white, slightly glossier and raised finish."""
     m = bpy.data.materials.new("printed"); m.use_nodes = True; nt = m.node_tree; Lk = nt.links.new
     out = nt.nodes["Material Output"]; paint = nt.nodes["Principled BSDF"]
-    paint.inputs["Base Color"].default_value = (*GREY, 1); paint.inputs["Metallic"].default_value = 0.25
+    paint.inputs["Base Color"].default_value = (*base, 1); paint.inputs["Metallic"].default_value = 0.25
     _inp(paint, "Specular IOR Level", "Specular").default_value = 0.45
     tx = nt.nodes.new("ShaderNodeTexNoise"); tx.inputs["Scale"].default_value = 1600.0; tx.inputs["Detail"].default_value = 8
     bump = nt.nodes.new("ShaderNodeBump"); bump.inputs["Strength"].default_value = 0.10; bump.inputs["Distance"].default_value = 0.002
@@ -53,6 +54,9 @@ def printed(ink_path):
     ink = nt.nodes.new("ShaderNodeBsdfPrincipled")
     ink.inputs["Roughness"].default_value = 0.34
     _inp(ink, "Specular IOR Level", "Specular").default_value = 0.5
+    if base == BLACK:      # painted, not anodised: little sheen, or the room's light greys it
+        paint.inputs["Metallic"].default_value = 0.0
+        _inp(paint, "Specular IOR Level", "Specular").default_value = 0.12
     img = nt.nodes.new("ShaderNodeTexImage"); img.image = bpy.data.images.load(ink_path); img.interpolation = "Cubic"
     img.image.alpha_mode = "STRAIGHT"
     uv = nt.nodes.new("ShaderNodeTexCoord"); Lk(uv.outputs["UV"], img.inputs["Vector"])
@@ -119,7 +123,8 @@ def led(x, y, colour):
 
 
 def panel(p):
-    plate = plane_uv("plate", W, H, printed(os.path.join(SKIN, p["ink"])))
+    base = BLACK if p["type"] == "strip" else GREY
+    plate = plane_uv("plate", W, H, printed(os.path.join(SKIN, p["ink"]), base))
     sol = plate.modifiers.new("solid", "SOLIDIFY"); sol.thickness = 0.03; sol.offset = -1
     cutters = []
     def cutter(cx, cy, w, h):
@@ -146,7 +151,7 @@ def panel(p):
             rbox("cheek", 28, H + 6, 0.12, cx, H / 2, 0.0, wood, 0.03)
     # the panel's edge: a slightly darker chamfer all round
     for nm, ww, hh, cx, cy in (("en", W, 3, W / 2, 1.5), ("es", W, 3, W / 2, H - 1.5), ("ew", 3, H, 1.5, H / 2), ("ee", 3, H, W - 1.5, H / 2)):
-        rbox(nm, ww, hh, 0.004, cx, cy, 0.0, mat("edge", tuple(v * 0.7 for v in GREY), 0.5))
+        rbox(nm, ww, hh, 0.004, cx, cy, 0.0, mat("edge", tuple(v * 0.7 for v in base), 0.5))
 
 
 RAIL = 9.6     # mm: the case's rails, top and bottom
