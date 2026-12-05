@@ -15,7 +15,6 @@ and later one combined plugin whose rack takes modules from every family.
 ## Plan
 
 - A device test of how big a combined skin can get: [`tests/widget-scale/`](tests/widget-scale/README.md).
-
 - Split the shared parts of SYSM-100 (rack, cables, keyboard bus, presets, skin builder) into a common core.
 - Each family keeps its own folder, plugin and releases.
 - The combined plugin takes every family's modules, with a picker filtered by family and type (oscillators, filters, amplifiers,
