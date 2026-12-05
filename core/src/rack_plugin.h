@@ -97,7 +97,7 @@ public:
 			switch (d.kind) {
 			case prm::kInt: p = mpc::intParam(d.id, d.id, 0, d.count - 1, 0); break;
 			case prm::kChoice: p = mpc::choiceParam(d.id, d.id, choices(i), 0); break;
-			case prm::kBool: p = mpc::boolParam(d.id, d.id, false); break;
+			case prm::kBool: p = mpc::boolParam(d.id, d.id, i == prm::k_qnums); break; // (the Q-Link numbers start on)
 			case prm::kFrame: p = mpc::intParam(d.id, d.id, 0, d.count - 1, 0); break;
 			default: p = mpc::floatParam(d.id, d.id, 0.f, 1.f, 0.f, "", 3); break;
 			}
@@ -641,7 +641,7 @@ private:
 		const float x = bk ? slotX(focusSlot_) : 0.f;
 		const bool here = bk && x + bk->x1 > 20.f && x + bk->x0 < lay::kPageW - 20.f;
 		for (int i = 0; i < lay::kQ; ++i) {
-			bool on = here && i < bk->n && bk->ctl[i] >= 0;
+			bool on = getBool(prm::k_qnums) && here && i < bk->n && bk->ctl[i] >= 0;
 			if (on) {
 				const lay::Pt &p = card(focusSlot_)->controls[bk->ctl[i]].badge;
 				on = x + p.x > 4.f && x + p.x < lay::kPageW - 4.f;
@@ -1078,6 +1078,8 @@ private:
 				const int v = getInt(i) - 1;
 				if (v >= 0 && v / lay::kBanks < NV && colSlot_[v / lay::kBanks] >= 0) setFocus(colSlot_[v / lay::kBanks], v % lay::kBanks);
 				if (v >= 0) pushValue(i, 0.f);
+			} else if (i == prm::k_qnums) {
+				updateBadges();
 			} else if (i == prm::k_cables || i == prm::k_map) {
 				chainsDirty_ = framesDirty_ = true;
 			} else if (i == prm::k_out_level) {
@@ -1167,7 +1169,7 @@ private:
 		presets_.snapshot = [this] {
 			std::vector<xplkit::Value> v;
 			for (int i = 0; i < prm::kNum; ++i) {
-				const bool ui = i >= prm::k_kb_open; // the preset page itself: saved closed
+				const bool ui = i >= prm::k_kb_open && i != prm::k_qnums; // the preset page itself: saved closed
 				v.push_back({prm::kDefs[i].id, ui ? 0.f : get(i), ui ? 0.f : values_[size_t(i)]->load()});
 			}
 			std::vector<uint8_t> extra;

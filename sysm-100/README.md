@@ -97,7 +97,7 @@ While cables are drawn in full, the knobs and sliders under them do not respond 
 ## Q-Links
 
 Tap a section's **heading** (VCO, VCF, ENV-1 and so on) and the 16 Q-Links move to that module. Orange corners mark the section,
-numbered badges show which control each Q-Link turns, and the Q-Links take the controls' names.
+numbered badges show which control each Q-Link turns, and the Q-Links take the controls' names. The badges can be turned off on the SETTINGS tab.
 
 | Bank | Badge colour | Usually holds |
 | --- | --- | --- |
@@ -119,6 +119,7 @@ output level can be automated.
 | MAP | dim the panels behind the cables |
 | PATCHING | BOTH, DRAG only, or TAP only |
 | CLEAR | pull every cable out |
+| Q-LINKS: NUMBERS | show or hide the numbered badges on the controls (on to begin with; the orange corners and Q-Link names stay) |
 
 **Presets** save the whole rack: modules, every control, cables and the Q-Link section.
 

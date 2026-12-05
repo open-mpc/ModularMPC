@@ -253,6 +253,11 @@ int main(int argc, char **argv)
 	check("column 7: the 140, cut off at the right edge", view("v7_module"), t140 + 1 - 0.01, t140 + 1 + 0.01);
 	check("default Q-Links: the filter, CUTOFF and RES first", text("q01", effGetParamName) == "CUTOFF" && text("q02", effGetParamName) == "RES", 1, 1);
 	check("their badges and corners shown", val("bv00") + val("cnv"), 2, 2);
+	check("Q-Link numbers are on to begin with", val("qnums"), 1, 1);
+	set("qnums", 0.f, 150);
+	check("turned off: no badges, the corners stay", val("bv00") + 2 * val("cnv"), 2, 2);
+	set("qnums", 1.f, 150);
+	check("and back on", val("bv00") + val("cnv"), 2, 2);
 	check("silent with no note", render(0.3), 0, 1e-4);
 	midi(0x90, 57, 100);
 	check("default patch plays a note, rms", render(0.5), 0.01, 0.5);

@@ -127,6 +127,7 @@ def preset_params():   # the SETTINGS tab's presets and naming keyboard (src/pre
     P += [("pr_row%d" % r, "int", (0, 1023, 0)) for r in range(PR_ROWS)]
     P += [(n, "bool", 0) for n in PR_BUTTONS]
     P += [("kb_k%02d" % k, "bool", 0) for k in range(len(KB_CHARS) + 5)]
+    P += [("qnums", "bool", 1)]        # the SETTINGS tab: Q-Link numbers on the controls
     return P
 
 def full_params(types):
@@ -556,9 +557,10 @@ def ui_panels(n_opts):
     T = s["texts"]
     T += [("pill", "CABLES", 308, 92, 17, "c"), ("text", "EVERY CABLE IN FULL", 160, 218, 13, "c"), ("text", "PANELS DIMMED BEHIND", 460, 218, 13, "c"),
           ("pill", "PATCHING", 308, 270, 17, "c"), ("text", "DRAG A PLUG, TAP TWO JACKS, OR BOTH", 308, 394, 13, "c"),
-          ("pill", "CASE", 308, 446, 17, "c"), ("text", "PULLS EVERY CABLE OUT", 308, 570, 13, "c"),
+          ("pill", "CASE", 160, 446, 17, "c"), ("text", "PULLS EVERY CABLE OUT", 160, 570, 13, "c"),
+          ("pill", "Q-LINKS", 460, 446, 17, "c"), ("text", "NUMBERS ON THE CONTROLS", 460, 570, 13, "c"),
           ("pill", "PRESETS", 940, 90, 17, "c"), ("vline", "", 616, 74, 600, "")]
-    s["lamps"] += [(160, 128, RED), (460, 128, RED)] + [(x, 306, GREEN) for x in (133, 308, 483)]
+    s["lamps"] += [(160, 128, RED), (460, 128, RED), (460, 476, RED)] + [(x, 306, GREEN) for x in (133, 308, 483)]
     s["windows"].append((SET["rx"], 108, SET["rw"], 30))
     for r in range(SET["rows"]):
         y = SET["ry"] + r * SET["rh"]
@@ -953,7 +955,10 @@ def settings_tab(P, lamp, n_opts):
         out.append(button("set patching %d" % n, on, off, P["patching"], B_(x - 75, 322, 150, 62), n, 3, ind=hide))
         out.append(lit(x, 306, GREEN, hide + ["IndexedEnabling/%d/3/%s" % (n, P["patching"])]))
     on, off = cap_files("set_clear", "wide", "CLEAR", red=True)
-    out.append(button("set clear", on, off, "ResetOnGestureEnd/" + P["clear"], B_(208, 490, 200, 62), 1, 1, "Hold", ind=hide))
+    out.append(button("set clear", on, off, "ResetOnGestureEnd/" + P["clear"], B_(60, 490, 200, 62), 1, 1, "Hold", ind=hide))
+    on, off = cap_files("set_qnums", "wide", "NUMBERS")
+    out.append(button("set qnums", on, off, P["qnums"], B_(360, 490, 200, 62), 1, 1, ind=hide))
+    out.append(lit(460, 476, RED, hide, P["qnums"]))
     out.append(label(P["pr_info"], B_(SET["rx"] + 14, 110, SET["rw"] - 28, 26), 17.0, ind=hide))
     clear = save(Image.new("RGBA", (SET["rw"], 36), (255, 255, 255, 3)), "pr_row_off.png")
     pick = save(Image.new("RGBA", (SET["rw"], 36), studio.ACCENT + (110,) if THEME else (240, 150, 40, 55)), "pr_row_on.png")
@@ -1354,7 +1359,7 @@ def main():
     h.append("};")
     for name in ("status", "patching", "cables", "map", "scroll", "prev", "next", "tcx", "tcy", "drag_x", "drag_y", "drag_col", "clear", "quality",
                  "pv00", "hv0", "out_level", "limit", "focus_req", "bv00", "cnv", "bg00x", "cn0x", "q01", "w00", "s00_module", "v0_module", "x_j01",
-                 "p0_000x", "h0_00x", "ui_open", "pview", "kb_open", "kb_name", "pr_sel", "pr_info", "pr_row0", "pr_prev", "kb_k00", "pk_view", "pk_pick"):
+                 "p0_000x", "h0_00x", "ui_open", "pview", "kb_open", "kb_name", "pr_sel", "pr_info", "pr_row0", "pr_prev", "kb_k00", "qnums", "pk_view", "pk_pick"):
         h.append("constexpr int k_%s = %d;" % (name, pid.get(name, -1)))
     h += ["constexpr int kSlotStride = %d, kViewStride = %d;" % (pid["s01_module"] - pid["s00_module"], pid["v1_module"] - pid["v0_module"]),
           "constexpr int kViewJackOffset = %d, kViewLampOffset = %d, kViewLamps = %d;" % (pid["v0_j01"] - pid["v0_module"], pid["v0_l1"] - pid["v0_module"], NLAMP), "} // namespace prm", ""]

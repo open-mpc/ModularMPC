@@ -3,7 +3,7 @@
 namespace prm {
 enum Kind { kInt, kChoice, kBool, kFloat, kFrame, kPuck };
 struct Def { const char *id; Kind kind; int count; };
-constexpr int kNum = 2011;
+constexpr int kNum = 2012;
 constexpr Def kDefs[kNum] = {
   {"status", kInt, 1024},
   {"patching", kChoice, 3},
@@ -2016,6 +2016,7 @@ constexpr Def kDefs[kNum] = {
   {"kb_k38", kBool, 0},
   {"kb_k39", kBool, 0},
   {"kb_k40", kBool, 0},
+  {"qnums", kBool, 0},
 };
 constexpr int k_status = 0;
 constexpr int k_patching = 1;
@@ -2056,6 +2057,7 @@ constexpr int k_pr_info = 1956;
 constexpr int k_pr_row0 = 1957;
 constexpr int k_pr_prev = 1965;
 constexpr int k_kb_k00 = 1970;
+constexpr int k_qnums = 2011;
 constexpr int k_pk_view = -1;
 constexpr int k_pk_pick = -1;
 constexpr int kSlotStride = 13, kViewStride = 33;
