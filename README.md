@@ -1,4 +1,4 @@
-# MPC-Rack (working title)
+# ModularMPC
 
 Modular synthesizer plugins for Akai MPC OS standalone devices: circuit-modelled module families, each released as its own plugin,
 and later one combined plugin whose rack takes modules from every family.

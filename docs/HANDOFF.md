@@ -1,19 +1,19 @@
-# MPC-Rack: plan and handoff (2026-12-05)
+# ModularMPC: plan and handoff (2026-12-05)
 
-Start here to resume MPC-Rack work. SYSM-100's own state and history: [`sysm-100/docs/HANDOFF.md`](../sysm-100/docs/HANDOFF.md).
+Start here to resume ModularMPC work. SYSM-100's own state and history: [`sysm-100/docs/HANDOFF.md`](../sysm-100/docs/HANDOFF.md).
 
 ## What it is
 
-A repo of circuit-modelled modular synth families for MPC OS devices (local folder `~/mpc-vst-system100m`, private GitHub
-`sd88me/mpc-rack`; the folder name was kept):
+A repo of circuit-modelled modular synth families for MPC OS devices (local folder `~/ModularMPC`, private GitHub
+`sd88me/ModularMPC`):
 
 - **Family plugins:** each family is its own plugin and release, complete and fixed. The first is SYSM-100 (`sysm-100/`, after the
   Roland System 100M: 21 module types, presets, manual in its README).
-- **MPC-Rack:** one plugin whose rack mixes modules from every family, with an in-plugin store (like VCV Rack's library) to install
+- **ModularMPC:** one plugin whose rack mixes modules from every family, with an in-plugin store (like VCV Rack's library) to install
   and remove modules.
 
-Name: **MPC-Rack**, the user's choice "for now". Note: "MPC" is Akai's trademark and VCV Rack is a known product; revisit before
-publishing.
+Name: the project and the combined plugin are **ModularMPC** (user's choice 2026-12-05; working title before: ModularMPC).
+Note: "MPC" is Akai's trademark; revisit before publishing.
 
 ## Rules (from the user; keep applying)
 
@@ -53,7 +53,7 @@ half, 1.5 and 2-unit cards anywhere. Grid-snapped panels and a focus view were d
   Installing downloads art and layout, rebuilds the skin, and asks the user to re-add the plugin. Offline install from a zip on a
   drive too.
 - **Downloads carry art and layout only** (panel PNGs, card layout, metadata). The DSP of every released family is compiled into
-  MPC-Rack; a new family's DSP means an MPC-Rack update. Downloaded DSP libraries (VCV style: `dlopen` per pack) are a possible later
+  ModularMPC; a new family's DSP means an ModularMPC update. Downloaded DSP libraries (VCV style: `dlopen` per pack) are a possible later
   step; they need a stable core ABI, builds per CPU, and signed/hashed downloads.
 - **Fixed parameter table:** the same parameters whatever is installed. Module selectors sized for the maximum (menu = Empty + 64
   places + Covered), generic per-column controls sized for the largest card in any family (choose the bound now). Saved projects
@@ -74,7 +74,7 @@ half, 1.5 and 2-unit cards anywhere. Grid-snapped panels and a focus view were d
 2. **Fixed IDs and parameter table in the core.** Module registry with ID, family, type, width, description (one place, feeding
    the picker filters, Q-Links and docs). State format with IDs (keep loading SYSM-100's existing saves: map old menu indices to
    IDs). "Missing module" card. Option 1 placement rule.
-3. **MPC-Rack plugin from local packs.** Builds from the core with every pack's DSP; a rack-set file in its folder; the plugin
+3. **ModularMPC plugin from local packs.** Builds from the core with every pack's DSP; a rack-set file in its folder; the plugin
    rebuilds its skin from per-module fragments (card widgets with placeholders for column and place, plus images). The skin
    generator must therefore run on the device, in C++ (or from pre-made per-module JSON fragments merged by the plugin). Test
    with SYSM-100's modules only.
@@ -108,10 +108,10 @@ with a ~40-line shim and ran them in SYSM-100's rack on the Live III and the For
   SVGs. Other packs need a per-pack check. No "VCV" in names.
 - Each pack still needs: a card layout (control and jack positions can be read from its widget code), descriptions, Q-Links.
 - Core questions it raises (settle in plan step 2): polyphonic cables; per-module sample rate (these could run at 48 kHz).
-- Licences: Rack and Fundamental code GPL-3; an MPC-Rack with them stays AGPL-3 / GPL-3 compatible and must ship source.
+- Licences: Rack and Fundamental code GPL-3; an ModularMPC with them stays AGPL-3 / GPL-3 compatible and must ship source.
 - The user has not yet decided whether this replaces or joins plan step 5.
 
-Open questions for the user: catalog hosting; whether MPC-Rack is also built for Gen1 (memory); which family comes second; the
+Open questions for the user: catalog hosting; whether ModularMPC is also built for Gen1 (memory); which family comes second; the
 history rewrite for the old device address.
 
 ## Where things are

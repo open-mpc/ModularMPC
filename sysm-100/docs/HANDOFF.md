@@ -89,8 +89,8 @@ Read `docs/DESIGN.md` first (design plus the device results so far). This file i
 
 ## State
 
-- Repo: `~/mpc-vst-system100m`; SYSM-100 lives in its `sysm-100/` folder (2026-12-05), and every path and command in this file is
-  relative to that folder. Pushed to the **private** GitHub repo `sd88me/mpc-vst-system100m` (2026-12-05). Not to be made public
+- Repo: `~/ModularMPC`; SYSM-100 lives in its `sysm-100/` folder (2026-12-05), and every path and command in this file is
+  relative to that folder. Pushed to the **private** GitHub repo `sd88me/ModularMPC` (2026-12-05; renamed twice). Not to be made public
   (preview SDK material, name). `README.md` is the user manual; its pictures: `./tools/screenshots.sh`.
 - Name: **Centum-M** (user, "for now"). Never "System-100M" or the Roland logo on panels or in names.
 - Sources: `~/roms/roland/100m` (service notes, brochure, photos `1.jpg` case, `Roland-100M-172_hg.jpg`, `10.jpg`). Still

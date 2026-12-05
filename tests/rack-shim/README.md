@@ -1,6 +1,6 @@
 # Rack shim test: VCV Fundamental modules in SYSM-100's rack
 
-Can open-source VCV Rack modules run inside MPC-Rack, and what do they cost? This builds Fundamental's VCO, VCF, ADSR and VCA-1
+Can open-source VCV Rack modules run inside ModularMPC, and what do they cost? This builds Fundamental's VCO, VCF, ADSR and VCA-1
 against Rack's own headers and a very small shim, hosts them as SYSM-100 rack modules, and measures CPU. It is a command-line
 benchmark: no plugin, no screen, no MPC restart.
 
@@ -42,7 +42,7 @@ Which core MPC gives a plugin's audio was not measured.
   more on the Force (32-bit).
 - Rack modules are polyphonic in groups of 4 (SIMD): 16 voices cost about 4 x one voice. SYSM-100's mono cables waste that;
   polyphonic cables would be a change to the core.
-- These modules anti-alias themselves, so inside MPC-Rack they could run at 48 kHz and cost roughly half (the rack runs
+- These modules anti-alias themselves, so inside ModularMPC they could run at 48 kHz and cost roughly half (the rack runs
   everything at 96 kHz).
 
 ## Not covered

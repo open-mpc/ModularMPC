@@ -128,7 +128,7 @@ private:
 		setopt(c, 10002, url);                                  // URL
 		setopt(c, 52, 1L);                                      // FOLLOWLOCATION
 		setopt(c, 45, 1L);                                      // FAILONERROR
-		setopt(c, 10018, "mpc-rack-test/0.1");                  // USERAGENT
+		setopt(c, 10018, "modularmpc-test/0.1");                  // USERAGENT
 		struct stat st {};
 		if (::stat("/etc/ssl/certs/ca-certificates.crt", &st) == 0) setopt(c, 10065, "/etc/ssl/certs/ca-certificates.crt"); // CAINFO
 		setopt(c, 78, 15L);                                     // CONNECTTIMEOUT
