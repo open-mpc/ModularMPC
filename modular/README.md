@@ -6,6 +6,9 @@ Private, like the rest of the repository.
 - **Rack:** as the families' own ([SYSM-100's manual](../sysm-100/README.md) for patching, scrolling, Q-Links and presets), in the
   combined profile: 64 module places, and cards of 3 units and more start on whole-unit columns (a free half column goes before
   them).
+- **Look:** the studio theme (`core/tools/studio.py`): near-black and crimson, Titillium Web, a colour per module type in the
+  picker and rack bar; empty slots show the case with its inside out of focus; the bottom row is a rendered case section. The
+  module cards keep their packs' own styles.
 - **Picker:** tap a column's top plate. Filters: ALL, a family, or a type (oscillators, filters, ...); `< PREV` / `NEXT >` turn
   the pages; X closes. It reopens on the page it was left on.
 - **Patches:** a new instance holds BASICS' six-voice synth. The factory presets of both packs are included (the families' own

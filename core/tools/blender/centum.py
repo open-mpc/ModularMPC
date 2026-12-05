@@ -33,6 +33,9 @@ for _e in _ramp.color_ramp.elements:
 world.node_tree.nodes["Background"].inputs[1].default_value = 1.0
 
 BLACK = (0.0090, 0.0115, 0.0200)  # the bottom row: the 191J's near-black plate
+STUDIO = J.get("theme") == "studio"
+if STUDIO:
+    BLACK = (0.0125, 0.0120, 0.0130)   # near-black anodising (about 30 / 29 / 30 sRGB)
 GREY = (0.088, 0.092, 0.104)      # linear: the photos' anodised grey (about 86 / 88 / 94 sRGB)
 
 
@@ -194,7 +197,19 @@ def panel(p):
         led(x, y, tuple(col))
     for x, y in p["screws"]:
         screw(x, y, 2.9 * PXMM, kind="phillips")
-    if p["type"] == "strip":       # the bottom row's wooden end cheeks (after the 191J's case ends)
+    if p["type"] == "strip" and STUDIO:      # a section of the case: an aluminium rail along the top, a crimson inlay under it, metal ends
+        alu = mat("rail", (0.19, 0.196, 0.205), 0.40, metal=0.85, spec=0.5, noise_bump=0.12, noise_col=0.05)
+        crimson = mat("inlay", (0.50, 0.006, 0.060), 0.34, metal=0.55, spec=0.5)
+        end = mat("end", (0.030, 0.030, 0.033), 0.36, metal=0.8, spec=0.5, noise_bump=0.12, noise_col=0.05)
+        rbox("toprail", W + 40, 9, 0.085, W / 2, 4.5, 0.0, alu, 0.014)
+        rbox("inlay", W + 40, 3, 0.016, W / 2, 11.0, 0.0, crimson, 0.004)
+        rbox("foot", W + 40, 5, 0.05, W / 2, H - 2.5, 0.0, end, 0.012)
+        for cx in (14, W - 14):
+            rbox("cheek", 28, H + 6, 0.13, cx, H / 2, 0.0, end, 0.035)
+            rbox("slot", 4, H - 40, 0.006, cx + (9 if cx < W / 2 else -9), H / 2 + 6, 0.128, alu, 0.002)
+            ring = cylinder("seat", 11 / 100.0, 0.012, 0, alu, 48); ring.location = (X(cx), Y(H / 2 + 4), 0.128); smooth(ring); bevel(ring, 0.004, 2)
+            hole = cylinder("hex", 5 / 100.0, 0.004, 0, M_HOLE, 6); hole.location = (X(cx), Y(H / 2 + 4), 0.141)
+    elif p["type"] == "strip":       # the bottom row's wooden end cheeks (after the 191J's case ends)
         wood = mat("wood", (0.105, 0.040, 0.017), 0.42, spec=0.45, coat=0.3, noise_bump=0.12, noise_col=0.45)
         for cx in (14, W - 14):
             rbox("cheek", 28, H + 6, 0.12, cx, H / 2, 0.0, wood, 0.03)

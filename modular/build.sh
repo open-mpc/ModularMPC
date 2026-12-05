@@ -10,9 +10,9 @@ g++ -std=c++17 -O1 -ffunction-sections -I src $CORE/tools/dump_modules.cpp build
 ./build/dump_modules > build/modules.txt
 PYTHONPATH=$CORE/tools python3 tools/cards.py --check build/modules.txt
 mkdir -p build/skin/render
-for p in sysm-100 basics; do # their cards and the moving parts; not their interface pages (build/skin/render/bg_ui_* is ours)
+for p in sysm-100 basics; do # their cards and the moving parts; not their bottom rows or interface pages (ModularMPC has its own)
 	[ -d ../$p/build/skin/render ] && for f in ../$p/build/skin/render/*; do
-		case $(basename $f) in bg_ui_*) ;; *) cp -u $f build/skin/render/ ;; esac
+		case $(basename $f) in bg_ui_* | bg_strip.png) ;; *) cp -u $f build/skin/render/ ;; esac
 	done
 done
 python3 $CORE/tools/make_skin.py

@@ -31,6 +31,9 @@ PK_VIEWS = 64                                 # pages the parameter table allows
 RACKED = os.environ.get("RACK_PROFILE") == "1"
 PROFILE = RACK if RACKED or PACK.PROFILE == "rack" else PACK.PROFILE
 PAGED = PROFILE.get("paged", False)
+THEME = getattr(PACK, "THEME", None)                            # None: the 100M's materials; "studio": studio.py
+if THEME:
+    import studio
 brand = getattr(PACK, "brand", lambda t: PACK.NAME)        # the name printed on a module's card
 GEN = os.path.abspath(os.environ["GEN"]) if os.environ.get("GEN") else ROOT       # where skins/ and src/*.h are written
 
@@ -171,6 +174,12 @@ def crowded(i, near):
     return i["scale"] == "10" and any(j["kind"] == "slider" and 0 < j["x"] - i["x"] < 11.2 and j["y0"] < i["y1"] and j["y1"] > i["y0"] for j in near)
 
 def panel_art(t, items, ink=False, units=1, near=None):
+    if THEME and t == "STRIP":                  # the bottom row's legends in the theme's face
+        with studio.type_face():
+            return _panel_art(t, items, ink, units, near)
+    return _panel_art(t, items, ink, units, near)
+
+def _panel_art(t, items, ink, units, near):
     """The card as flat art; ink=True: only what is printed on it (transparent elsewhere, at 2x), as Blender's texture."""
     S = draw.SS
     strip = t == "STRIP"
@@ -293,7 +302,7 @@ def switch_size(n, orient):
 def blender_job(mods):
     d = os.path.join(ROOT, "build", "skin")
     os.makedirs(d, exist_ok=True)
-    job = {"px_mm": PX * 2, "panels": [], "cap": [int(9.0 * PX * 2), int(5.6 * PX * 2)],
+    job = {"theme": THEME, "px_mm": PX * 2, "panels": [], "cap": [int(9.0 * PX * 2), int(5.6 * PX * 2)],
            "knob_px": int(round(22 * PX * 2 / 0.92)), "knob_angles": [-135 + 270 * f / 63 for f in range(64)],
            "lever": [int(4.0 * PX * 2), int(5.0 * PX * 2)], "button_px": int(7 * PX * 2)}
     for t in [m["type"] for m in mods] + ["blank", "blank1", "blank2"]:   # three wirings for the empty case, so neighbours differ
@@ -592,12 +601,16 @@ def ui_job(job, d, n_opts):
 
 def ui_panel(name, n_opts):
     w, h, spec = ui_panels(n_opts)[name]
+    if THEME:
+        return studio.page(w, h, spec, PACK.NAME)
     r = rendered("bg_%s.png" % name)
     return r.resize((w, h), Image.LANCZOS).convert("RGB") if r is not None else ui_ink(w, h, spec, ink=False).convert("RGB")
 
 def cap_image(kind, text="", down=False, red=False, size=None):
     """A push cap with its legend: the Blender render (centum.py ui), else drawn."""
     w, h = next((w, h) for n, w, h in UI_CAPS + [UI_TILE] if n == kind)
+    if THEME:
+        return studio.cap(kind, w, h, text, down, red, size)
     r = rendered("ui_%s_%s.png" % (kind, "down" if down else "up"))
     if r is not None:
         im = unhaze(r.resize((w, h), Image.LANCZOS), 18, 3)
@@ -657,6 +670,13 @@ def paged_picker(types, P, units, tile_of, mods):
     sw, sh = next((w, h) for n, w, h in UI_CAPS if n == "sub")
     chips = {name: (save(cap_image("sub", name, True, True, 13), "ui_chip_%d_on.png" % n),       # (the filter shown: red)
                     save(cap_image("sub", name, False, False, 13), "ui_chip_%d_off.png" % n)) for n, (name, _) in enumerate(row1 + row2)}
+    if THEME:
+        def chip(name, on, n):
+            im = cap_image("sub", name, on, False, 13)
+            if name.lower() in studio.TYPE:
+                ImageDraw.Draw(im).rectangle((14, sh - 9, sw - 15, sh - 7), fill=studio.TYPE[name.lower()] + (255,))
+            return save(im, "ui_chip_%d_%s.png" % (n, "on" if on else "off"))
+        chips = {name: (chip(name, True, n), chip(name, False, n)) for n, (name, _) in enumerate(row1 + row2)}
     arrows = {t: cap_files("pk_" + k, "sub", t, size=18) for k, t in (("prev", "< PREV"), ("next", "NEXT >"))}
     xon, xoff = cap_files("pick_x", "x", "X", red=True)
     out = []
@@ -696,10 +716,19 @@ def picker_layer(types, P, units, lamp, mods=()):
         u = units[t]
         return "HALF UNIT" if u == 0.5 else "%s UNIT%s" % ("%g" % u if u != 1.5 else "1 1/2", "S" if u > 1 else "")
     def tile(name, on, dual):
+        if not THEME:
+            return tile_art(name, on, dual)
+        with studio.type_face():
+            im = tile_art(name, on, dual)
+        kinds = {m["type"]: m["categories"][0] for m in mods}
+        if name in kinds:
+            ImageDraw.Draw(im).rounded_rectangle((4, 10, 9, th - 12), 2, fill=studio.TYPE[kinds[name]] + (255,))
+        return im
+    def tile_art(name, on, dual):
         im = cap_image("tile", down=on)
         S = 3
         t = Image.new("RGBA", (im.width * S, im.height * S), (0, 0, 0, 0))
-        ink = (255, 190, 80) if on else (236, 236, 230)
+        ink = (255, 255, 255) if THEME else (255, 190, 80) if on else (236, 236, 230)
         if dual:
             draw.text(t, name, 18 * S, 31 * S, 32 * S, align="l", colour=ink)
             x = 18 + draw.width(name, 32, 0.86) + 12
@@ -923,7 +952,7 @@ def settings_tab(P, lamp, n_opts):
     out.append(button("set clear", on, off, "ResetOnGestureEnd/" + P["clear"], B_(208, 490, 200, 62), 1, 1, "Hold", ind=hide))
     out.append(label(P["pr_info"], B_(SET["rx"] + 14, 110, SET["rw"] - 28, 26), 17.0, ind=hide))
     clear = save(Image.new("RGBA", (SET["rw"], 36), (255, 255, 255, 3)), "pr_row_off.png")
-    pick = save(Image.new("RGBA", (SET["rw"], 36), (240, 150, 40, 55)), "pr_row_on.png")
+    pick = save(Image.new("RGBA", (SET["rw"], 36), studio.ACCENT + (110,) if THEME else (240, 150, 40, 55)), "pr_row_on.png")
     for r in range(SET["rows"]):
         y = SET["ry"] + r * SET["rh"]
         out.append(label(P["pr_row%d" % r], B_(SET["rx"] + 14, y + 4, SET["rw"] - 28, 28), 20.0, "ffecece6", ind=hide))
@@ -980,7 +1009,10 @@ def main():
     for m in mine:
         t = m["type"]
         arts[t] = save(edged(art(t, CARDS[t][0], lambda t=t: panel_art(t, CARDS[t][1], units=CARDS[t][0]))), "card_%s.png" % t.lower().replace("-", "").replace(" ", ""))
-    blanks = [save(art(n, 1, lambda: panel_art("", [], units=1)), "card_%s.png" % n) for n in ("blank", "blank1", "blank2")]
+    def empty(n):
+        im = art(n, 1, lambda: panel_art("", [], units=1))
+        return studio.blank(im) if THEME else im
+    blanks = [save(empty(n), "card_%s.png" % n) for n in ("blank", "blank1", "blank2")]
     r = rendered("bg_strip.png")
     strip_art = save(r.resize((PAGE_W, STRIP_H), Image.LANCZOS).convert("RGB") if r is not None else panel_art("STRIP", STRIP, units=PAGE_W / UNIT), "strip.png")
     print("panels:", "rendered" if rendered("bg_%s.png" % mine[0]["type"].lower().replace("-", "").replace(" ", "")) is not None else "flat")
@@ -1092,8 +1124,8 @@ def main():
     draw.text(label_, "MISSING MODULE", label_.width / 2, label_.height / 2, 66, colour=(240, 190, 90))
     turned = label_.rotate(90, expand=True).resize((COLW, CARD_H), Image.LANCZOS)
     missing.paste(turned, (0, 0), turned)
-    missing = save(missing, "card_missing.png")
-    gap = save(art("blank", 1, lambda: panel_art("", [], units=1)).crop((0, 0, COLW, CARD_H)), "card_gap.png") if WHOLE_WIDE else None
+    missing = save(studio.missing(COLW, CARD_H) if THEME else missing, "card_missing.png")
+    gap = save(empty("blank").crop((0, 0, COLW, CARD_H)), "card_gap.png") if WHOLE_WIDE else None
     for k in range(COLS):
         x0 = k * COLW
         art_layer.append(image("blank %d" % k, blanks[(0, 1, 2, 1)[(k // 2) % 4]], B_(x0, 0, UNIT, CARD_H), ind=menu_ind(k, 0)))
@@ -1224,7 +1256,11 @@ def main():
                 v = Image.new("RGBA", (BAR_H * 4, BAR_W * 4), (0, 0, 0, 0))   # written bottom to top
                 draw.text(v, label_, v.width / 2, v.height / 2, 44)
                 c.alpha_composite(v.rotate(90, expand=True), (int(xa), 0))
-            cells.paste(c.resize((CELL_PNG, BAR_H), Image.LANCZOS), (0, BAR_H * (ti * 2 + on)))
+            c = c.resize((CELL_PNG, BAR_H), Image.LANCZOS)
+            if THEME:
+                kind = next((m["categories"][0] for m in mine if m["type"] == name), None)
+                c = studio.cell(CELL_PNG, BAR_H, BAR_W, short.get(name, name), on, kind)
+            cells.paste(c, (0, BAR_H * (ti * 2 + on)))
     save(cells, "cells.png")
     for sl in range(SLOTS):
         x = BAR_X + sl * BAR_W
