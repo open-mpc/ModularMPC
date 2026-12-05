@@ -69,5 +69,8 @@ for w in tui["tabs"][tab]["componentDefinition"]["componentsData"]:
             on = round(val(d["handleName"]) * (n - 1 if n > 1 else 1)) == d["buttonId"]
         put(img(d["onImage" if on else "offImage"]), x, y) if img(d["offImage"]).width > 8 else None
     elif typ == "Label":
-        draw.text(page, texts.get(int(d["handleName"].split("Parameter ")[1]), status) or " ", x, y + bh / 2, 13, colour=(255, 216, 74), align="l", squeeze=1.0)
+        st = d["textStyle"]
+        c = st["colour"]
+        draw.text(page, texts.get(int(d["handleName"].split("Parameter ")[1]), status) or " ", x, y + bh / 2, st["font"]["height"],
+                  colour=tuple(int(c[i:i + 2], 16) for i in (2, 4, 6)), align="l", squeeze=1.0)
 page.convert("RGB").save(sys.argv[2])

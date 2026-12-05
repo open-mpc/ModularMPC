@@ -1,5 +1,5 @@
 docs/ref/
 build/
 centum.log
-tools/__pycache__/
+__pycache__/
 skins/
