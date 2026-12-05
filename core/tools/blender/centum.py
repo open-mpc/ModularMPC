@@ -12,10 +12,11 @@ import lib
 from lib import *          # noqa: F401,F403
 from lib import _inp
 
-J = json.load(open("/w/build/skin/layout.json"))
+PACK = os.environ.get("PACK", "/w")             # the pack's folder inside the container
+J = json.load(open(PACK + "/build/skin/layout.json"))
 PXMM = J["px_mm"]
 W, H = 640, 1144          # set per card in render_panel
-SKIN = "/w/build/skin"
+SKIN = PACK + "/build/skin"
 
 # Lighting: every module can sit in any slot, so no panel may carry a gradient of its own. lib's area lights and softbox (placed for
 # one wide page) are replaced by a sun from the upper left (the same direction and strength at every point: consistent shadows across

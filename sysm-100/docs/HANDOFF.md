@@ -1,5 +1,9 @@
 # SYSM-100 (was Centum-M) handoff (2026-12-05)
 
+**2026-12-05: split into `../core` and this pack** (see `../core/README.md`). Older sections below name files at their old
+places: `CentumPlugin.cpp` is now `core/src/rack_plugin.h`; `make_skin.py`, `draw.py`, `audit.py`, `preview_skin.py`,
+`gen_presets.cpp`, `blender/`, `fonts/`, `preset_ui.h`, `xpl_presets.h`, `rack.h`, `module.h`, `midicv.h`, `output.h` are in `core/`.
+
 ## 2026-12-05 night 3: single modules, quieter scrolling in cable view, shorter tails (offline; copied to the Live III)
 - User confirmed on the device: held buttons / CLEAR, the Q-Link banks, the new pages and bottom-row cables.
 - Single versions of 112 / 121 / 130 (1.5 units), 132 / 165 (1 unit) and 140 (2: one envelope and the LFO), types `...S`, appended to

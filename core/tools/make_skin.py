@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""SYSM-100 skin: panel art for every module, film strips, TUI.json / Q-Links.json, and src/layout.h + src/params.h for the plugin.
-    python3 tools/make_skin.py            (needs build/modules.txt: g++ -I src tools/dump_modules.cpp ... > build/modules.txt)
+"""A rack plugin's skin (run in a pack's folder): panel art for every module, film strips, TUI.json / Q-Links.json, and src/layout.h + src/params.h for the plugin.
+    python3 ../core/tools/make_skin.py    (needs build/modules.txt, from core/tools/dump_modules.cpp)
 
 The RACK tab shows a window of the rack: 8 half-unit columns above a fixed bottom row (after the 191J's). The rack is a row of
 24 slots, each as wide as its module (tools/cards.py: half a unit to four units); `scroll` is the slot at the left edge. A card
@@ -11,11 +11,13 @@ module section last tapped; numbered badges (XYPad pucks, placed by the plugin) 
 import json, math, os, sys
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+CORE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.environ.get("PACK", os.getcwd()))      # the pack's folder: its cards, its build/, skins/ and src/
+sys.path[:0] = [CORE, os.path.join(ROOT, "tools")]
 import draw
+import pack as PACK
 from cards import CARDS, STRIP, PX as CARD_PX, UNIT_PX, CARD_H_PX, STRIP_H_PX
-
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+from pack import DESCR, SINGLES, shown_name
 OUT = os.path.join(ROOT, "skins")
 PAGE_W, PAGE_H = 1280, 628
 PX = CARD_PX                            # px per mm (4.6)
@@ -43,11 +45,6 @@ FR_HOVER = FR_STACKP + NC
 FR_SEL = FR_HOVER + 1
 NFR = FR_SEL + 1
 HIT_R = 22.0
-
-SINGLES = ("112", "121", "130", "132", "140", "165")      # modules that also come as one half (type + "S")
-
-def shown_name(t):
-    return t[:-1] if t.endswith("S") and t[:-1] in SINGLES else t
 
 def halves(t):
     return int(round(CARDS[t][0] * 2))
@@ -155,7 +152,7 @@ def panel_art(t, items, ink=False, units=1, near=None):
     elif t and units < 1:      # a half-width card: its name alone
         draw.text(im, t, mm(wmm / 2), mm(6.0), mm(4.0), squeeze=0.86)
     elif t:
-        draw.text(im, "SYSM-100", mm(11), mm(6.2), mm(3.0), align="l", squeeze=0.80)
+        draw.text(im, PACK.NAME, mm(11), mm(6.2), mm(3.0), align="l", squeeze=0.80)
         draw.text(im, shown_name(t), mm(36), mm(5.8), mm(5.0), align="l", squeeze=0.86)
         if units > 1:      # what the module is, after its number (a one-unit card's name already says it)
             draw.text(im, DESCR[t], mm(36) + draw.width(shown_name(t), mm(5.0), 0.86) + mm(5), mm(6.2), mm(3.0), align="l")
@@ -502,7 +499,7 @@ def picker_geom(n_opts):
 def ui_panels(n_opts):
     """{name: (w, h, texts [(kind, text, x, y, size, align)], lamps [(x, y, colour)], windows [(x, y, w, h)], screws)} in skin px"""
     corner = lambda w, h: [(20, 20), (w - 20, 20), (20, h - 20), (w - 20, h - 20)]
-    s = dict(texts=[("brand", "SYSM-100", 52, 30, 17, "l"), ("title", "SETTINGS", 170, 28, 30, "l"), ("rule", "", 36, 56, PAGE_W - 36, "")],
+    s = dict(texts=[("brand", PACK.NAME, 52, 30, 17, "l"), ("title", "SETTINGS", 170, 28, 30, "l"), ("rule", "", 36, 56, PAGE_W - 36, "")],
              lamps=[], windows=[], screws=corner(PAGE_W, PAGE_H))
     T = s["texts"]
     T += [("pill", "CABLES", 308, 92, 17, "c"), ("text", "EVERY CABLE IN FULL", 160, 218, 13, "c"), ("text", "PANELS DIMMED BEHIND", 460, 218, 13, "c"),
@@ -515,10 +512,10 @@ def ui_panels(n_opts):
         y = SET["ry"] + r * SET["rh"]
         s["windows"].append((SET["rx"], y, SET["rw"], 36))
         s["lamps"].append((646, y + 18, AMBER))
-    k = dict(texts=[("brand", "SYSM-100", 52, 30, 17, "l"), ("title", "NAME THE PRESET", 170, 28, 28, "l"), ("rule", "", 36, 56, PAGE_W - 36, "")],
+    k = dict(texts=[("brand", PACK.NAME, 52, 30, 17, "l"), ("title", "NAME THE PRESET", 170, 28, 28, "l"), ("rule", "", 36, 56, PAGE_W - 36, "")],
              lamps=[], windows=[(40, 70, PAGE_W - 80, 60)], screws=corner(PAGE_W, PAGE_H))
     pw, ph, _, _ = picker_geom(n_opts)
-    p = dict(texts=[("brand", "SYSM-100", 44, 28, 15, "l"), ("title", "CHOOSE A MODULE", 148, 27, 22, "l"), ("rule", "", 32, 50, pw - 100, "")],
+    p = dict(texts=[("brand", PACK.NAME, 44, 28, 15, "l"), ("title", "CHOOSE A MODULE", 148, 27, 22, "l"), ("rule", "", 32, 50, pw - 100, "")],
              lamps=[], windows=[], screws=corner(pw, ph))
     return {"ui_settings": (PAGE_W, PAGE_H, s), "ui_keyboard": (PAGE_W, PAGE_H, k), "ui_picker": (pw, ph, p)}
 
@@ -587,11 +584,6 @@ def cap_files(key, kind, text, red=False, size=None):
     return (save(cap_image(kind, text, True, red, size), "ui_%s_down.png" % key), save(cap_image(kind, text, False, red, size), "ui_%s_up.png" % key))
 
 # ---- the module picker (drawn: MPC's MenuOverlay shows no items for a VST2 parameter, NOTES 2026-09-24) ----------------------------
-DESCR = {"110": "VCO - VCF - VCA", "112": "DUAL VCO", "121": "DUAL VCF", "130": "DUAL VCA", "131": "OUTPUT MIXER", "132": "DUAL MIXER, CV SOURCE",
-         "140": "DUAL ENVELOPE, LFO", "150": "RING, NOISE, S&H, LFO", "165": "DUAL PORTAMENTO", "172": "PHASER, DELAYS",
-         "173": "SIGNAL GATES, MULTIPLES", "174": "PARAMETRIC EQ", "182": "ANALOG SEQUENCER", "MIDI-CV": "MPC MIDI TO CV", "CV EXP": "VOICES 2 - 4",
-         "112S": "SINGLE VCO", "121S": "SINGLE VCF", "130S": "SINGLE VCA", "132S": "SINGLE MIXER", "140S": "ENVELOPE, LFO", "165S": "SINGLE PORTAMENTO"}
-
 def picker_layer(types, P, units, lamp):
     opts = ["Empty"] + types                          # the view parameter's choices: a button's id is its place here
     menu = [t for t in opts if shown_name(t) == t]    # one tile each
@@ -660,60 +652,16 @@ GLYPH_NAMES = {"tri": "TRI", "saw": "SAW", "pls": "PULSE", "sin": "SINE", "zz": 
 def ctl_x(i):
     return i["x"]
 
-def qlink_layout():
-    """{type: [(section title, [up to four banks of up to four control names])]}. Bank A is what a hand goes to first (pitch, cutoff,
-    resonance, the envelope's A D S R), bank B that section's modulation, C and D the neighbouring sections."""
-    both = lambda p, ns: [p + n for n in ns]
-    Q = {}
-    vco = ["PITCH", "RANGE", "WAVE", "PW"]; vcom = ["VCO MOD 1", "VCO MOD 2"]
-    vcf = ["CUTOFF", "RES", "VCF SIG 1", "VCF SIG 2"]; vcfm = ["VCF MOD 1", "VCF MOD 2"]
-    vca = ["INITIAL GAIN", "VCA SIG 1", "VCA SIG 2"]; vcam = ["VCA MOD 1", "VCA MOD 2"]
-    Q["110"] = [("VCO", [vco, vcom, vcf, vcfm]), ("VCF", [vcf, vcfm, vco, ["INITIAL GAIN", "VCA MOD 1", "VCA SIG 1", "VCA MOD 2"]]),
-                ("VCA", [vca, vcam, vcf, vco])]
-    tone = ["PITCH", "RANGE", "WAVE", "MANUAL PW"]; mod = ["MOD 1", "MOD 2", "MOD 3", "EXT PW"]
-    Q["112"] = [("VCO", [both(a, tone), both(a, mod), both(b, tone), [b + "MOD 1", b + "MOD 2", a + "SYNC", b + "SYNC"]])
-                for a, b in (("A ", "B "), ("B ", "A "))]
-    tone = ["CUTOFF", "RES", "HPF", "SIG 1"]; mod = ["MOD 1", "MOD 2", "MOD 3", "SIG 2"]
-    Q["121"] = [("VCF", [both(a, tone), both(a, mod), both(b, tone), both(b, mod)]) for a, b in (("A ", "B "), ("B ", "A "))]
-    e = lambda n: both("ENV-%d " % n, ["ATTACK", "DECAY", "SUSTAIN", "RELEASE"])
-    lfo = ["FREQ", "WAVEFORM", "DELAY", "FREQ RANGE"]; sw = ["ENV-1 GATE", "ENV-2 GATE", "OUTPUT LEVEL", "KYBD TRIG"]
-    Q["140"] = [("ENV-1", [e(1), e(2), lfo, sw]), ("ENV-2", [e(2), e(1), lfo, sw]), ("LFO", [lfo, ["OUTPUT LEVEL", "KYBD TRIG"], e(1), e(2)])]
-    st = lambda ch, a: ["CH-%d STEP %d" % (ch, i) for i in range(a, a + 4)]
-    run = ["TEMPO", "GATE TIME", "PORTAMENTO", "STEP NUMBER"]
-    Q["182"] = [("CH-1", [st(1, 1), st(1, 5), run, ["CH-1 RANGE", "MODE", "SERIES"]]),
-                ("CH-2", [st(2, 1), st(2, 5), run, ["CH-2 RANGE", "MODE", "SERIES"]]),
-                ("CONTROL", [run, ["MODE", "SERIES", "CH-1 RANGE", "CH-2 RANGE"], st(1, 1), st(1, 5)])]
-    one = lambda t, *b: Q.__setitem__(t, [(t, list(b))])
-    one("130", ["A INITIAL GAIN", "A SIG 1", "B INITIAL GAIN", "B SIG 1"], ["A MOD 1", "A MOD 2", "B MOD 1", "B MOD 2"],
-        ["A SIG 2", "A SIG 3", "B SIG 2", "B SIG 3"], ["A MOD 3", "B MOD 3", "A CURVE", "B CURVE"])
-    one("131", ["VOLUME %d" % i for i in (1, 2, 3, 4)], ["PANPOT %d" % i for i in (1, 2, 3, 4)], ["MASTER VOLUME", "MIXING LEVEL", "STANDARD OSC"])
-    one("132", ["MIXER 1 LEVEL %d" % i for i in (1, 2, 3, 4)], ["MIXER 2 LEVEL %d" % i for i in (1, 2, 3, 4)], ["+10V", "-10V"])
-    one("150", ["FREQ", "WAVEFORM", "CLOCK RATE", "LAG TIME"], ["DELAY", "FREQ RANGE", "OUTPUT LEVEL", "S&H SOURCE"], ["KYBD TRIG"])
-    one("165", ["CH-1 INITIAL", "CH-2 INITIAL", "CH-1 MPX", "CH-2 MPX"], ["CH-1 EFFECT", "CH-2 EFFECT"])
-    one("172", ["SHIFT FREQ", "PHASE RESONANCE", "DELAY TIME", "DELAY RESONANCE"], ["PHASE MOD INTENSITY", "DELAY MOD INTENSITY", "LFO FREQ", "THRESHOLD"],
-        ["GATE DELAY TIME", "GATE TIME", "PHASE EFFECT", "DELAY EFFECT"])
-    one("174", ["LEVEL %d" % i for i in (1, 2, 3, 4)], ["FREQUENCY %d" % i for i in (1, 2, 3, 4)], ["BAND WIDTH %d" % i for i in (1, 2, 3, 4)], ["EQ"])
-    one("MIDI-CV", ["PORTAMENTO", "TRANSPOSE", "BEND RANGE"])
-    one("CV EXP", ["MODE"])
-    tone = ["PITCH", "RANGE", "WAVE", "MANUAL PW"]
-    one("112S", both("A ", tone), both("A ", ["MOD 1", "MOD 2", "MOD 3", "EXT PW"]), ["A SYNC"])
-    one("121S", both("A ", ["CUTOFF", "RES", "HPF", "SIG 1"]), both("A ", ["MOD 1", "MOD 2", "MOD 3", "SIG 2"]), ["A SIG 3"])
-    one("130S", both("A ", ["INITIAL GAIN", "SIG 1", "SIG 2", "SIG 3"]), both("A ", ["MOD 1", "MOD 2", "MOD 3", "CURVE"]))
-    one("132S", ["MIXER 1 LEVEL %d" % i for i in (1, 2, 3, 4)])
-    one("165S", ["CH-1 INITIAL", "CH-1 MPX", "CH-1 EFFECT"])
-    Q["140S"] = [("ENV", [e(1), lfo, ["ENV-1 GATE", "OUTPUT LEVEL", "KYBD TRIG"]]), ("LFO", [lfo, ["OUTPUT LEVEL", "KYBD TRIG", "ENV-1 GATE"], e(1)])]
-    return Q
-
 def banks(t, names):
     """[(title, x0, x1 (mm), [16 control indices, -1 for a Q-Link left idle])] in the card's order of sections."""
     if not names:
         return []
     units, items = CARDS[t]
     w = units * UNIT / PX
-    layout = qlink_layout()[t]
-    if t == "182":
-        edge = 2.85 * UNIT / PX
-        spans = [(0, edge), (0, edge), (edge, w)]
+    layout = PACK.qlink_layout()[t]
+    spans = PACK.section_spans(t, w)
+    if spans:
+        pass
     elif len(layout) == 1:
         spans = [(0, w)]
     else:
@@ -814,10 +762,7 @@ def qlink(i):
     return 13 - 4 * (i // 4) + i % 4
 
 def qname(n, t=""):
-    if shown_name(t) != t:      # a single version has no second half to tell apart
-        for p in ("A ", "CH-1 ", "MIXER 1 "):
-            if n.startswith(p):
-                n = n[len(p):]
+    n = PACK.short_control(n, t)
     for a, b in (("INTENSITY", "INT"), ("BAND WIDTH", "WIDTH"), ("GATE DELAY", "G.DLY"), ("FREQUENCY", "FREQ"), ("OUTPUT", "OUT"), ("STANDARD", "STD")):
         if len(n) > 15:
             n = n.replace(a, b)
@@ -1071,8 +1016,9 @@ def main():
             bk = banks(t, [c[0] for c in m["controls"]])
             for b, (title, bx0, bx1, ids) in enumerate(bk):          # tap a section's heading: the Q-Links take it
                 xa, xb = x0 + bx0 * PX, x0 + bx1 * PX
-                if len([o for o in bk if o[1] == bx0]) > 1:          # banks sharing a heading (the 182's two channels): a row each
-                    ya, yb = (46, 70) if title == "CH-1" else (70, 94)
+                shared = [o for o in bk if o[1] == bx0]
+                if len(shared) > 1:          # banks sharing a heading (two channels of one section): a row each
+                    ya, yb = (46, 70) if title == shared[0][0] else (70, 94)
                 else:
                     ya, yb = 46, 94
                 if xa < PAGE_W:
@@ -1125,8 +1071,7 @@ def main():
                         ind=["IndexedEnabling/1/2/" + P["limit"]]))
     # the rack bar: a cell per slot (frame = 2 * module + on screen); tap one to bring it to the left edge
     cells = Image.new("RGBA", (CELL_PNG, BAR_H * (len(types) + 1) * 2), (0, 0, 0, 0))
-    short = {"MIDI-CV": "MIDI", "CV EXP": "EXP"}
-    short.update({s + "S": s for s in SINGLES})
+    short = PACK.SHORT
     for ti, name in enumerate([""] + types):
         for on in (0, 1):
             c = Image.new("RGBA", (CELL_PNG * 4, BAR_H * 4), (0, 0, 0, 0))

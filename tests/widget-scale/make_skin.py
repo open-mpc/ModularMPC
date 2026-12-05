@@ -71,7 +71,7 @@ if a.stamp:
     from PIL import Image, ImageDraw, ImageFont
     im = Image.open(os.path.join(out, "strip.png")).convert("RGB")
     d = ImageDraw.Draw(im)
-    f = ImageFont.truetype(os.path.join(SYSM, "tools", "fonts", "LiberationSans-Bold.ttf"), 30)
+    f = ImageFont.truetype(os.path.join(SYSM, "..", "core", "tools", "fonts", "LiberationSans-Bold.ttf"), 30)
     d.rectangle((300, 8, 980, 58), fill=(250, 210, 40))
     d.text((318, 16), "SKIN REBUILT BY THE PLUGIN", font=f, fill=(0, 0, 0))
     im.save(os.path.join(out, "strip.png"))

@@ -6,7 +6,7 @@ from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import draw
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.abspath(os.environ.get("PACK", os.getcwd()))     # the pack's folder
 vals, status, texts = {}, "", {}
 for line in open(sys.argv[1]):
     k, _, v = line.rstrip("\n").partition(" ")

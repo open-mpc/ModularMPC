@@ -1,6 +1,6 @@
 // The factory presets: MPC preset files (.xpl) written from the plugin's own fresh state. The SDK's presets.json carries parameter
 // values only, and a patch is also its cables (the extra state), so the files are made here instead.
-//   g++ -std=c++17 -O1 -I $SDK/framework -I src tools/gen_presets.cpp -o build/gen_presets -ldl
+//   (in a pack folder) g++ -std=c++17 -O1 -I $SDK/framework -I src -I ../core/src -I tools ../core/tools/gen_presets.cpp -o build/gen_presets -ldl
 //   ./build/gen_presets build/native/sysm-100.so "build/sd88me - VST - SYSM-100/Presets"
 #include <dlfcn.h>
 #include <cmath>
@@ -12,18 +12,18 @@
 #include <string>
 #include <vector>
 #include "mpc_vst2_abi.h"
-#include "cm/all.h"
+#include "pack.h"
 #include "layout.h"
 #include "params.h"
 #include "xpl_presets.h"
 
 namespace {
 
-constexpr int R = -1; // the bottom row, in a cable
+constexpr int R = pack::kRow; // the bottom row, in a cable
 constexpr int NJ = lay::kJacks;
 
-struct Set { int slot; const char *control; double value; }; // engine values: sliders 0..1, switches their position
-struct Patch { int a; const char *ja; int b; const char *jb; };
+using pack::Set;
+using Patch = pack::Wire;
 struct Preset {
 	const char *folder, *name;
 	std::vector<const char *> rack; // modules from slot 0 on
@@ -33,19 +33,6 @@ struct Preset {
 	bool free = false; // sounds without a key (sequencers, drones)
 	double level = 0.9;
 };
-
-// 182: the step slider that gives v volts on the low range (m182.h level())
-double step(double volts)
-{
-	const double line = 10.0 * 120e3 / 82e3, gain = 82e3 * 39e3 / 121e3;
-	double lo = 0, hi = 1;
-	for (int i = 0; i < 40; ++i) {
-		const double a = 0.5 * (lo + hi), v = line * a / (120e3 + a * (1 - a) * 50e3) * gain;
-		(v < volts ? lo : hi) = a;
-	}
-	return 0.5 * (lo + hi);
-}
-double semi(int s) { return step(s / 12.0); }
 
 } // namespace
 
@@ -139,7 +126,7 @@ int main(int argc, char **argv)
 			if (j < 0) { std::fprintf(stderr, "%s: slot %d has no jack %s\n", pr.name, s, name); ++bad; }
 			return (s == R ? lay::kSlots : s) * NJ + std::max(0, j);
 		};
-		std::string extra = "centum1;f" + std::to_string(pr.focusSlot) + "," + std::to_string(pr.focusBank) + ";";
+		std::string extra = std::string(pack::kState) + "f" + std::to_string(pr.focusSlot) + "," + std::to_string(pr.focusBank) + ";";
 		int colour = 0;
 		for (const Patch &x : pr.cables) {
 			const int a = jack(x.a, x.ja), b = jack(x.b, x.jb);

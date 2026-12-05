@@ -6,7 +6,7 @@ tap, and MPC presets.
 
 ![The rack as it starts: MIDI-CV, the 110 voice and an envelope / LFO](docs/img/rack.jpg)
 
-> **Private repository. Do not publish it, or a release, yet.** `src/xpl_presets.h` and the preset files rest on Akai's preview
+> **Private repository. Do not publish it, or a release, yet.** `../core/src/xpl_presets.h` and the preset files rest on Akai's preview
 > SDK. The name is also close to Roland's "SYSTEM-100" and needs another look before any release. Not affiliated with or
 > endorsed by Roland or Akai.
 
@@ -317,18 +317,15 @@ Without the renders, the skin falls back to flat artwork. `./build.sh` also rewr
 
 | Path | Contents |
 | --- | --- |
-| `src/cm/` | the engine: one header per module, the rack, shared parts. No MPC dependency |
-| `src/CentumPlugin.cpp` | the plugin: patching, scrolling, Q-Links, state |
-| `src/preset_ui.h`, `src/xpl_presets.h` | the preset page and MPC preset files (private, see the top) |
+| `src/cm/` | the engine: one header per module and the circuit parts they share (`rack.h`, `module.h`, `midicv.h`, `output.h` forward to the core). No MPC dependency |
+| `src/pack.h`, `src/CentumPlugin.cpp` | what makes the shared rack plugin SYSM-100: identity and first patch |
 | `tools/cards.py` | every module's panel layout, in millimetres |
-| `tools/make_skin.py`, `tools/blender/` | the skin and its renders |
+| `tools/pack.py` | names, descriptions and Q-Link layouts |
 | `tools/factory_presets.h` | the factory bank |
-| `tests/` | engine tests, plugin host test, device benchmark |
-| `docs/` | [`circuit.md`](docs/circuit.md), [`DESIGN.md`](docs/DESIGN.md), [`HANDOFF.md`](docs/HANDOFF.md) (start here to resume work) |
-| `spike/` | the early touch test plugin. Its skin used a reference photo and is deliberately not in git |
+| [`../core/`](../core/README.md) | shared with other families: rack, plugin (patching, scrolling, Q-Links, state, presets), skin builder and renders |
 
 ## Licence and credits
 
-AGPL-3.0-only (see [`LICENSE`](../LICENSE)). Panel lettering uses Liberation Sans (SIL Open Font License, `tools/fonts/`). Service
+AGPL-3.0-only (see [`LICENSE`](../LICENSE)). Panel lettering uses Liberation Sans (SIL Open Font License, `../core/tools/fonts/`). Service
 notes and photographs used as references are not part of this repository. Product names belong to their owners and are used only
 to say what was modelled.

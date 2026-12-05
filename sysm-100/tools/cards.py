@@ -4,7 +4,7 @@ grey, white legends and pills, the real knobs / caps / switches / jacks at their
 units; all coordinates in mm from the card's top left, at PX px per mm (one scale for every card and part).
     python3 tools/cards.py --check build/modules.txt"""
 import sys
-from panels import J, S, K, W_, B, L, T, R, A, G, F
+from items import J, S, K, W_, B, L, T, R, A, G, F
 
 PX = 4.6                       # px per mm on the page (the rack's realistic panels were 2.46)
 UNIT_PX, CARD_H_PX = 320, 562

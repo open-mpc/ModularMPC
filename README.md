@@ -6,6 +6,8 @@ and later one combined plugin whose rack takes modules from every family.
 > **Private repository. Do not publish it, or a release, yet.** It contains code that rests on Akai's preview SDK, and the names
 > still need a trademark check. Not affiliated with or endorsed by Akai or the makers of the original hardware.
 
+Shared by every family: [`core/`](core/README.md).
+
 ## Families
 
 | Folder | Plugin | Modelled on | State |

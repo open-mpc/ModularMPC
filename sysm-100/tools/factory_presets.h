@@ -4,7 +4,22 @@
 // 110 / 112: WAVE 0 triangle, 1 saw, 2 pulse; RANGE 0 32' .. 4 2'.
 #pragma once
 
+#include <cmath>
+
 namespace {
+
+// 182: the step slider that gives v volts on the low range (m182.h level())
+double step(double volts)
+{
+	const double line = 10.0 * 120e3 / 82e3, gain = 82e3 * 39e3 / 121e3;
+	double lo = 0, hi = 1;
+	for (int i = 0; i < 40; ++i) {
+		const double a = 0.5 * (lo + hi), v = line * a / (120e3 + a * (1 - a) * 50e3) * gain;
+		(v < volts ? lo : hi) = a;
+	}
+	return 0.5 * (lo + hi);
+}
+double semi(int s) { return step(s / 12.0); }
 
 // the usual voice: MIDI-CV (0), 110 (1), 140 (2); ENV-1 on the filter and the amplifier
 Preset voice(const char *folder, const char *name, std::vector<Set> set, std::vector<Patch> more = {})

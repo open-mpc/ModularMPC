@@ -5,6 +5,7 @@ physical parts take (nuts, knobs, fader caps, switch slots, LEDs, buttons, screw
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
+sys.path[:0] = [os.path.dirname(os.path.abspath(__file__)), os.path.join(os.path.abspath(os.environ.get("PACK", os.getcwd())), "tools")]
 import draw, make_skin as M
 from cards import CARDS
 

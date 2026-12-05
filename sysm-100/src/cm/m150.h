@@ -49,7 +49,7 @@ public:
 	const char *type() const override { return "150"; }
 
 	// two 150s need two noise sources
-	void seed(uint32_t s) { m_seed = s ? s : 1; }
+	void seed(uint32_t s) override { m_seed = s ? s : 1; }
 
 	void prepare(double fs) override
 	{

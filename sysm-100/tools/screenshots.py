@@ -7,7 +7,7 @@ DUMP, IMG = os.path.join(ROOT, "build", "shots", "dump"), os.path.join(ROOT, "do
 
 def page(name, tab=0):
     png = os.path.join(DUMP, name + ".png")
-    subprocess.check_call([sys.executable, os.path.join(ROOT, "tools", "preview_skin.py"), os.path.join(DUMP, name + ".txt"), png, str(tab)])
+    subprocess.check_call(cwd=ROOT, args=[sys.executable, os.path.join(ROOT, "..", "core", "tools", "preview_skin.py"), os.path.join(DUMP, name + ".txt"), png, str(tab)])
     return Image.open(png).convert("RGB")
 
 def save(im, name):
