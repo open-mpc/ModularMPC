@@ -1,0 +1,16 @@
+{
+  "name": "BASICS",
+  "manufacturer": "sd88me",
+  "version": "0.1.0",
+  "format": "vst2",
+  "kind": "instrument",
+  "uid": "MMBs",
+  "numInputs": 0,
+  "numOutputs": 2,
+  "category": "Synth",
+  "file32": "VST/basics-arm32.so",
+  "file64": "VST/basics-arm64.so",
+  "description": "Polyphonic modular synthesizer of open-source modules (code from VCV's Fundamental, GPL-3; panels our own).",
+  "author": "sd88me",
+  "license": "AGPL-3.0-only"
+}
