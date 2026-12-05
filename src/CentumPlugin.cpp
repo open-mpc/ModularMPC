@@ -34,7 +34,7 @@ constexpr float kEdge = 30.f;                 // a plug held this close to a sid
 constexpr int kEdgeMs = 600;
 constexpr float kDragStart = 12.f;
 
-constexpr int kPaceHz = 3000, kPaceBurst = 120, kHeldMs = 66;
+constexpr int kPaceHz = 2000, kPaceBurst = 32, kHeldMs = 66;
 
 thread_local int t_pushing = -1;
 long long nowMs()
@@ -451,7 +451,7 @@ private:
 
 	void defaultPatch() // a playable voice: MIDI-CV, the 110 and the 140, out through the bottom row
 	{
-		const char *order[4] = {"MIDI-CV", "110", "140", "STRIP"};
+		const char *order[4] = {"MIDI-CV", "110", "140S", "STRIP"};
 		const int at[4] = {0, 1, 2, kStripSlot};
 		for (int n = 0; n < 4; ++n) {
 			const int s = at[n];
@@ -505,7 +505,7 @@ private:
 	void syncAll() // the columns, the rack bar, the badges, and (soon) jacks and cables
 	{
 		layColumns();
-		for (int col = 0; col < lay::kColours; ++col) pushValue(prm::k_pv0 + col, 0.f);
+		for (int i = 0; i < lay::kColours * lay::kChunks; ++i) pushValue(prm::k_pv00 + i, 0.f);
 		for (int k = 0; k < NV; ++k) syncView(k);
 		for (int s = 0; s < NS; ++s) pushValue(prm::k_w00 + s, float(typeOf(s) * 2 + (onScreen(s) ? 1 : 0)));
 		updateBadges();
@@ -869,22 +869,25 @@ private:
 				total += len;
 				chained_[size_t(c)] = true;
 			}
+			// beads in proportion to length, no more than needed: what is not needed is neither shown nor moved (a screenful of
+			// moves is heard as a glitch on the device)
+			constexpr int per = lay::kPool / lay::kChunks;
+			int want = 0;
+			for (const Curve &cv : curves) want += std::max(2, int(cv.length() / 5.5f) + 2);
+			const float scale = want > lay::kPool ? float(lay::kPool) / float(want) : 1.f;
 			int used = 0;
-			float before = 0.f;
-			for (size_t n = 0; n < curves.size(); ++n) {
-				const Curve &cv = curves[n];
-				before += cv.length();
-				const int end = n + 1 == curves.size() ? lay::kPool : int(std::lround(lay::kPool * before / total));
-				const int cnt = end - used, dense = std::min(cnt, std::max(2, int(cv.length() / 5.f) + 1));
+			float lx = 0.f, ly = 0.f;
+			for (const Curve &cv : curves) {
+				const int cnt = std::min(lay::kPool - used, std::max(2, int(float(std::max(2, int(cv.length() / 5.5f) + 2)) * scale)));
 				for (int i = 0; i < cnt; ++i) {
-					float x, y;
-					cv.along(cv.length() * float(std::min(i, dense - 1)) / float(std::max(1, dense - 1)), x, y);
-					setPuck(prm::k_p0_000x, col, lay::kPool, used + i, x, y, false);
+					cv.along(cv.length() * float(i) / float(std::max(1, cnt - 1)), lx, ly);
+					setPuck(prm::k_p0_000x, col, lay::kPool, used + i, lx, ly, false);
 				}
-				used = end;
+				used += std::max(0, cnt);
 			}
-			poolWanted_[col] = !curves.empty();
-			if (!poolWanted_[col]) pushValue(prm::k_pv0 + col, 0.f);
+			chunks_[col] = (used + per - 1) / per;
+			for (int i = used; i < chunks_[col] * per; ++i) setPuck(prm::k_p0_000x, col, lay::kPool, i, lx, ly, false);
+			for (int i = chunks_[col]; i < lay::kChunks; ++i) pushValue(prm::k_pv00 + col * lay::kChunks + i, 0.f);
 		}
 		pumping_ = true;
 	}
@@ -901,15 +904,15 @@ private:
 		}
 		if (!pumping_) return;
 		for (int col = 0; col < lay::kColours; ++col) {
-			if (!poolWanted_[col]) continue;
+			if (!chunks_[col]) continue;
 			const int from = prm::k_p0_000x + 2 * col * lay::kPool;
-			for (int i = from; i < from + 2 * lay::kPool; ++i) {
+			for (int i = from; i < from + 2 * chunks_[col] * (lay::kPool / lay::kChunks); ++i) {
 				if (pushed_[size_t(i)] == param(i).toNormalised(want_[size_t(i)])) continue;
 				if (budget_ < 1.f) return;
 				pushValue(i, want_[size_t(i)]);
 				budget_ -= 1.f;
 			}
-			pushValue(prm::k_pv0 + col, 1.f);
+			for (int i = 0; i < chunks_[col]; ++i) pushValue(prm::k_pv00 + col * lay::kChunks + i, 1.f);
 		}
 		pumping_ = false;
 	}
@@ -1201,7 +1204,7 @@ private:
 	std::vector<int> far_;
 	float plugX_ = 0, plugY_ = 0, budget_ = 0;
 	bool framesDirty_ = true, chainsDirty_ = true, heldDirty_ = true, pumping_ = false, statusDirty_ = true;
-	bool poolWanted_[lay::kColours] = {};
+	int chunks_[lay::kColours] = {};
 	long long t0_ = 0, lastPump_ = 0, lastHeld_ = 0;
 	std::string status_ = "SYSM-100", logPath_, notice_;
 	long long noticeUntil_ = 0;

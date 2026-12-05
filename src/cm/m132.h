@@ -23,31 +23,37 @@ public:
 
 	static constexpr double kRef = 10.0;
 
-	Module132()
+	// n = 1: the single version: one mixer (its inputs 3 and 4 still offer the +-10 V offsets), no voltage processor
+	explicit Module132(int count = 2) : m_n(count)
 	{
-		for (const char *m : {"1", "2"}) {
+		for (int mixer = 0; mixer < m_n; ++mixer) {
+			const char *m = mixer ? "2" : "1";
 			const std::string p = std::string("MIXER ") + m + " ";
 			for (const char *n : {"SIG IN 1", "SIG IN 2", "SIG IN 3", "SIG IN 4"})
 				addInName(p + n);
 			for (const char *n : {"INV OUT 1", "INV OUT 2", "NON INV OUT 1", "NON INV OUT 2"})
 				addOutName(p + n);
 		}
-		addOut("+10V");
-		addOut("-10V");
-		for (const char *m : {"1", "2"})
+		if (m_n == 2) {
+			addOut("+10V");
+			addOut("-10V");
+		}
+		for (int mixer = 0; mixer < m_n; ++mixer)
 			for (const char *n : {"LEVEL 1", "LEVEL 2", "LEVEL 3", "LEVEL 4"})
-				addControlName(std::string("MIXER ") + m + " " + n, 0);
-		addControl("+10V", 0);
-		addControl("-10V", 0);
+				addControlName(std::string("MIXER ") + (mixer ? "2" : "1") + " " + n, 0);
+		if (m_n == 2) {
+			addControl("+10V", 0);
+			addControl("-10V", 0);
+		}
 	}
-	const char *type() const override { return "132"; }
+	const char *type() const override { return m_n == 2 ? "132" : "132S"; }
 
 	void prepare(double fs) override { m_c.prepare(fs); }
 
 	void tick(const Bus &) override
 	{
 		m_c.tick(controls);
-		for (int n = 0; n < 2; ++n) {
+		for (int n = 0; n < m_n; ++n) {
 			const int j = n * kJacks, k = n * kControls;
 			double i = 0;
 			for (int in = 0; in < 4; ++in) {
@@ -58,8 +64,10 @@ public:
 			jacks[size_t(j + kInv1)].out = jacks[size_t(j + kInv2)].out = inv;
 			jacks[size_t(j + kNon1)].out = jacks[size_t(j + kNon2)].out = non;
 		}
-		jacks[kPlus10].out = kRef * m_c.lin(cPlus10);
-		jacks[kMinus10].out = -kRef * m_c.lin(cMinus10);
+		if (m_n == 2) {
+			jacks[kPlus10].out = kRef * m_c.lin(cPlus10);
+			jacks[kMinus10].out = -kRef * m_c.lin(cMinus10);
+		}
 	}
 
 private:
@@ -69,6 +77,7 @@ private:
 	void addOutName(const std::string &n) { m_names.push_back(n); addOut(m_names.back().c_str()); }
 	void addControlName(const std::string &n, double v) { m_names.push_back(n); addControl(m_names.back().c_str(), v); }
 	std::deque<std::string> m_names;
+	int m_n;
 	Smoothed m_c;
 };
 

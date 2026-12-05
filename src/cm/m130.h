@@ -15,9 +15,11 @@ public:
 	static int jackB(int j) { return kJacks + j; }
 	static int controlB(int c) { return kControls + c; }
 
-	Module130()
+	// n = 1: the single version (the first half alone, half the rack space)
+	explicit Module130(int count = 2) : m_n(count)
 	{
-		for (const Names &n : {kA, kB}) {
+		for (int half = 0; half < m_n; ++half) {
+			const Names &n = half ? kB : kA;
 			addIn(n.j[0]);
 			addIn(n.j[1]);
 			addIn(n.j[2]);
@@ -35,11 +37,13 @@ public:
 			addControl(n.c[6], 0);
 			addControl(n.c[7], 0);
 		}
-		addLamps({"A LED G", "A LED R", "B LED G", "B LED R"});
+		addLamps({"A LED G", "A LED R"});
+		if (m_n == 2)
+			addLamps({"B LED G", "B LED R"});
 	}
-	const char *type() const override { return "130"; }
+	const char *type() const override { return m_n == 2 ? "130" : "130S"; }
 
-	unsigned lamps() const override { return m_lamp[0].bits() | m_lamp[1].bits() << 2; }
+	unsigned lamps() const override { return m_lamp[0].bits() | (m_n == 2 ? m_lamp[1].bits() << 2 : 0u); }
 
 	void prepare(double fs) override
 	{
@@ -53,7 +57,7 @@ public:
 	void tick(const Bus &) override
 	{
 		m_c.tick(controls);
-		for (int n = 0; n < 2; ++n) {
+		for (int n = 0; n < m_n; ++n) {
 			const int j = n * kJacks, k = n * kControls;
 			double sig = 0, cv = potCurrent(15.0, m_c.lin(k + cGain), 100e3, 150e3);
 			for (int i = 0; i < 3; ++i) {
@@ -75,6 +79,7 @@ private:
 	                             {"A SIG 1", "A SIG 2", "A SIG 3", "A INITIAL GAIN", "A CURVE", "A MOD 1", "A MOD 2", "A MOD 3"}};
 	static constexpr Names kB = {{"B SIG IN 1", "B SIG IN 2", "B SIG IN 3", "B VCA OUT HIGH", "B VCA OUT LOW", "B MOD IN 1", "B MOD IN 2", "B MOD IN 3"},
 	                             {"B SIG 1", "B SIG 2", "B SIG 3", "B INITIAL GAIN", "B CURVE", "B MOD 1", "B MOD 2", "B MOD 3"}};
+	int m_n;
 	Smoothed m_c;
 	VcaBoard m_a[2];
 	SignalLamps m_lamp[2];

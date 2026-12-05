@@ -9,7 +9,7 @@ namespace {
 // the usual voice: MIDI-CV (0), 110 (1), 140 (2); ENV-1 on the filter and the amplifier
 Preset voice(const char *folder, const char *name, std::vector<Set> set, std::vector<Patch> more = {})
 {
-	Preset p{folder, name, {"MIDI-CV", "110", "140"}, {}, {{2, "ENV-1 OUT 1", 1, "VCF MOD IN 2"}, {1, "VCA OUT HIGH", R, "MONO"}}};
+	Preset p{folder, name, {"MIDI-CV", "110", "140S"}, {}, {{2, "ENV-1 OUT 1", 1, "VCF MOD IN 2"}, {1, "VCA OUT HIGH", R, "MONO"}}};
 	p.set = {{1, "CUTOFF", 0.45}, {1, "RES", 0.35}, {1, "VCF MOD 2", 0.45}, {1, "VCA MOD 1", 0.9},
 	         {2, "ENV-1 ATTACK", 0.0}, {2, "ENV-1 DECAY", 0.45}, {2, "ENV-1 SUSTAIN", 0.4}, {2, "ENV-1 RELEASE", 0.35}};
 	p.set.insert(p.set.end(), set.begin(), set.end());
@@ -27,7 +27,7 @@ std::vector<Preset> bank()
 	// ---- init patches: the usual layouts, ready to be turned into something
 	{
 		// MIDI-CV (0), 112 (1), 121 (2), 130 (3), 140 (4): two VCOs, a filter, an amplifier, ENV-1 on the filter, ENV-2 on the VCA
-		Preset p{"Init", "Dual VCO Dual ADSR", {"MIDI-CV", "112", "121", "130", "140"},
+		Preset p{"Init", "Dual VCO Dual ADSR", {"MIDI-CV", "112", "121S", "130S", "140"},
 		         {{1, "B PITCH", 0.505}, {1, "B MOD 1", 1}, {2, "A SIG 1", 0.75}, {2, "A SIG 2", 0.75}, {2, "A CUTOFF", 0.45}, {2, "A RES", 0.2},
 		          {2, "A MOD 2", 0.4}, {3, "A MOD 1", 0.85},
 		          {4, "ENV-1 ATTACK", 0.0}, {4, "ENV-1 DECAY", 0.45}, {4, "ENV-1 SUSTAIN", 0.4}, {4, "ENV-1 RELEASE", 0.35},
@@ -39,7 +39,7 @@ std::vector<Preset> bank()
 	}
 	{
 		// MIDI-CV (0), 112 (1), 110 (2), 121 (3), 130 (4), 140 (5): the 112's pair and the 110's VCO an octave down
-		Preset p{"Init", "Triple VCO", {"MIDI-CV", "112", "110", "121", "130", "140"},
+		Preset p{"Init", "Triple VCO", {"MIDI-CV", "112", "110", "121S", "130S", "140"},
 		         {{1, "B PITCH", 0.507}, {1, "B MOD 1", 1}, {2, "RANGE", 1}, {3, "A SIG 1", 0.65}, {3, "A SIG 2", 0.65}, {3, "A SIG 3", 0.65},
 		          {3, "A CUTOFF", 0.46}, {3, "A RES", 0.2}, {3, "A MOD 2", 0.4}, {4, "A MOD 1", 0.85},
 		          {5, "ENV-1 ATTACK", 0.0}, {5, "ENV-1 DECAY", 0.45}, {5, "ENV-1 SUSTAIN", 0.4}, {5, "ENV-1 RELEASE", 0.35},
@@ -90,7 +90,7 @@ std::vector<Preset> bank()
 		return p;
 	};
 	// 140 LFO's square keys ENV-1; the 150 picks a new pitch from its noise on its own clock
-	b.push_back(self("Random Walker", {"150", "110", "140", "172"},
+	b.push_back(self("Random Walker", {"150", "110", "140S", "172"},
 	                 {{0, "S&H SOURCE", 0}, {0, "CLOCK RATE", 0.62}, {0, "LAG TIME", 0.12}, {1, "VCO MOD 1", 0.42}, {1, "CUTOFF", 0.4}, {1, "RES", 0.55},
 	                  {1, "VCF MOD 2", 0.5}, {1, "VCA MOD 1", 0.9},
 	                  {2, "ENV-1 GATE", 2}, {2, "ENV-1 DECAY", 0.4}, {2, "ENV-1 SUSTAIN", 0.1}, {2, "ENV-1 RELEASE", 0.45},
@@ -98,7 +98,7 @@ std::vector<Preset> bank()
 	                 {{2, "LFO OUT 1", 2, "EXT GATE 1"}, {0, "S&H OUT", 1, "VCO MOD IN 1"}, {2, "ENV-1 OUT 1", 1, "VCF MOD IN 2"},
 	                  {1, "VCA OUT HIGH", 3, "DELAY SIG IN"}, {3, "DELAY SIG OUT", R, "MONO"}}, 0));
 	// a ringing filter retuned by sample and hold; the 150's clock, stretched by the 172's gate delay, keys it
-	b.push_back(self("Drip Cave", {"150", "121", "130", "140", "172"},
+	b.push_back(self("Drip Cave", {"150", "121S", "130S", "140S", "172"},
 	                 {{0, "S&H SOURCE", 0}, {0, "CLOCK RATE", 0.66}, {1, "A SIG 1", 0}, {1, "A RES", 0.92}, {1, "A CUTOFF", 0.58}, {1, "A MOD 1", 0.4},
 	                  {2, "A MOD 1", 0.9}, {3, "ENV-1 GATE", 2}, {3, "ENV-1 DECAY", 0.4}, {3, "ENV-1 SUSTAIN", 0.0}, {3, "ENV-1 RELEASE", 0.45},
 	                  {4, "THRESHOLD", 0.1}, {4, "GATE DELAY TIME", 0.1}, {4, "GATE TIME", 0.35}, {4, "DELAY TIME", 1.0}, {4, "DELAY RESONANCE", 0.75}},
@@ -106,7 +106,7 @@ std::vector<Preset> bank()
 	                  {1, "A VCF OUT 1", 2, "A SIG IN 1"}, {3, "ENV-1 OUT 1", 2, "A MOD IN 1"}, {2, "A VCA OUT HIGH", 4, "DELAY SIG IN"},
 	                  {4, "DELAY SIG OUT", R, "MONO"}}, 4));
 	// two VCOs modulating each other, a filter swept by a slow LFO
-	b.push_back(self("Cross Talk", {"112", "121", "130", "140", "150"},
+	b.push_back(self("Cross Talk", {"112", "121S", "130S", "140S", "150"},
 	                 {{0, "A WAVE", 0}, {0, "B WAVE", 0}, {0, "A RANGE", 1}, {0, "B RANGE", 2}, {0, "B PITCH", 0.64}, {0, "A MOD 2", 0.5},
 	                  {0, "B MOD 2", 0.44}, {1, "A SIG 1", 0.7}, {1, "A CUTOFF", 0.5}, {1, "A RES", 0.55}, {1, "A MOD 2", 0.4}, {1, "A MOD 3", 0.3},
 	                  {2, "A INITIAL GAIN", 0.55}, {3, "FREQ RANGE", 0}, {3, "FREQ", 0.62}, {3, "WAVEFORM", 1},
@@ -116,7 +116,7 @@ std::vector<Preset> bank()
 	                  {2, "A VCA OUT HIGH", R, "MONO"}}, 0));
 	// the sequencer's tempo thrown about by the sample and hold
 	{
-		Preset p = self("Stumbling Machine", {"182", "110", "140", "150"},
+		Preset p = self("Stumbling Machine", {"182", "110", "140S", "150"},
 		                {{0, "MODE", 2}, {0, "START/STOP", 1}, {0, "TEMPO", 0.55}, {0, "GATE TIME", 0.4}, {0, "CH-1 RANGE", 0},
 		                 {1, "RANGE", 1}, {1, "WAVE", 2}, {1, "CUTOFF", 0.36}, {1, "RES", 0.6}, {1, "VCF MOD 2", 0.55}, {1, "VCA MOD 1", 0.9},
 		                 {2, "ENV-1 GATE", 1}, {2, "ENV-1 DECAY", 0.34}, {2, "ENV-1 SUSTAIN", 0.1}, {2, "ENV-1 RELEASE", 0.3},
@@ -129,7 +129,7 @@ std::vector<Preset> bank()
 		b.push_back(p);
 	}
 	// noise through a resonant filter, two slow LFOs and the phaser
-	b.push_back(self("Slow Weather", {"150", "121", "140", "172"},
+	b.push_back(self("Slow Weather", {"150", "121S", "140S", "172"},
 	                 {{0, "FREQ RANGE", 0}, {0, "FREQ", 0.55}, {0, "WAVEFORM", 1}, {1, "A SIG 1", 0.9}, {1, "A CUTOFF", 0.48}, {1, "A RES", 0.7},
 	                  {1, "A MOD 1", 0.42}, {1, "A MOD 2", 0.35}, {2, "FREQ RANGE", 0}, {2, "FREQ", 0.8}, {2, "WAVEFORM", 0},
 	                  {3, "PHASE MOD INTENSITY", 0.7}, {3, "PHASE RESONANCE", 0.7}, {3, "LFO FREQ", 0.2}},
@@ -152,7 +152,7 @@ std::vector<Preset> bank()
 	b.push_back(voice("Lead", "Glide Saw", {{0, "PORTAMENTO", 0.45}, {1, "RANGE", 3}, {1, "CUTOFF", 0.52}, {1, "RES", 0.45},
 	                                         {2, "ENV-1 SUSTAIN", 0.6}, {2, "ENV-1 RELEASE", 0.45}}));
 	{
-		Preset p{"Lead", "Sync Sweep", {"MIDI-CV", "112", "121", "130", "140"},
+		Preset p{"Lead", "Sync Sweep", {"MIDI-CV", "112", "121S", "130S", "140"},
 		         {{1, "B SYNC", 0}, {1, "B PITCH", 0.8}, {1, "B MOD 2", 0.45},
 		          {2, "A CUTOFF", 0.62}, {2, "A RES", 0.2}, {2, "A MOD 2", 0.2},
 		          {3, "A MOD 1", 0.9},
@@ -168,7 +168,7 @@ std::vector<Preset> bank()
 	b.push_back(voice("Keys", "Pluck", {{1, "RANGE", 3}, {1, "CUTOFF", 0.34}, {1, "RES", 0.3}, {1, "VCF MOD 2", 0.62},
 	                                     {2, "ENV-1 DECAY", 0.34}, {2, "ENV-1 SUSTAIN", 0.0}, {2, "ENV-1 RELEASE", 0.34}}));
 	{
-		Preset p{"Keys", "Brass Pair", {"MIDI-CV", "112", "121", "130", "140"},
+		Preset p{"Keys", "Brass Pair", {"MIDI-CV", "112", "121S", "130S", "140S"},
 		         {{1, "B PITCH", 0.515}, {1, "B MOD 1", 1}, {2, "A SIG 2", 0.8}, {2, "A CUTOFF", 0.36}, {2, "A RES", 0.15}, {2, "A MOD 2", 0.55},
 		          {3, "A MOD 1", 0.9},
 		          {4, "ENV-1 ATTACK", 0.28}, {4, "ENV-1 DECAY", 0.55}, {4, "ENV-1 SUSTAIN", 0.65}, {4, "ENV-1 RELEASE", 0.35}},
@@ -219,7 +219,7 @@ std::vector<Preset> bank()
 		b.push_back(p);
 	}
 	{
-		Preset p{"Pad", "Phased Strings", {"MIDI-CV", "112", "121", "130", "140", "172"},
+		Preset p{"Pad", "Phased Strings", {"MIDI-CV", "112", "121S", "130S", "140S", "172"},
 		         {{1, "B PITCH", 0.512}, {1, "B RANGE", 3}, {2, "A SIG 2", 0.75}, {2, "A CUTOFF", 0.55}, {2, "A RES", 0.1}, {2, "A MOD 2", 0.15},
 		          {3, "A MOD 1", 0.9},
 		          {4, "ENV-1 ATTACK", 0.5}, {4, "ENV-1 SUSTAIN", 0.85}, {4, "ENV-1 RELEASE", 0.55},
@@ -243,7 +243,7 @@ std::vector<Preset> bank()
 		b.push_back(p);
 	}
 	{
-		Preset p{"FX", "Ring Bells", {"MIDI-CV", "112", "150", "130", "140"},
+		Preset p{"FX", "Ring Bells", {"MIDI-CV", "112", "150", "130S", "140S"},
 		         {{1, "A WAVE", 0}, {1, "A RANGE", 3}, {1, "B WAVE", 0}, {1, "B RANGE", 4}, {1, "B PITCH", 0.82}, {1, "B MOD 1", 1},
 		          {3, "A MOD 1", 0.9}, {3, "A CURVE", 1},
 		          {4, "ENV-1 DECAY", 0.62}, {4, "ENV-1 SUSTAIN", 0.0}, {4, "ENV-1 RELEASE", 0.6}},
@@ -273,7 +273,7 @@ std::vector<Preset> bank()
 	}
 	{
 		Preset p = voice("FX", "Slow Glide 165", {{1, "RANGE", 2}, {1, "CUTOFF", 0.5}, {2, "ENV-1 SUSTAIN", 0.75}, {2, "ENV-1 RELEASE", 0.55}});
-		p.rack.push_back("165");
+		p.rack.push_back("165S");
 		p.set.insert(p.set.end(), {{3, "CH-1 INITIAL", 0.93}});
 		p.cables.insert(p.cables.end(), {{3, "CH-1 CV OUT", 1, "VCO MOD IN 1"}, {3, "CH-1 CV OUT", 1, "VCF MOD IN 1"}});
 		p.focusSlot = 3;
@@ -283,7 +283,7 @@ std::vector<Preset> bank()
 
 	// ---- sequences: the 182 drives the keyboard bus through the bottom row
 	auto sequence = [](const char *name, const int (&notes)[8], double tempo, std::vector<Set> more) {
-		Preset p{"Sequence", name, {"182", "110", "140"},
+		Preset p{"Sequence", name, {"182", "110", "140S"},
 		         {{0, "MODE", 2}, {0, "START/STOP", 1}, {0, "TEMPO", tempo}, {0, "GATE TIME", 0.45}, {0, "CH-1 RANGE", 0},
 		          {1, "RANGE", 1}, {1, "CUTOFF", 0.34}, {1, "RES", 0.55}, {1, "VCF MOD 2", 0.55}, {1, "VCA MOD 1", 0.9},
 		          {2, "ENV-1 GATE", 1}, {2, "ENV-1 DECAY", 0.36}, {2, "ENV-1 SUSTAIN", 0.15}, {2, "ENV-1 RELEASE", 0.28}},

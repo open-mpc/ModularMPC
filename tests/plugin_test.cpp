@@ -203,7 +203,7 @@ int main(int argc, char **argv)
 	e->dispatcher(e, effSetBlockSize, 0, 256, nullptr, 0);
 	e->dispatcher(e, effMainsChanged, 0, 1, nullptr, 0);
 	sleepMs(200);
-	const int t110 = typeIndex("110"), t140 = typeIndex("140"), t121 = typeIndex("121"), tMidi = typeIndex("MIDI-CV");
+	const int t110 = typeIndex("110"), t140 = typeIndex("140S"), t121 = typeIndex("121"), tMidi = typeIndex("MIDI-CV");
 	const float vmenu = float(lay::kTypes + 1);   // view menu: Empty, the types, Covered
 	auto view = [&](const char *id) { return double(val(id) * vmenu); };
 	check("column 0: MIDI-CV (half a unit)", view("v0_module"), tMidi + 1 - 0.01, tMidi + 1 + 0.01);
@@ -335,7 +335,7 @@ int main(int argc, char **argv)
 	check("second instance plays", render(0.5), 0.005, 0.8);
 	midi(0x80, 60, 0);
 	{ // the 140's MANUAL GATE held by a touch (the strip gives a small value while the finger is down), no keys
-		const int t = typeIndex("140");
+		const int t = typeIndex("140S");
 		int c = -1;
 		for (int i = 0; i < lay::kType[t].numControls; ++i)
 			if (std::string(lay::kType[t].controls[i].name) == "ENV-1 MANUAL") c = i;

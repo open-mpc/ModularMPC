@@ -132,6 +132,24 @@ def fx172(p, dx, title, knob2):
         K(p + " RESONANCE", dx + 35, 100, 21, "RESONANCE", marks=["0", "5", "10"]),
     ]
 
+def single(units, items):
+    """A single version's card: one half of a dual's items, without the divider that fell on the card's edge."""
+    w = units * U
+    return (units, [i for i in items if not (i["kind"] == "line" and abs(i["x0"] - i["x1"]) < 0.01 and i["x0"] > w - 0.6)])
+
+def renamed(items, old, new):
+    return [dict(i, text=new) if i.get("text") == old else i for i in items]
+
+def mixer(dx):
+    """The 132's first mixer alone."""
+    return sect("MIXER", dx, dx + 0.8 * U, divider=False, pill_x=dx + 0.4 * U) + [
+        J("MIXER 1 SIG IN %d" % (i + 1), dx + 8 + i * 12.5, TOPJ, ("1", "2", "#+10V", "#-10V")[i]) for i in range(4)] + [
+        down(dx + 8 + i * 12.5) for i in range(4)] + [
+        S("MIXER 1 LEVEL %d" % (i + 1), dx + 8 + i * 12.5, F0, 90) for i in range(4)] + [
+        J("MIXER 1 INV OUT 1", dx + 8, 108), J("MIXER 1 INV OUT 2", dx + 20.5, 108),
+        J("MIXER 1 NON INV OUT 1", dx + 33, 108), J("MIXER 1 NON INV OUT 2", dx + 45.5, 108)] + under("INV", [dx + 8, dx + 20.5]) + under(
+        "NON INV", [dx + 33, dx + 45.5], size=2.0)
+
 def hdr(units):
     return []
 
@@ -257,6 +275,15 @@ CARDS = {
         J("%s %d" % (n, v), 9 + 17 * i, 60 + 21 * (v - 2), n) for v in (2, 3, 4) for i, n in enumerate(("CV", "GATE"))] + [
         T("VOICE %d" % v, U / 4, 68 + 21 * (v - 2), 2.2) for v in (2, 3, 4)]),
 }
+# the single versions of the dual modules
+CARDS.update({
+    "112S": single(1.5, vco_half("A ", 0)),
+    "121S": single(1.5, vcf_half("A ", 0)),
+    "130S": single(1.5, vca_half("A ", 0)),
+    "132S": single(1, mixer((U - 0.8 * U) / 2)),
+    "140S": single(2, renamed(env(1, 0), "ENV-1", "ENV") + lfo(U)),
+    "165S": single(1, renamed(p165(1, 0), "PORTAMENTO-1", "PORTAMENTO")),
+})
 
 # The bottom row (after the 191J's), in px of its own area: the keyboard bus on jacks, the rack's position bar and arrows (drawn by
 # make_skin), the output fader and jacks. Jacks and the fader are real parts, so they are given in mm like a card's.

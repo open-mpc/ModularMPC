@@ -78,20 +78,24 @@ public:
 
 	static constexpr double kThreshold = 3.25; // Q1: R2 / R3 and D3 ("3 V min")
 
-	Module140()
+	// n = 1: the single version: ENV-1 and the LFO
+	explicit Module140(int count = 2) : m_n(count)
 	{
 		addIn("EXT GATE 1");
 		addOut("ENV-1 OUT 1");
 		addOut("ENV-1 OUT 2");
 		addOut("ENV-1 OUT INV");
-		addIn("EXT GATE 2");
-		addOut("ENV-2 OUT 1");
-		addOut("ENV-2 OUT 2");
-		addOut("ENV-2 OUT INV");
+		if (m_n == 2) {
+			addIn("EXT GATE 2");
+			addOut("ENV-2 OUT 1");
+			addOut("ENV-2 OUT 2");
+			addOut("ENV-2 OUT INV");
+		}
 		addIn("FREQ CV IN");
 		addOut("LFO OUT 1");
 		addOut("LFO OUT 2");
-		for (const char *const *n : {kNames1, kNames2}) {
+		for (int e = 0; e < m_n; ++e) {
+			const char *const *n = e ? kNames2 : kNames1;
 			addControl(n[0], kGateTrig, 3);
 			addControl(n[1], 0, 2);
 			addControl(n[2], 0.1);
@@ -107,7 +111,7 @@ public:
 		addControl("KYBD TRIG", 0, 2);
 		addLamps({"LFO LED"});
 	}
-	const char *type() const override { return "140"; }
+	const char *type() const override { return m_n == 2 ? "140" : "140S"; }
 
 	void prepare(double fs) override
 	{
@@ -119,7 +123,7 @@ public:
 	void tick(const Bus &bus) override
 	{
 		static constexpr int in[2] = {kGate1In, kGate2In}, out[2] = {kEnv1A, kEnv2A}, base[2] = {cSel1, cSel2};
-		for (int e = 0; e < 2; ++e) {
+		for (int e = 0; e < m_n; ++e) {
 			const int b = base[e], sel = int(c(b));
 			const bool ext = sel == kExt;
 			const double g = ext ? jacks[size_t(in[e])].read() : bus.gate;
@@ -130,8 +134,9 @@ public:
 		}
 
 		// ---- LFO
-		jacks[kLfo1].out = jacks[kLfo2].out = m_lfo.tick(bus.gate > kThreshold, int(c(cRange)), c(cFreq), jacks[kFreqCv].read(), int(c(cWave)),
-		                                                 c(cDelay), c(cLevel) > 0.5, c(cKeyTrig) > 0.5);
+		const int fcv = m_n == 2 ? kFreqCv : kGate2In, lc = m_n == 2 ? 0 : cSel2 - cRange; // (single: no second envelope between)
+		jacks[size_t(fcv + 1)].out = jacks[size_t(fcv + 2)].out = m_lfo.tick(bus.gate > kThreshold, int(c(lc + cRange)), c(lc + cFreq),
+		                                                 jacks[size_t(fcv)].read(), int(c(lc + cWave)), c(lc + cDelay), c(lc + cLevel) > 0.5, c(lc + cKeyTrig) > 0.5);
 	}
 
 	double lfoHz() const { return m_lfo.hz(); }
@@ -141,6 +146,7 @@ private:
 	static constexpr const char *kNames1[6] = {"ENV-1 GATE", "ENV-1 MANUAL", "ENV-1 ATTACK", "ENV-1 DECAY", "ENV-1 SUSTAIN", "ENV-1 RELEASE"};
 	static constexpr const char *kNames2[6] = {"ENV-2 GATE", "ENV-2 MANUAL", "ENV-2 ATTACK", "ENV-2 DECAY", "ENV-2 SUSTAIN", "ENV-2 RELEASE"};
 
+	int m_n;
 	Adsr140 m_env[2];
 	Lfo140 m_lfo;
 };

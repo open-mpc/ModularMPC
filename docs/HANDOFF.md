@@ -1,5 +1,15 @@
 # SYSM-100 (was Centum-M) handoff (2026-12-05)
 
+## 2026-12-05 night 3: single modules, quieter scrolling in cable view, shorter tails (offline; copied to the Live III)
+- User confirmed on the device: held buttons / CLEAR, the Q-Link banks, the new pages and bottom-row cables.
+- Single versions of 112 / 121 / 130 (1.5 units), 132 / 165 (1 unit) and 140 (2: one envelope and the LFO), types `...S`, appended to
+  the menu; the picker tile has DUAL and SINGLE caps. Saved states load by plain value, so older ones keep their modules.
+- Default patch and the factory presets use singles where one half was used.
+- Reported: a glitch in the sound when scrolling with CABLES on. Likely the burst of bead moves: each colour's pool is now shown and
+  moved in 16-bead chunks as needed, paced at 2000 / s in bursts of 32. **Not verified on the device.**
+- Plug tails shorter and nearly straight (`centum.plug`).
+- 4286 widgets (was 3422), TUI.json 3.4 MB: watch the page load.
+
 ## 2026-12-05 night 2: user's round after the preset build (offline only; copied to the Live III)
 - Interface redrawn in the synth's materials: SETTINGS / keyboard / picker are rendered panels with cream push caps and lamps
   (`./render.sh ui 48`, `./render.sh panels 48 strip ui_settings ui_keyboard ui_picker`). The bottom row's status line is gone and the

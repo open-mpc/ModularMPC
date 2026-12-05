@@ -33,6 +33,7 @@ KB_CHARS = "1234567890QWERTYUIOPASDFGHJKLZXCVBNM"     # as PresetUi::kChars; the
 COLOURS = [(214, 40, 40), (240, 200, 30), (40, 110, 220), (40, 170, 70)]
 NC, NDIR = len(COLOURS), 32
 POOL, HELD = 128, 24
+CHUNKS = 8                              # a colour's beads, shown 16 at a time as the cables need them
 BOX = 96                                # jack film strip frame (143 frames: 13728 px)
 FR_SINGLE = 1
 FR_PLAIN = FR_SINGLE + NC * NDIR
@@ -42,6 +43,11 @@ FR_HOVER = FR_STACKP + NC
 FR_SEL = FR_HOVER + 1
 NFR = FR_SEL + 1
 HIT_R = 22.0
+
+SINGLES = ("112", "121", "130", "132", "140", "165")      # modules that also come as one half (type + "S")
+
+def shown_name(t):
+    return t[:-1] if t.endswith("S") and t[:-1] in SINGLES else t
 
 def halves(t):
     return int(round(CARDS[t][0] * 2))
@@ -72,7 +78,7 @@ def param_table():
     add("map", "bool", 0); add("scroll", "choice", ["Slot %d" % (c + 1) for c in range(SLOTS)]); add("prev", "bool", 0); add("next", "bool", 0)
     add("tcx", "float", 0); add("tcy", "float", 0); add("drag_x", "float", 0); add("drag_y", "float", 0)
     add("drag_col", "choice", ["Off", "Red", "Yellow", "Blue", "Green"]); add("clear", "bool", 0); add("quality", "choice", ["Eco", "HQ"])
-    for c in range(NC): add("pv%d" % c, "bool", 0)
+    for c in range(NC * CHUNKS): add("pv%02d" % c, "bool", 0)
     for c in range(NC): add("hv%d" % c, "bool", 0)
     add("out_level", "float", 0); add("limit", "bool", 0)
     add("focus_req", "int", (0, COLS * NBANK, 0))
@@ -150,9 +156,9 @@ def panel_art(t, items, ink=False, units=1, near=None):
         draw.text(im, t, mm(wmm / 2), mm(6.0), mm(4.0), squeeze=0.86)
     elif t:
         draw.text(im, "SYSM-100", mm(11), mm(6.2), mm(3.0), align="l", squeeze=0.80)
-        draw.text(im, t, mm(36), mm(5.8), mm(5.0), align="l", squeeze=0.86)
+        draw.text(im, shown_name(t), mm(36), mm(5.8), mm(5.0), align="l", squeeze=0.86)
         if units > 1:      # what the module is, after its number (a one-unit card's name already says it)
-            draw.text(im, DESCR[t], mm(36) + draw.width(t, mm(5.0), 0.86) + mm(5), mm(6.2), mm(3.0), align="l")
+            draw.text(im, DESCR[t], mm(36) + draw.width(shown_name(t), mm(5.0), 0.86) + mm(5), mm(6.2), mm(3.0), align="l")
     if t != "" and not strip:
         draw.line(im, mm(4), mm(10.6), mm(wmm - 4), mm(10.6), mm(0.55))
     for i in items:
@@ -293,7 +299,7 @@ def blender_job(mods):
     p["switches"].append([(BAR_X + SLOTS * BAR_W / 2) * 2, (BAR_Y - STRIP_Y + BAR_H / 2) * 2, (SLOTS * BAR_W + 6) * 2, (BAR_H + 4) * 2])
     p["leds"].append([CABLES_LAMP[0] * 2, CABLES_LAMP[1] * 2, 220, 30, 30])
     job["panels"].append(p)
-    ui_job(job, d, len(mods) + 1)
+    ui_job(job, d, len([m for m in mods if shown_name(m["type"]) == m["type"]]) + 1)
     json.dump(job, open(os.path.join(d, "layout.json"), "w"), indent=1)
     print("blender job written:", len(job["panels"]), "panels")
 
@@ -480,12 +486,12 @@ def save(im, name):
 
 # ---- the interface in the synth's own materials: cream push caps (after the 191J's POWER button), printed plates, lamps --------
 UI_CAPS = [("nav", 44, 52), ("cables", 72, 34), ("wide", 200, 62), ("third", 150, 62), ("small", 112, 62), ("key", 100, 84),
-           ("keyspace", 330, 84), ("keyshift", 220, 84), ("keyend", 320, 84), ("keydel", 100, 84), ("x", 60, 40)]
-UI_TILE = ("tile", 280, 96)
+           ("keyspace", 330, 84), ("keyshift", 220, 84), ("keyend", 320, 84), ("keydel", 100, 84), ("x", 60, 40), ("sub", 133, 46)]
+UI_TILE = ("tile", 280, 108)
 AMBER, GREEN, RED = (255, 160, 30), (40, 200, 60), (220, 30, 30)
 CABLES_LAMP = (1228, 13)              # in the bottom row
 SET = dict(rows=8, rx=668, rw=578, ry=148, rh=44, by=520)
-PICK_COLS, PICK_GAP = 4, 12
+PICK_COLS, PICK_GAP = 4, 10
 
 def picker_geom(n_opts):
     rows = (n_opts + PICK_COLS - 1) // PICK_COLS
@@ -583,37 +589,68 @@ def cap_files(key, kind, text, red=False, size=None):
 # ---- the module picker (drawn: MPC's MenuOverlay shows no items for a VST2 parameter, NOTES 2026-09-24) ----------------------------
 DESCR = {"110": "VCO - VCF - VCA", "112": "DUAL VCO", "121": "DUAL VCF", "130": "DUAL VCA", "131": "OUTPUT MIXER", "132": "DUAL MIXER, CV SOURCE",
          "140": "DUAL ENVELOPE, LFO", "150": "RING, NOISE, S&H, LFO", "165": "DUAL PORTAMENTO", "172": "PHASER, DELAYS",
-         "173": "SIGNAL GATES, MULTIPLES", "174": "PARAMETRIC EQ", "182": "ANALOG SEQUENCER", "MIDI-CV": "MPC MIDI TO CV", "CV EXP": "VOICES 2 - 4"}
+         "173": "SIGNAL GATES, MULTIPLES", "174": "PARAMETRIC EQ", "182": "ANALOG SEQUENCER", "MIDI-CV": "MPC MIDI TO CV", "CV EXP": "VOICES 2 - 4",
+         "112S": "SINGLE VCO", "121S": "SINGLE VCF", "130S": "SINGLE VCA", "132S": "SINGLE MIXER", "140S": "ENVELOPE, LFO", "165S": "SINGLE PORTAMENTO"}
 
 def picker_layer(types, P, units, lamp):
-    opts = ["Empty"] + types
-    pw, ph, px0, py0 = picker_geom(len(opts))
-    panel = ui_panel("ui_picker", len(opts)).convert("RGBA")
+    opts = ["Empty"] + types                          # the view parameter's choices: a button's id is its place here
+    menu = [t for t in opts if shown_name(t) == t]    # one tile each
+    pw, ph, px0, py0 = picker_geom(len(menu))
+    panel = ui_panel("ui_picker", len(menu)).convert("RGBA")
     ImageDraw.Draw(panel).rectangle((0, 0, pw - 1, ph - 1), outline=(6, 6, 7, 255), width=4)
     pfile = save(panel.convert("RGB"), "picker.png")
-    def tile(name, on):
+    tw, th = UI_TILE[1], UI_TILE[2]
+    sw, sh = next((w, h) for n, w, h in UI_CAPS if n == "sub")
+    def size_of(t):
+        u = units[t]
+        return "HALF UNIT" if u == 0.5 else "%s UNIT%s" % ("%g" % u if u != 1.5 else "1 1/2", "S" if u > 1 else "")
+    def tile(name, on, dual):
         im = cap_image("tile", down=on)
         S = 3
         t = Image.new("RGBA", (im.width * S, im.height * S), (0, 0, 0, 0))
         ink = (255, 190, 80) if on else (236, 236, 230)
-        draw.text(t, name.upper(), 20 * S, 34 * S, 34 * S, align="l", colour=ink)
-        draw.text(t, DESCR.get(name, "NOTHING IN THIS SLOT"), 20 * S, 70 * S, 17 * S, align="l", colour=ink)
-        if name in units:
-            u = "HALF UNIT" if units[name] < 1 else "%d UNIT%s" % (units[name], "S" if units[name] > 1 else "")
-            draw.text(t, u, (im.width - 20 - draw.width(u, 14, 0.86)) * S, 30 * S, 14 * S, align="l", colour=ink)
+        if dual:
+            draw.text(t, name, 18 * S, 31 * S, 32 * S, align="l", colour=ink)
+            x = 18 + draw.width(name, 32, 0.86) + 12
+            d = DESCR[name].replace("DUAL ", "")
+            size = 15
+            while size > 10 and draw.width(d, size, 0.86) > im.width - x - 16:
+                size -= 1
+            draw.text(t, d, x * S, 33 * S, size * S, align="l", colour=ink)
+        else:
+            draw.text(t, name.upper(), 20 * S, 40 * S, 34 * S, align="l", colour=ink)
+            draw.text(t, DESCR.get(name, "NOTHING IN THIS SLOT"), 20 * S, 78 * S, 17 * S, align="l", colour=ink)
+            if name in units:
+                u = size_of(name)
+                draw.text(t, u, (im.width - 20 - draw.width(u, 14, 0.86)) * S, 34 * S, 14 * S, align="l", colour=ink)
         im.alpha_composite(t.resize(im.size, Image.LANCZOS))
         return im
-    files = [(save(tile(o, True), "pick_%d_on.png" % n), save(tile(o, False), "pick_%d_off.png" % n)) for n, o in enumerate(opts)]
+    files, subs = {}, {}
+    for n, name in enumerate(menu):
+        if name in SINGLES:
+            files[name] = save(tile(name, False, True), "pick_%d_plate.png" % n)
+            for kind, t in (("DUAL", name), ("SINGLE", name + "S")):
+                label_ = "%s  %s" % (kind, "%gU" % units[t] if units[t] != 1.5 else "1.5U")
+                subs[t] = cap_files("sub_%s" % t, "sub", label_, size=15)
+        else:
+            files[name] = (save(tile(name, True, False), "pick_%d_on.png" % n), save(tile(name, False, False), "pick_%d_off.png" % n))
     xon, xoff = cap_files("pick_x", "x", "X", red=True)
-    tw, th = UI_TILE[1], UI_TILE[2]
     out = []
     for k in range(COLS):
         ind = ["IndexedEnabling/%d/%d/%s" % (k + 1, COLS + 1, P["ui_open"])]
         out.append(image("picker %d" % k, pfile, B_(px0, py0, pw, ph), ind=ind))
-        for n, (on, off) in enumerate(files):
+        for n, name in enumerate(menu):
             x = px0 + 12 + PICK_GAP + (n % PICK_COLS) * (tw + PICK_GAP)
             y = py0 + 64 + PICK_GAP + (n // PICK_COLS) * (th + PICK_GAP)
-            out.append(button("pick %d %d" % (k, n), on, off, P["v%d_module" % k], B_(x, y, tw, th), n, len(opts) + 1, ind=ind))
+            if name in SINGLES:
+                out.append(image("pick %d %s" % (k, name), files[name], B_(x, y, tw, th), ind=ind))
+                for m, t in enumerate((name, name + "S")):
+                    on, off = subs[t]
+                    out.append(button("pick %d %s" % (k, t), on, off, P["v%d_module" % k], B_(x + 6 + m * (sw + 2), y + th - sh - 6, sw, sh),
+                                      opts.index(t), len(opts) + 1, ind=ind))
+            else:
+                on, off = files[name]
+                out.append(button("pick %d %s" % (k, name), on, off, P["v%d_module" % k], B_(x, y, tw, th), opts.index(name), len(opts) + 1, ind=ind))
         out.append(button("pick close %d" % k, xon, xoff, P["ui_open"], B_(px0 + pw - 104, py0 + 9, 60, 40), 0, COLS + 1, ind=ind))
     return out
 
@@ -658,6 +695,13 @@ def qlink_layout():
     one("174", ["LEVEL %d" % i for i in (1, 2, 3, 4)], ["FREQUENCY %d" % i for i in (1, 2, 3, 4)], ["BAND WIDTH %d" % i for i in (1, 2, 3, 4)], ["EQ"])
     one("MIDI-CV", ["PORTAMENTO", "TRANSPOSE", "BEND RANGE"])
     one("CV EXP", ["MODE"])
+    tone = ["PITCH", "RANGE", "WAVE", "MANUAL PW"]
+    one("112S", both("A ", tone), both("A ", ["MOD 1", "MOD 2", "MOD 3", "EXT PW"]), ["A SYNC"])
+    one("121S", both("A ", ["CUTOFF", "RES", "HPF", "SIG 1"]), both("A ", ["MOD 1", "MOD 2", "MOD 3", "SIG 2"]), ["A SIG 3"])
+    one("130S", both("A ", ["INITIAL GAIN", "SIG 1", "SIG 2", "SIG 3"]), both("A ", ["MOD 1", "MOD 2", "MOD 3", "CURVE"]))
+    one("132S", ["MIXER 1 LEVEL %d" % i for i in (1, 2, 3, 4)])
+    one("165S", ["CH-1 INITIAL", "CH-1 MPX", "CH-1 EFFECT"])
+    Q["140S"] = [("ENV", [e(1), lfo, ["ENV-1 GATE", "OUTPUT LEVEL", "KYBD TRIG"]]), ("LFO", [lfo, ["OUTPUT LEVEL", "KYBD TRIG", "ENV-1 GATE"], e(1)])]
     return Q
 
 def banks(t, names):
@@ -769,7 +813,11 @@ def qlink(i):
     RowTopDown are the rows from the top (A = Q-Links 13-16): so badges 1-4 are bank A / the top row, 5-8 bank B, and so on."""
     return 13 - 4 * (i // 4) + i % 4
 
-def qname(n):
+def qname(n, t=""):
+    if shown_name(t) != t:      # a single version has no second half to tell apart
+        for p in ("A ", "CH-1 ", "MIXER 1 "):
+            if n.startswith(p):
+                n = n[len(p):]
     for a, b in (("INTENSITY", "INT"), ("BAND WIDTH", "WIDTH"), ("GATE DELAY", "G.DLY"), ("FREQUENCY", "FREQ"), ("OUTPUT", "OUT"), ("STANDARD", "STD")):
         if len(n) > 15:
             n = n.replace(a, b)
@@ -1000,7 +1048,7 @@ def main():
                 h = P["v%d_c%02d" % (k, cn + 1)]
                 if name not in places.get(t, {}):
                     places[t] = badge_places(t)
-                cl.append((i["kind"], steps, places[t][name][:2], step_labels(i, steps), qname(name)))
+                cl.append((i["kind"], steps, places[t][name][:2], step_labels(i, steps), qname(name, t)))
                 if x0 + i["x"] * PX >= PAGE_W:
                     continue
                 if i["kind"] == "slider":
@@ -1078,6 +1126,7 @@ def main():
     # the rack bar: a cell per slot (frame = 2 * module + on screen); tap one to bring it to the left edge
     cells = Image.new("RGBA", (CELL_PNG, BAR_H * (len(types) + 1) * 2), (0, 0, 0, 0))
     short = {"MIDI-CV": "MIDI", "CV EXP": "EXP"}
+    short.update({s + "S": s for s in SINGLES})
     for ti, name in enumerate([""] + types):
         for on in (0, 1):
             c = Image.new("RGBA", (CELL_PNG * 4, BAR_H * 4), (0, 0, 0, 0))
@@ -1111,7 +1160,7 @@ def main():
     bottom_top.append(button("cables", on, clear_img, P["cables"], B_(1192, STRIP_Y + 25, 72, 34), 1, 1))
 
     # the SETTINGS tab
-    settings = settings_tab(P, lamp, len(types) + 1)
+    settings = settings_tab(P, lamp, len([t for t in types if shown_name(t) == t]) + 1)
 
     # cables
     cable_layer = []
@@ -1121,7 +1170,7 @@ def main():
     for c in range(NC):
         for i in range(POOL):
             cable_layer.append(xypad("chain %d %d" % (c, i), P["p%d_%03dx" % (c, i)], P["p%d_%03dy" % (c, i)], beads[c], B_(0, 0, PAGE_W, PAGE_H),
-                                     ind=["IndexedEnabling/1/2/" + P["pv%d" % c]]))
+                                     ind=["IndexedEnabling/1/2/" + P["pv%02d" % (c * CHUNKS + i // (POOL // CHUNKS))]]))
     held_layer = []
     for c in range(NC):
         for i in range(HELD):
@@ -1182,7 +1231,7 @@ def main():
         h.append('  {"%s", %s, %d},' % (i, kinds[kind], cnt))
     h.append("};")
     for name in ("status", "patching", "cables", "map", "scroll", "prev", "next", "tcx", "tcy", "drag_x", "drag_y", "drag_col", "clear", "quality",
-                 "pv0", "hv0", "out_level", "limit", "focus_req", "bv00", "cnv", "bg00x", "cn0x", "q01", "w00", "s00_module", "v0_module", "x_j01",
+                 "pv00", "hv0", "out_level", "limit", "focus_req", "bv00", "cnv", "bg00x", "cn0x", "q01", "w00", "s00_module", "v0_module", "x_j01",
                  "p0_000x", "h0_00x", "ui_open", "pview", "kb_open", "kb_name", "pr_sel", "pr_info", "pr_row0", "pr_prev", "kb_k00"):
         h.append("constexpr int k_%s = %d;" % (name, pid[name]))
     h += ["constexpr int kSlotStride = %d, kViewStride = %d;" % (pid["s01_module"] - pid["s00_module"], pid["v1_module"] - pid["v0_module"]),
@@ -1193,7 +1242,7 @@ def main():
          "constexpr int kSlots = %d, kCols = %d, kControls = %d, kJacks = %d, kTypes = %d, kStrip = %d, kCovered = %d, kBanks = %d, kQ = %d;"
          % (SLOTS, COLS, NCTL, NJACK, len(types), len(types), len(types) + 1, NBANK, NQ),
          "constexpr float kColW = %d.f, kCardH = %d.f, kStripY = %d.f, kPageW = %d.f, kPageH = %d.f, kHitR = %.1ff;" % (COLW, CARD_H, STRIP_Y, PAGE_W, PAGE_H, HIT_R),
-         "constexpr int kColours = %d, kDirs = %d, kPool = %d, kHeld = %d, kStripJacks = %d;" % (NC, NDIR, POOL, HELD, len(strip_layout)),
+         "constexpr int kColours = %d, kDirs = %d, kPool = %d, kHeld = %d, kStripJacks = %d, kChunks = %d;" % (NC, NDIR, POOL, HELD, len(strip_layout), CHUNKS),
          "constexpr int kFrSingle = %d, kFrPlain = %d, kFrStack = %d, kFrStackPlain = %d, kFrHover = %d, kFrSel = %d, kFrames = %d;"
          % (FR_SINGLE, FR_PLAIN, FR_STACK, FR_STACKP, FR_HOVER, FR_SEL, NFR),
          "enum CtlKind { kSlider, kKnob, kSwitch, kButton };",

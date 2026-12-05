@@ -382,8 +382,8 @@ def plug(colour, angle, tail=True, stacked=False):
     disc("cap", dia * 0.20, 1.2, lift + 11.5, boot, ox, oy, 0.9, 0.5)
     if tail:
         ux, uy = math.cos(angle), math.sin(angle)
-        reach = PLUG_BOX / 2 - 4
-        droop = 9.0 * (1 - max(0.0, -uy) * 0.55)
+        reach = PLUG_BOX / 2 - 15      # short, and nearly straight: it points where the cable goes
+        droop = 2.0 * (1 - max(0.0, -uy) * 0.55)
         pts = [(ux * dia * 0.20, uy * dia * 0.20, lift + 8.5), (ux * reach * 0.50, uy * reach * 0.50 + droop * 0.12, lift + 9.0),
                (ux * reach * 0.78, uy * reach * 0.78 + droop * 0.55, lift + 5.0), (ux * reach * 0.94, min(uy * reach * 0.94 + droop * 1.3, PLUG_BOX / 2 - 3), 1.5)]
         def curve(name, p, r, m):

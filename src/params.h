@@ -3,7 +3,7 @@
 namespace prm {
 enum Kind { kInt, kChoice, kBool, kFloat, kFrame, kPuck };
 struct Def { const char *id; Kind kind; int count; };
-constexpr int kNum = 2623;
+constexpr int kNum = 2651;
 constexpr Def kDefs[kNum] = {
   {"status", kInt, 1024},
   {"patching", kChoice, 3},
@@ -19,10 +19,38 @@ constexpr Def kDefs[kNum] = {
   {"drag_col", kChoice, 5},
   {"clear", kBool, 0},
   {"quality", kChoice, 2},
-  {"pv0", kBool, 0},
-  {"pv1", kBool, 0},
-  {"pv2", kBool, 0},
-  {"pv3", kBool, 0},
+  {"pv00", kBool, 0},
+  {"pv01", kBool, 0},
+  {"pv02", kBool, 0},
+  {"pv03", kBool, 0},
+  {"pv04", kBool, 0},
+  {"pv05", kBool, 0},
+  {"pv06", kBool, 0},
+  {"pv07", kBool, 0},
+  {"pv08", kBool, 0},
+  {"pv09", kBool, 0},
+  {"pv10", kBool, 0},
+  {"pv11", kBool, 0},
+  {"pv12", kBool, 0},
+  {"pv13", kBool, 0},
+  {"pv14", kBool, 0},
+  {"pv15", kBool, 0},
+  {"pv16", kBool, 0},
+  {"pv17", kBool, 0},
+  {"pv18", kBool, 0},
+  {"pv19", kBool, 0},
+  {"pv20", kBool, 0},
+  {"pv21", kBool, 0},
+  {"pv22", kBool, 0},
+  {"pv23", kBool, 0},
+  {"pv24", kBool, 0},
+  {"pv25", kBool, 0},
+  {"pv26", kBool, 0},
+  {"pv27", kBool, 0},
+  {"pv28", kBool, 0},
+  {"pv29", kBool, 0},
+  {"pv30", kBool, 0},
+  {"pv31", kBool, 0},
   {"hv0", kBool, 0},
   {"hv1", kBool, 0},
   {"hv2", kBool, 0},
@@ -103,31 +131,31 @@ constexpr Def kDefs[kNum] = {
   {"q14", kFloat, 0},
   {"q15", kFloat, 0},
   {"q16", kFloat, 0},
-  {"w00", kFrame, 32},
-  {"w01", kFrame, 32},
-  {"w02", kFrame, 32},
-  {"w03", kFrame, 32},
-  {"w04", kFrame, 32},
-  {"w05", kFrame, 32},
-  {"w06", kFrame, 32},
-  {"w07", kFrame, 32},
-  {"w08", kFrame, 32},
-  {"w09", kFrame, 32},
-  {"w10", kFrame, 32},
-  {"w11", kFrame, 32},
-  {"w12", kFrame, 32},
-  {"w13", kFrame, 32},
-  {"w14", kFrame, 32},
-  {"w15", kFrame, 32},
-  {"w16", kFrame, 32},
-  {"w17", kFrame, 32},
-  {"w18", kFrame, 32},
-  {"w19", kFrame, 32},
-  {"w20", kFrame, 32},
-  {"w21", kFrame, 32},
-  {"w22", kFrame, 32},
-  {"w23", kFrame, 32},
-  {"s00_module", kChoice, 16},
+  {"w00", kFrame, 44},
+  {"w01", kFrame, 44},
+  {"w02", kFrame, 44},
+  {"w03", kFrame, 44},
+  {"w04", kFrame, 44},
+  {"w05", kFrame, 44},
+  {"w06", kFrame, 44},
+  {"w07", kFrame, 44},
+  {"w08", kFrame, 44},
+  {"w09", kFrame, 44},
+  {"w10", kFrame, 44},
+  {"w11", kFrame, 44},
+  {"w12", kFrame, 44},
+  {"w13", kFrame, 44},
+  {"w14", kFrame, 44},
+  {"w15", kFrame, 44},
+  {"w16", kFrame, 44},
+  {"w17", kFrame, 44},
+  {"w18", kFrame, 44},
+  {"w19", kFrame, 44},
+  {"w20", kFrame, 44},
+  {"w21", kFrame, 44},
+  {"w22", kFrame, 44},
+  {"w23", kFrame, 44},
+  {"s00_module", kChoice, 22},
   {"s00_c01", kFloat, 0},
   {"s00_c02", kFloat, 0},
   {"s00_c03", kFloat, 0},
@@ -153,7 +181,7 @@ constexpr Def kDefs[kNum] = {
   {"s00_c23", kFloat, 0},
   {"s00_c24", kFloat, 0},
   {"s00_c25", kFloat, 0},
-  {"s01_module", kChoice, 16},
+  {"s01_module", kChoice, 22},
   {"s01_c01", kFloat, 0},
   {"s01_c02", kFloat, 0},
   {"s01_c03", kFloat, 0},
@@ -179,7 +207,7 @@ constexpr Def kDefs[kNum] = {
   {"s01_c23", kFloat, 0},
   {"s01_c24", kFloat, 0},
   {"s01_c25", kFloat, 0},
-  {"s02_module", kChoice, 16},
+  {"s02_module", kChoice, 22},
   {"s02_c01", kFloat, 0},
   {"s02_c02", kFloat, 0},
   {"s02_c03", kFloat, 0},
@@ -205,7 +233,7 @@ constexpr Def kDefs[kNum] = {
   {"s02_c23", kFloat, 0},
   {"s02_c24", kFloat, 0},
   {"s02_c25", kFloat, 0},
-  {"s03_module", kChoice, 16},
+  {"s03_module", kChoice, 22},
   {"s03_c01", kFloat, 0},
   {"s03_c02", kFloat, 0},
   {"s03_c03", kFloat, 0},
@@ -231,7 +259,7 @@ constexpr Def kDefs[kNum] = {
   {"s03_c23", kFloat, 0},
   {"s03_c24", kFloat, 0},
   {"s03_c25", kFloat, 0},
-  {"s04_module", kChoice, 16},
+  {"s04_module", kChoice, 22},
   {"s04_c01", kFloat, 0},
   {"s04_c02", kFloat, 0},
   {"s04_c03", kFloat, 0},
@@ -257,7 +285,7 @@ constexpr Def kDefs[kNum] = {
   {"s04_c23", kFloat, 0},
   {"s04_c24", kFloat, 0},
   {"s04_c25", kFloat, 0},
-  {"s05_module", kChoice, 16},
+  {"s05_module", kChoice, 22},
   {"s05_c01", kFloat, 0},
   {"s05_c02", kFloat, 0},
   {"s05_c03", kFloat, 0},
@@ -283,7 +311,7 @@ constexpr Def kDefs[kNum] = {
   {"s05_c23", kFloat, 0},
   {"s05_c24", kFloat, 0},
   {"s05_c25", kFloat, 0},
-  {"s06_module", kChoice, 16},
+  {"s06_module", kChoice, 22},
   {"s06_c01", kFloat, 0},
   {"s06_c02", kFloat, 0},
   {"s06_c03", kFloat, 0},
@@ -309,7 +337,7 @@ constexpr Def kDefs[kNum] = {
   {"s06_c23", kFloat, 0},
   {"s06_c24", kFloat, 0},
   {"s06_c25", kFloat, 0},
-  {"s07_module", kChoice, 16},
+  {"s07_module", kChoice, 22},
   {"s07_c01", kFloat, 0},
   {"s07_c02", kFloat, 0},
   {"s07_c03", kFloat, 0},
@@ -335,7 +363,7 @@ constexpr Def kDefs[kNum] = {
   {"s07_c23", kFloat, 0},
   {"s07_c24", kFloat, 0},
   {"s07_c25", kFloat, 0},
-  {"s08_module", kChoice, 16},
+  {"s08_module", kChoice, 22},
   {"s08_c01", kFloat, 0},
   {"s08_c02", kFloat, 0},
   {"s08_c03", kFloat, 0},
@@ -361,7 +389,7 @@ constexpr Def kDefs[kNum] = {
   {"s08_c23", kFloat, 0},
   {"s08_c24", kFloat, 0},
   {"s08_c25", kFloat, 0},
-  {"s09_module", kChoice, 16},
+  {"s09_module", kChoice, 22},
   {"s09_c01", kFloat, 0},
   {"s09_c02", kFloat, 0},
   {"s09_c03", kFloat, 0},
@@ -387,7 +415,7 @@ constexpr Def kDefs[kNum] = {
   {"s09_c23", kFloat, 0},
   {"s09_c24", kFloat, 0},
   {"s09_c25", kFloat, 0},
-  {"s10_module", kChoice, 16},
+  {"s10_module", kChoice, 22},
   {"s10_c01", kFloat, 0},
   {"s10_c02", kFloat, 0},
   {"s10_c03", kFloat, 0},
@@ -413,7 +441,7 @@ constexpr Def kDefs[kNum] = {
   {"s10_c23", kFloat, 0},
   {"s10_c24", kFloat, 0},
   {"s10_c25", kFloat, 0},
-  {"s11_module", kChoice, 16},
+  {"s11_module", kChoice, 22},
   {"s11_c01", kFloat, 0},
   {"s11_c02", kFloat, 0},
   {"s11_c03", kFloat, 0},
@@ -439,7 +467,7 @@ constexpr Def kDefs[kNum] = {
   {"s11_c23", kFloat, 0},
   {"s11_c24", kFloat, 0},
   {"s11_c25", kFloat, 0},
-  {"s12_module", kChoice, 16},
+  {"s12_module", kChoice, 22},
   {"s12_c01", kFloat, 0},
   {"s12_c02", kFloat, 0},
   {"s12_c03", kFloat, 0},
@@ -465,7 +493,7 @@ constexpr Def kDefs[kNum] = {
   {"s12_c23", kFloat, 0},
   {"s12_c24", kFloat, 0},
   {"s12_c25", kFloat, 0},
-  {"s13_module", kChoice, 16},
+  {"s13_module", kChoice, 22},
   {"s13_c01", kFloat, 0},
   {"s13_c02", kFloat, 0},
   {"s13_c03", kFloat, 0},
@@ -491,7 +519,7 @@ constexpr Def kDefs[kNum] = {
   {"s13_c23", kFloat, 0},
   {"s13_c24", kFloat, 0},
   {"s13_c25", kFloat, 0},
-  {"s14_module", kChoice, 16},
+  {"s14_module", kChoice, 22},
   {"s14_c01", kFloat, 0},
   {"s14_c02", kFloat, 0},
   {"s14_c03", kFloat, 0},
@@ -517,7 +545,7 @@ constexpr Def kDefs[kNum] = {
   {"s14_c23", kFloat, 0},
   {"s14_c24", kFloat, 0},
   {"s14_c25", kFloat, 0},
-  {"s15_module", kChoice, 16},
+  {"s15_module", kChoice, 22},
   {"s15_c01", kFloat, 0},
   {"s15_c02", kFloat, 0},
   {"s15_c03", kFloat, 0},
@@ -543,7 +571,7 @@ constexpr Def kDefs[kNum] = {
   {"s15_c23", kFloat, 0},
   {"s15_c24", kFloat, 0},
   {"s15_c25", kFloat, 0},
-  {"s16_module", kChoice, 16},
+  {"s16_module", kChoice, 22},
   {"s16_c01", kFloat, 0},
   {"s16_c02", kFloat, 0},
   {"s16_c03", kFloat, 0},
@@ -569,7 +597,7 @@ constexpr Def kDefs[kNum] = {
   {"s16_c23", kFloat, 0},
   {"s16_c24", kFloat, 0},
   {"s16_c25", kFloat, 0},
-  {"s17_module", kChoice, 16},
+  {"s17_module", kChoice, 22},
   {"s17_c01", kFloat, 0},
   {"s17_c02", kFloat, 0},
   {"s17_c03", kFloat, 0},
@@ -595,7 +623,7 @@ constexpr Def kDefs[kNum] = {
   {"s17_c23", kFloat, 0},
   {"s17_c24", kFloat, 0},
   {"s17_c25", kFloat, 0},
-  {"s18_module", kChoice, 16},
+  {"s18_module", kChoice, 22},
   {"s18_c01", kFloat, 0},
   {"s18_c02", kFloat, 0},
   {"s18_c03", kFloat, 0},
@@ -621,7 +649,7 @@ constexpr Def kDefs[kNum] = {
   {"s18_c23", kFloat, 0},
   {"s18_c24", kFloat, 0},
   {"s18_c25", kFloat, 0},
-  {"s19_module", kChoice, 16},
+  {"s19_module", kChoice, 22},
   {"s19_c01", kFloat, 0},
   {"s19_c02", kFloat, 0},
   {"s19_c03", kFloat, 0},
@@ -647,7 +675,7 @@ constexpr Def kDefs[kNum] = {
   {"s19_c23", kFloat, 0},
   {"s19_c24", kFloat, 0},
   {"s19_c25", kFloat, 0},
-  {"s20_module", kChoice, 16},
+  {"s20_module", kChoice, 22},
   {"s20_c01", kFloat, 0},
   {"s20_c02", kFloat, 0},
   {"s20_c03", kFloat, 0},
@@ -673,7 +701,7 @@ constexpr Def kDefs[kNum] = {
   {"s20_c23", kFloat, 0},
   {"s20_c24", kFloat, 0},
   {"s20_c25", kFloat, 0},
-  {"s21_module", kChoice, 16},
+  {"s21_module", kChoice, 22},
   {"s21_c01", kFloat, 0},
   {"s21_c02", kFloat, 0},
   {"s21_c03", kFloat, 0},
@@ -699,7 +727,7 @@ constexpr Def kDefs[kNum] = {
   {"s21_c23", kFloat, 0},
   {"s21_c24", kFloat, 0},
   {"s21_c25", kFloat, 0},
-  {"s22_module", kChoice, 16},
+  {"s22_module", kChoice, 22},
   {"s22_c01", kFloat, 0},
   {"s22_c02", kFloat, 0},
   {"s22_c03", kFloat, 0},
@@ -725,7 +753,7 @@ constexpr Def kDefs[kNum] = {
   {"s22_c23", kFloat, 0},
   {"s22_c24", kFloat, 0},
   {"s22_c25", kFloat, 0},
-  {"s23_module", kChoice, 16},
+  {"s23_module", kChoice, 22},
   {"s23_c01", kFloat, 0},
   {"s23_c02", kFloat, 0},
   {"s23_c03", kFloat, 0},
@@ -751,7 +779,7 @@ constexpr Def kDefs[kNum] = {
   {"s23_c23", kFloat, 0},
   {"s23_c24", kFloat, 0},
   {"s23_c25", kFloat, 0},
-  {"v0_module", kChoice, 17},
+  {"v0_module", kChoice, 23},
   {"v0_c01", kFloat, 0},
   {"v0_c02", kFloat, 0},
   {"v0_c03", kFloat, 0},
@@ -825,7 +853,7 @@ constexpr Def kDefs[kNum] = {
   {"v0_l6", kFrame, 2},
   {"v0_l7", kFrame, 2},
   {"v0_l8", kFrame, 2},
-  {"v1_module", kChoice, 17},
+  {"v1_module", kChoice, 23},
   {"v1_c01", kFloat, 0},
   {"v1_c02", kFloat, 0},
   {"v1_c03", kFloat, 0},
@@ -899,7 +927,7 @@ constexpr Def kDefs[kNum] = {
   {"v1_l6", kFrame, 2},
   {"v1_l7", kFrame, 2},
   {"v1_l8", kFrame, 2},
-  {"v2_module", kChoice, 17},
+  {"v2_module", kChoice, 23},
   {"v2_c01", kFloat, 0},
   {"v2_c02", kFloat, 0},
   {"v2_c03", kFloat, 0},
@@ -973,7 +1001,7 @@ constexpr Def kDefs[kNum] = {
   {"v2_l6", kFrame, 2},
   {"v2_l7", kFrame, 2},
   {"v2_l8", kFrame, 2},
-  {"v3_module", kChoice, 17},
+  {"v3_module", kChoice, 23},
   {"v3_c01", kFloat, 0},
   {"v3_c02", kFloat, 0},
   {"v3_c03", kFloat, 0},
@@ -1047,7 +1075,7 @@ constexpr Def kDefs[kNum] = {
   {"v3_l6", kFrame, 2},
   {"v3_l7", kFrame, 2},
   {"v3_l8", kFrame, 2},
-  {"v4_module", kChoice, 17},
+  {"v4_module", kChoice, 23},
   {"v4_c01", kFloat, 0},
   {"v4_c02", kFloat, 0},
   {"v4_c03", kFloat, 0},
@@ -1121,7 +1149,7 @@ constexpr Def kDefs[kNum] = {
   {"v4_l6", kFrame, 2},
   {"v4_l7", kFrame, 2},
   {"v4_l8", kFrame, 2},
-  {"v5_module", kChoice, 17},
+  {"v5_module", kChoice, 23},
   {"v5_c01", kFloat, 0},
   {"v5_c02", kFloat, 0},
   {"v5_c03", kFloat, 0},
@@ -1195,7 +1223,7 @@ constexpr Def kDefs[kNum] = {
   {"v5_l6", kFrame, 2},
   {"v5_l7", kFrame, 2},
   {"v5_l8", kFrame, 2},
-  {"v6_module", kChoice, 17},
+  {"v6_module", kChoice, 23},
   {"v6_c01", kFloat, 0},
   {"v6_c02", kFloat, 0},
   {"v6_c03", kFloat, 0},
@@ -1269,7 +1297,7 @@ constexpr Def kDefs[kNum] = {
   {"v6_l6", kFrame, 2},
   {"v6_l7", kFrame, 2},
   {"v6_l8", kFrame, 2},
-  {"v7_module", kChoice, 17},
+  {"v7_module", kChoice, 23},
   {"v7_c01", kFloat, 0},
   {"v7_c02", kFloat, 0},
   {"v7_c03", kFloat, 0},
@@ -2643,31 +2671,31 @@ constexpr int k_drag_y = 10;
 constexpr int k_drag_col = 11;
 constexpr int k_clear = 12;
 constexpr int k_quality = 13;
-constexpr int k_pv0 = 14;
-constexpr int k_hv0 = 18;
-constexpr int k_out_level = 22;
-constexpr int k_limit = 23;
-constexpr int k_focus_req = 24;
-constexpr int k_bv00 = 25;
-constexpr int k_cnv = 41;
-constexpr int k_bg00x = 42;
-constexpr int k_cn0x = 74;
-constexpr int k_q01 = 82;
-constexpr int k_w00 = 98;
-constexpr int k_s00_module = 122;
-constexpr int k_v0_module = 746;
-constexpr int k_x_j01 = 1338;
-constexpr int k_p0_000x = 1347;
-constexpr int k_h0_00x = 2371;
-constexpr int k_ui_open = 2563;
-constexpr int k_pview = 2564;
-constexpr int k_kb_open = 2565;
-constexpr int k_kb_name = 2566;
-constexpr int k_pr_sel = 2567;
-constexpr int k_pr_info = 2568;
-constexpr int k_pr_row0 = 2569;
-constexpr int k_pr_prev = 2577;
-constexpr int k_kb_k00 = 2582;
+constexpr int k_pv00 = 14;
+constexpr int k_hv0 = 46;
+constexpr int k_out_level = 50;
+constexpr int k_limit = 51;
+constexpr int k_focus_req = 52;
+constexpr int k_bv00 = 53;
+constexpr int k_cnv = 69;
+constexpr int k_bg00x = 70;
+constexpr int k_cn0x = 102;
+constexpr int k_q01 = 110;
+constexpr int k_w00 = 126;
+constexpr int k_s00_module = 150;
+constexpr int k_v0_module = 774;
+constexpr int k_x_j01 = 1366;
+constexpr int k_p0_000x = 1375;
+constexpr int k_h0_00x = 2399;
+constexpr int k_ui_open = 2591;
+constexpr int k_pview = 2592;
+constexpr int k_kb_open = 2593;
+constexpr int k_kb_name = 2594;
+constexpr int k_pr_sel = 2595;
+constexpr int k_pr_info = 2596;
+constexpr int k_pr_row0 = 2597;
+constexpr int k_pr_prev = 2605;
+constexpr int k_kb_k00 = 2610;
 constexpr int kSlotStride = 26, kViewStride = 74;
 constexpr int kViewJackOffset = 26, kViewLampOffset = 66, kViewLamps = 8;
 } // namespace prm

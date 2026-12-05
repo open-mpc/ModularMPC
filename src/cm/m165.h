@@ -65,30 +65,33 @@ public:
 		return 1 / (supply(portaCv) * pot * wiper(x) / wiper(1) + floor);
 	}
 
-	Module165()
+	// n = 1: the single version (the first half alone, half the rack space)
+	explicit Module165(int count = 2) : m_n(count)
 	{
-		for (const char *ch : {"CH-1 ", "CH-2 "}) {
-			const std::string p = ch;
+		for (int h = 0; h < m_n; ++h) {
+			const std::string p = h ? "CH-2 " : "CH-1 ";
 			name(p + "CV IN", false);
 			name(p + "CV OUT", true);
 			name(p + "PORTAMENTO CV IN", false);
 			name(p + "MPX IN", false);
 		}
-		for (const char *ch : {"CH-1 ", "CH-2 "}) {
-			const std::string p = ch;
+		for (int h = 0; h < m_n; ++h) {
+			const std::string p = h ? "CH-2 " : "CH-1 ";
 			control(p + "EFFECT", 1, 2);
 			control(p + "INITIAL", 0.4, 0);
 			control(p + "MPX", 0.7, 0);
 		}
-		addLamps({"CH-1 INITIAL LED", "CH-1 MPX LED", "CH-2 INITIAL LED", "CH-2 MPX LED"});
+		addLamps({"CH-1 INITIAL LED", "CH-1 MPX LED"});
+		if (m_n == 2)
+			addLamps({"CH-2 INITIAL LED", "CH-2 MPX LED"});
 	}
-	const char *type() const override { return "165"; }
+	const char *type() const override { return m_n == 2 ? "165" : "165S"; }
 
 	// the MPX IN gate lights MPX, else INITIAL
 	unsigned lamps() const override
 	{
 		unsigned b = 0;
-		for (int ch = 0; ch < 2; ++ch)
+		for (int ch = 0; ch < m_n; ++ch)
 			b |= (jacks[size_t(ch * kJacks + kMpx)].read() > 3.5 ? 2u : 1u) << (2 * ch);
 		return b;
 	}
@@ -103,7 +106,7 @@ public:
 
 	void tick(const Bus &bus) override
 	{
-		for (int ch = 0; ch < 2; ++ch) {
+		for (int ch = 0; ch < m_n; ++ch) {
 			const int j = ch * kJacks, k = ch * kControls;
 			const double in = jacks[size_t(j + kCvIn)].read(bus.cv);
 			if (m_first)
@@ -142,6 +145,7 @@ private:
 		m_names.push_back(n);
 		addControl(m_names.back().c_str(), v, steps);
 	}
+	int m_n;
 	std::deque<std::string> m_names;
 	double m_fs = 96000, m_out[2] = {}, m_slider[2] = {-1, -1}, m_porta[2] = {}, m_rate[2] = {};
 	bool m_first = true;

@@ -27,7 +27,8 @@ namespace cm {
 inline const std::vector<std::string> &moduleTypes()
 {
 	// never destroyed: static destructors at dlclose crash the zig builds (as Jupe-6)
-	static const std::vector<std::string> &t = *new std::vector<std::string>{"110", "112", "121", "130", "131", "132", "140", "150", "165", "172", "173", "174", "182", "MIDI-CV", "CV EXP"};
+	static const std::vector<std::string> &t = *new std::vector<std::string>{"110", "112", "121", "130", "131", "132", "140", "150", "165", "172", "173", "174", "182", "MIDI-CV", "CV EXP",
+	                                                                          "112S", "121S", "130S", "132S", "140S", "165S"};
 	return t;
 }
 
@@ -48,6 +49,12 @@ inline std::unique_ptr<Module> makeModule(const std::string &type)
 	if (type == "182") return std::make_unique<Module182>();
 	if (type == "MIDI-CV") return std::make_unique<MidiCv>();
 	if (type == "CV EXP") return std::make_unique<MidiExp>();
+	if (type == "112S") return std::make_unique<Module112>(1);
+	if (type == "121S") return std::make_unique<Module121>(1);
+	if (type == "130S") return std::make_unique<Module130>(1);
+	if (type == "132S") return std::make_unique<Module132>(1);
+	if (type == "140S") return std::make_unique<Module140>(1);
+	if (type == "165S") return std::make_unique<Module165>(1);
 	if (type == "OUTPUT") return std::make_unique<OutputModule>();
 	if (type == "STRIP") return std::make_unique<StripModule>();
 	return nullptr;

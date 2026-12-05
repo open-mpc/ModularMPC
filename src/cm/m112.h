@@ -15,9 +15,11 @@ public:
 	static int jackB(int j) { return kJacks + j; }
 	static int controlB(int c) { return kControls + c; }
 
-	Module112()
+	// n = 1: the single version (the first half alone, half the rack space)
+	explicit Module112(int count = 2) : m_n(count)
 	{
-		for (const Names &n : {kA, kB}) {
+		for (int half = 0; half < m_n; ++half) {
+			const Names &n = half ? kB : kA;
 			addIn(n.j[0]);
 			addOut(n.j[1]);
 			addOut(n.j[2]);
@@ -37,7 +39,7 @@ public:
 			addControl(n.c[8], 0);
 		}
 	}
-	const char *type() const override { return "112"; }
+	const char *type() const override { return m_n == 2 ? "112" : "112S"; }
 
 	void prepare(double fs) override
 	{
@@ -53,7 +55,7 @@ public:
 	void tick(const Bus &bus) override
 	{
 		m_c.tick(controls);
-		for (int n = 0; n < 2; ++n) {
+		for (int n = 0; n < m_n; ++n) {
 			Osc &o = m_o[n];
 			const int j = n * kJacks, k = n * kControls;
 			const double mod = potCurrent(jacks[size_t(j + kMod1)].read(bus.cv), m_c.log(k + cMod1), 100e3, 100e3) +
@@ -95,6 +97,7 @@ private:
 		double edge = 0, last = 0;
 		bool armed = true;
 	};
+	int m_n;
 	double m_fs = 96000, m_edge = 0;
 	Smoothed m_c;
 	Osc m_o[2];
