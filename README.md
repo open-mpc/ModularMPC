@@ -14,6 +14,7 @@ and later one combined plugin whose rack takes modules from every family.
 
 ## Plan
 
+- Plan and handoff: [`docs/HANDOFF.md`](docs/HANDOFF.md).
 - A device test of how big a combined skin can get: [`tests/widget-scale/`](tests/widget-scale/README.md).
 - Split the shared parts of SYSM-100 (rack, cables, keyboard bus, presets, skin builder) into a common core.
 - Each family keeps its own folder, plugin and releases.
