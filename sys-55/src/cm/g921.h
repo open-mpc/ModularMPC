@@ -1,7 +1,7 @@
 // 921: the voltage-controlled oscillator (the 921 driver and the 921B oscillator in one panel). docs/circuit.md.
 // Sine, triangle, saw and a pulse of adjustable width, +-5 V; 1 V per octave on two summed FREQ IN jacks; hard sync.
-// RANGE steps in octaves (LO, then footages 32' to 2': 32' is C0, 16.35 Hz, with the knob centred and 0 V in), FREQUENCY is
-// +-1 octave. Band limiting: 2-point polyBLEP on the saw and the pulse, polyBLAMP on the triangle's corners.
+// RANGE steps in octaves (LO, then footages 32' to 1': 32' is C0, 16.35 Hz, with the knob centred and 0 V in), FREQUENCY is
+// +-1 octave (the 921B's two-octave fine tuning pot). The functional description: .01 Hz .. 40 kHz with control voltages. Band limiting: 2-point polyBLEP on the saw and the pulse, polyBLAMP on the triangle's corners.
 #pragma once
 
 #include <algorithm>
@@ -15,7 +15,8 @@ class G921 : public Module {
 public:
 	enum { kFreq1, kFreq2, kPw, kSync, kSine, kTri, kSaw, kPulse };
 	enum { cRange, cFreq, cWidth, cWidthCv };
-	static constexpr double kRangeHz[6] = {2.04, 16.3516, 32.7032, 65.4064, 130.813, 261.626}; // LO, 32', 16', 8', 4', 2'
+	// LO, 32' .. 1' (the 921's range switch has a 1' step); LO: the 921B's measured 2 .. 13 Hz across the FREQUENCY knob
+	static constexpr double kRangeHz[7] = {5.1, 16.3516, 32.7032, 65.4064, 130.813, 261.626, 523.251};
 
 	G921()
 	{
@@ -27,7 +28,7 @@ public:
 		addOut("TRIANGLE");
 		addOut("SAWTOOTH");
 		addOut("PULSE");
-		addControl("RANGE", 3, 6);
+		addControl("RANGE", 3, 7);
 		addControl("FREQUENCY", 0.5);
 		addControl("WIDTH", 0.5);
 		addControl("WIDTH CV", 0.5);
@@ -43,7 +44,7 @@ public:
 	void tick(const Bus &) override
 	{
 		const double v = jacks[kFreq1].read() + jacks[kFreq2].read();
-		const double f = kRangeHz[std::clamp(int(c(cRange)), 0, 5)] * std::exp2(v + (c(cFreq) - 0.5) * 2.0);
+		const double f = kRangeHz[std::clamp(int(c(cRange)), 0, 6)] * std::exp2(v + (c(cFreq) - 0.5) * 2.0);
 		const double dt = std::clamp(f / m_fs, 0.0, 0.45);
 		// the width: its knob 5 .. 95 %, and PW IN at 9 % per volt, scaled by WIDTH CV (its centre is 1)
 		const double duty = std::clamp(0.05 + 0.9 * c(cWidth) + jacks[kPw].read() * 0.09 * (c(cWidthCv) * 2.0), 0.03, 0.97);

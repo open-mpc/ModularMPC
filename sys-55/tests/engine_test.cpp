@@ -129,7 +129,9 @@ int main()
 		G921 o5; Rig r5(o5); setup(o5, 5, 0.5);
 		check("2' is two octaves above 8'", hzOf(r5.run("SINE", 0.5)) / base, 3.98, 4.02);
 		G921 o6; Rig r6(o6); setup(o6, 0, 0.5);
-		check("LO: a few Hz", hzOf(r6.run("SINE", 4.0)), 1.9, 2.2);
+		check("LO: 5 Hz (the 921B measured 2 .. 13 Hz on its knob)", hzOf(r6.run("SINE", 4.0)), 4.9, 5.3);
+		G921 o7; Rig r7(o7); setup(o7, 6, 0.5);
+		check("1' is three octaves above 8'", hzOf(r7.run("SINE", 0.5)) / base, 7.96, 8.04);
 		// waves
 		G921 w; Rig rw(w); setup(w, 4, 0.5);
 		rw.step();
@@ -226,14 +228,15 @@ int main()
 			std::snprintf(name, sizeof name, "regeneration %g: the peak at the pole frequency, gain (theory %.2f)", reg * 10, want);
 			check(name, gainAt(*g, "SIGNAL IN", "LOW PASS OUT", 300.0 / 0.435, 0.05), want * 0.75, want * 1.1);
 		}
-		{ // the high-pass
-			auto h = lp(1, 0, 0, true);
-			check("904B: 30 Hz is rejected", gainAt(*h, "SIGNAL IN", "HIGH PASS OUT", 30.0, 0.5), 0.0, 0.02);
+		{ // the high-pass: two ranges, 0 V at 256 Hz (LOW) and 1 1/2 octaves above (HIGH)
+			auto h = lp(0, 0, 0, true);
+			check("904B LOW: 30 Hz is rejected", gainAt(*h, "SIGNAL IN", "HIGH PASS OUT", 30.0, 0.5), 0.0, 0.01);
+			h = lp(0, 0, 0, true);
+			check("904B LOW: 6 kHz passes", gainAt(*h, "SIGNAL IN", "HIGH PASS OUT", 6000.0, 0.5), 0.95, 1.05);
+			h = lp(0, 0, 0, true);
+			check("904B LOW: 256 Hz is the -3 dB point", gainAt(*h, "SIGNAL IN", "HIGH PASS OUT", 256.0, 0.5), 0.66, 0.76);
 			h = lp(1, 0, 0, true);
-			check("904B: 6 kHz passes", gainAt(*h, "SIGNAL IN", "HIGH PASS OUT", 6000.0, 0.5), 0.95, 1.05);
-			h = lp(1, 0, 0, true);
-			const double at = gainAt(*h, "SIGNAL IN", "HIGH PASS OUT", 300.0, 0.5);
-			check("904B: 300 Hz (the range's corner) is about -3 dB", at, 0.4, 0.95);
+			check("904B HIGH: 724 Hz is the -3 dB point", gainAt(*h, "SIGNAL IN", "HIGH PASS OUT", 724.0, 0.5), 0.66, 0.76);
 		}
 	}
 
@@ -244,22 +247,25 @@ int main()
 			a.controls[G902::cFixed].value = fixed;
 			a.controls[G902::cResponse].value = exp ? 1 : 0;
 			Rig r(a);
-			r.constant("SIGNAL IN 1", 2.0);
+			r.constant("SIGNAL IN 1", 1.0);
 			if (cv != 0) r.constant("CONTROL IN 1", cv);
 			const auto y = r.run("OUTPUT", 0.1);
-			return y.back() / 2.0;
+			return y.back();
 		};
-		check("linear, 6 V: unity", vca(1.0, false, 0), 0.99, 1.01);
-		check("linear, 3 V: half", vca(0.5, false, 0), 0.49, 0.51);
-		check("linear, CONTROL IN 1 at 3 V: half", vca(0, false, 3.0), 0.49, 0.51);
-		check("exponential, 6 V: unity", vca(1.0, true, 0), 0.99, 1.01);
-		check("exponential, 5 V: 6 dB down", 20 * std::log10(vca(5.0 / 6.0, true, 0)), -6.2, -5.8);
-		check("exponential, 0 V: silent", vca(0, true, 0), 0.0, 1e-4);
+		check("linear, 6 V: gain 2 (the alignment: +5 .. +7 dB)", 20 * std::log10(vca(1.0, false, 0)), 5.0, 7.0);
+		check("linear, 3 V: gain 1", vca(0.5, false, 0), 0.99, 1.01);
+		check("linear, CONTROL IN 1 at 3 V: the same", vca(0, false, 3.0), 0.99, 1.01);
+		check("linear, 7.5 V (the sum's top): about 3", vca(1.0, false, 1.5), 2.4, 3.1);
+		check("exponential, 6 V: gain 2 too", vca(1.0, true, 0), 1.99, 2.01);
+		check("exponential, 5 V: 6 dB down from that", 20 * std::log10(vca(5.0 / 6.0, true, 0) / 2.0), -6.2, -5.8);
+		check("exponential, 0 V: at least 60 dB down", vca(0, true, 0), 0.0, 1e-3);
+		check("-6 V on an input cuts it off", vca(1.0, false, -6.0), 0.0, 1e-6);
 		G902 two;
 		Rig r2(two);
-		r2.constant("SIGNAL IN 1", 1.0); r2.constant("SIGNAL IN 2", 0.5); r2.constant("CONTROL IN 3", 6.0);
+		r2.constant("SIGNAL IN 1", 1.0); r2.constant("SIGNAL IN 2", 0.25); r2.constant("CONTROL IN 3", 3.0);
 		two.controls[G902::cResponse].value = 0;
-		check("two signal inputs mix", r2.run("OUTPUT", 0.1).back(), 1.49, 1.51);
+		check("differential: SIGNAL IN 2 is subtracted", r2.run("OUTPUT", 0.1).back(), 0.74, 0.76);
+		check("and OUTPUT INV is the inverse", two.jacks[G902::kOutInv].out, -0.76, -0.74);
 	}
 
 	std::printf("-- 911\n");
@@ -288,18 +294,18 @@ int main()
 		check("T1 at its minimum: the peak within 5 ms", maxOf(std::vector<double>(z.begin(), z.begin() + 480)), 5.9, 6.0);
 	}
 
-	std::printf("-- 984\n");
+	std::printf("-- CP3A\n");
 	{
-		G984 m;
+		GCp3a m;
 		for (int i = 0; i < 4; ++i) m.controls[size_t(i)].value = 1.0;
 		Rig r(m);
 		r.constant("INPUT 1", 3.0); r.constant("INPUT 2", -1.0);
 		auto y = r.run("OUTPUT +", 0.2);
-		check("sum of two inputs at full level", y.back(), 1.99, 2.01);
-		check("(-) output is the inverse", m.jacks[G984::kOutInv].out, -2.01, -1.99);
-		m.controls[G984::cMaster].value = 0.5;
+		check("two inputs at full: their sum, times 2 (the most it gives)", y.back(), 3.99, 4.01);
+		check("(-) output is the inverse", m.jacks[GCp3a::kOutInv].out, -4.01, -3.99);
+		m.controls[GCp3a::cMaster].value = 0.5;
 		y = r.run("OUTPUT +", 0.3);
-		check("master at half: audio taper", y.back() / 2.0, 0.1, 0.25);
+		check("master at half: audio taper", y.back() / 4.0, 0.1, 0.25);
 	}
 
 	std::printf("-- 903A\n");
@@ -329,15 +335,21 @@ int main()
 			return b;
 		};
 		auto b = bank(5);
-		check("1000 Hz band: 1 kHz passes", gainAt(*b, "SIGNAL IN", "SIGNAL OUT", 1000.0), 0.95, 1.05);
+		check("1000 Hz band: 1 kHz, gain 1.35 (as measured)", gainAt(*b, "SIGNAL IN", "SIGNAL OUT", 1000.0), 1.3, 1.4);
 		b = bank(5);
-		check("1000 Hz band: 250 Hz is far down", gainAt(*b, "SIGNAL IN", "SIGNAL OUT", 250.0), 0.0, 0.1);
+		check("1000 Hz band: 250 Hz is far down", gainAt(*b, "SIGNAL IN", "SIGNAL OUT", 250.0) / 1.35, 0.0, 0.1);
 		b = bank(5);
-		check("1000 Hz band: 1.4 kHz is down by half or more", gainAt(*b, "SIGNAL IN", "SIGNAL OUT", 1400.0), 0.0, 0.55);
+		check("1000 Hz band: 1.4 kHz is down by half or more", gainAt(*b, "SIGNAL IN", "SIGNAL OUT", 1400.0) / 1.35, 0.0, 0.55);
 		b = bank(0);
-		check("low-pass section: 50 Hz passes", gainAt(*b, "SIGNAL IN", "SIGNAL OUT", 50.0), 0.95, 1.05);
+		const double l175 = gainAt(*b, "SIGNAL IN", "SIGNAL OUT", 175.0);
+		b = bank(0);
+		const double l36 = gainAt(*b, "SIGNAL IN", "SIGNAL OUT", 36.0);
+		b = bank(0);
+		const double l800 = gainAt(*b, "SIGNAL IN", "SIGNAL OUT", 800.0);
+		check("low-pass section: most near 175 Hz (measured)", l175 / std::max(l36, l800), 1.2, 100);
+		check("and about 3 dB down at 36 Hz", 20 * std::log10(l36 / l175), -5.5, -2.0);
 		b = bank(9);
-		check("high-pass section: 10 kHz passes", gainAt(*b, "SIGNAL IN", "SIGNAL OUT", 10000.0), 0.95, 1.05);
+		check("high-pass section: 10 kHz passes", gainAt(*b, "SIGNAL IN", "SIGNAL OUT", 10000.0) / 1.35, 0.9, 1.4);
 		b = bank(9);
 		check("high-pass section: 200 Hz does not", gainAt(*b, "SIGNAL IN", "SIGNAL OUT", 200.0), 0.0, 0.02);
 	}
@@ -349,6 +361,171 @@ int main()
 		r.constant("INPUT 2", 4.0);
 		a.controls[1].value = 0.25;
 		check("attenuator 2 at a quarter", r.run("OUTPUT 2", 0.01).back(), 0.99, 1.01);
+	}
+
+	std::printf("-- 911A\n");
+	{
+		check("delay law: 2 ms at 0", G911A::seconds(0) * 1000, 1.99, 2.01);
+		check("1 s at the middle (as a calibrated one)", G911A::seconds(0.5), 0.99, 1.01);
+		check("10 s at the top", G911A::seconds(1), 9.99, 10.01);
+		auto first = [](const std::vector<double> &y) { for (size_t i = 0; i < y.size(); ++i) if (y[i] > 2) return double(i) / kFs; return -1.0; };
+		auto gate = [](long i) { return i < long(0.5 * kFs) ? 13.6 : 0.0; };
+		G911A d; d.controls[G911A::cDelay1].value = 0.2; d.controls[G911A::cDelay2].value = 0.3;
+		const double t1 = G911A::seconds(0.2), t2 = G911A::seconds(0.3);
+		{
+			Rig r(d); r.drive("TRIG IN 1", gate);
+			check("OFF: TRIG OUT 1 after DELAY 1, s", first(r.run("TRIG OUT 1", 0.6)), t1 - 0.001, t1 + 0.001);
+			check("and TRIG OUT 2 stays low with nothing in TRIG IN 2", maxOf(r.run("TRIG OUT 2", 0.1)), 0, 0);
+		}
+		{
+			G911A p = d; p.controls[G911A::cCoupling].value = G911A::kParallel;
+			Rig r(p); r.drive("TRIG IN 1", gate);
+			check("PARALLEL: TRIG OUT 2 after DELAY 2 from TRIG IN 1", first(r.run("TRIG OUT 2", 0.6)), t2 - 0.001, t2 + 0.001);
+		}
+		{
+			G911A q = d; q.controls[G911A::cCoupling].value = G911A::kSeries;
+			Rig r(q); r.drive("TRIG IN 1", gate);
+			const auto y = r.run("TRIG OUT 2", 0.6);
+			check("SERIES: the two delays add", first(y), t1 + t2 - 0.002, t1 + t2 + 0.002);
+			check("the output ends with the input", y[size_t(0.55 * kFs)], 0, 0);
+		}
+		{
+			G911A s = d; s.controls[G911A::cDelay1].value = 0.8;
+			Rig r(s); r.drive("TRIG IN 1", [](long i) { return i < long(0.1 * kFs) ? 13.6 : 0.0; });
+			check("a trigger shorter than its delay gives nothing", maxOf(r.run("TRIG OUT 1", 1.0)), 0, 0);
+		}
+	}
+
+	std::printf("-- 912\n");
+	{
+		struct Row { double pp, want; };
+		for (Row w : {Row{0.031, 2.4}, Row{0.127, 3.5}, Row{0.5, 4.5}, Row{1.0, 5.0}, Row{2.0, 5.5}, Row{4.0, 6.0}}) {
+			G912 f; f.controls[G912::cResponse].value = 2;
+			Rig r(f); r.drive("SIGNAL IN", [=](long i) { return w.pp / 2 * std::sin(2 * M_PI * 250.0 * double(i) / kFs); });
+			const auto y = r.run("ENVELOPE OUT", 1.0);
+			char name[96];
+			std::snprintf(name, sizeof name, "%g V pk-pk at 250 Hz: the manual's %.1f V", w.pp, w.want);
+			check(name, y.back(), w.want - 0.25, w.want + 0.25);
+		}
+		G912 f; f.controls[G912::cResponse].value = 0; f.controls[G912::cThreshold].value = 4.0 / 6.0;
+		Rig r(f); r.drive("SIGNAL IN", [](long i) { return i < long(0.5 * kFs) ? 2.0 * std::sin(2 * M_PI * 250.0 * double(i) / kFs) : 0.0; });
+		const auto t = r.run("TRIGGER OUT", 1.0);
+		check("a loud note over the 4 V threshold: a trigger", t[size_t(0.4 * kFs)], 4.9, 5.1);
+		check("silence: none", t[size_t(0.9 * kFs)], 0, 0);
+		G912 g; g.controls[G912::cThreshold].value = 0.5;
+		Rig rg(g); rg.constant("CONTROL IN", 3.2);
+		check("CONTROL IN replaces the follower (3.2 V over a 3 V threshold)", rg.run("TRIGGER OUT", 0.01).back(), 4.9, 5.1);
+	}
+
+	std::printf("-- 960\n");
+	{
+		G960 q;
+		for (int s = 0; s < 8; ++s) q.controls[size_t(s)].value = s / 7.0;              // row A: a rising staircase
+		q.controls[G960::cRangeA].value = 2;                                              // X4: 8 V of travel
+		q.controls[G960::cClockRange].value = 2;                                          // 4 Hz at the vernier's middle
+		q.controls[G960::cRun].value = 1;
+		Rig r(q);
+		std::vector<double> a, clk;
+		std::vector<int> st;
+		for (long i = 0; i < long(2.2 * kFs); ++i) { r.step(); a.push_back(q.jacks[G960::kAOut].out); clk.push_back(q.jacks[G960::kClockOut].out); st.push_back(q.stage()); }
+		int steps = 0;
+		for (size_t i = 1; i < st.size(); ++i) steps += st[i] != st[i - 1];
+		check("running at 4 Hz: steps in 2.2 s", steps, 8, 9);
+		check("row A at X4 spans 8 V", maxOf(a) - minOf(a), 7.99, 8.01);
+		double high = 0;
+		for (size_t i = 0; i < size_t(kFs); ++i) high += clk[i] > 2;
+		check("the clock is high 90 % of the time", high / kFs, 0.88, 0.92);
+		q.controls[G960::cRun].value = 0;
+		r.step();
+		const int at = q.stage();
+		r.run("A OUT", 0.5);
+		check("RUN off: it stops", q.stage(), at, at);
+		r.drive("SHIFT IN", [](long i) { return (i / 4800) % 2 ? 5.0 : 0.0; });
+		r.run("A OUT", 0.11);
+		check("SHIFT IN steps it once a pulse", (q.stage() - at + 8) % 8, 1, 2);
+		G960 j; Rig rj(j); rj.drive("STEP IN 6", [](long i) { return i > 100 ? 5.0 : 0.0; });
+		rj.run("A OUT", 0.01);
+		check("STEP IN 6 jumps to stage 6", j.stage(), 5, 5);
+		check("its STEP OUT is high for a moment", j.jacks[size_t(G960::kStepOut1 + 5)].out, 4.9, 5.1);
+		check("and its lamp lit", double(j.lamps()), 32, 32);
+		G960 t; for (int s = 0; s < 8; ++s) t.controls[size_t(16 + s)].value = s % 2 ? 1.0 : 0.0;
+		t.controls[G960::cTiming].value = 1; t.controls[G960::cRun].value = 1; t.controls[G960::cClockRange].value = 1;
+		Rig rt(t);
+		std::vector<int> ts;
+		for (long i = 0; i < long(4 * kFs); ++i) { rt.step(); ts.push_back(t.stage()); }
+		long len[2] = {0, 0};
+		for (int s : ts) ++len[s % 2];
+		check("TIMING: row C's 2 V makes its steps 4 x shorter", double(len[0]) / double(len[1]), 3.0, 5.5);
+	}
+
+	std::printf("-- 961\n");
+	{
+		G961 v; v.controls[G961::cTime1].value = 0.5; // 400 ms
+		Rig r(v);
+		r.drive("IN 1B", [](long i) { return i < 500 ? 5.0 : 0.0; });
+		r.drive("AUDIO IN", [](long i) { return i < long(0.3 * kFs) ? 1.0 * std::sin(2 * M_PI * 220 * double(i) / kFs) : 0.0; });
+		std::vector<double> o, tr;
+		for (long i = 0; i < long(0.6 * kFs); ++i) { r.step(); o.push_back(v.jacks[G961::kOut1].out); tr.push_back(v.jacks[G961::kTrigA].out); }
+		double on = 0; for (double x : o) on += x > 2;
+		check("a short trigger into B: OUT 1 for the switch-on time, s", on / kFs, 0.39, 0.41);
+		check("audio over the threshold: TRIG OUT A while it lasts", tr[size_t(0.2 * kFs)], 4.9, 5.1);
+		check("and not after", tr[size_t(0.4 * kFs)], 0, 0);
+		check("switch-on time: 40 ms .. 4 s", G961::switchOn(0) * 1000 + G961::switchOn(1), 43.9, 44.1);
+	}
+
+	std::printf("-- 962\n");
+	{
+		G962 w;
+		Rig r(w);
+		r.constant("SIGNAL IN 1", 1.0); r.constant("SIGNAL IN 2", 2.0);
+		r.drive("SHIFT IN", [](long i) { return (i / 960) % 2 ? 5.0 : 0.0; });
+		std::vector<double> y;
+		for (long i = 0; i < 960 * 8; ++i) { r.step(); y.push_back(w.jacks[G962::kOut].out); }
+		check("two inputs: it alternates (min)", minOf(y), 0.99, 1.01);
+		check("(max)", maxOf(y), 1.99, 2.01);
+		G962 t; Rig rt(t);
+		rt.constant("SIGNAL IN 1", 1.0); rt.constant("SIGNAL IN 2", 2.0); rt.constant("SIGNAL IN 3", -3.0);
+		rt.drive("SHIFT IN", [](long i) { return (i / 960) % 2 ? 5.0 : 0.0; });
+		std::vector<double> z;
+		for (long i = 0; i < 960 * 12; ++i) { rt.step(); z.push_back(t.jacks[G962::kOut].out); }
+		check("a plug in 3: three stages, and a negative input clips at -1 V", minOf(z), -1.01, -0.99);
+		G962 b; Rig rb(b); rb.constant("SIGNAL IN 1", 1.0); rb.constant("SIGNAL IN 2", 2.0);
+		b.controls[G962::cButton2].value = 1; rb.run("OUTPUT", 0.01);
+		check("the stage 2 button selects it", b.stage(), 1, 1);
+		check("TRIG OUT 2 high", b.jacks[G962::kTrigOut2].out, 4.9, 5.1);
+	}
+
+	std::printf("-- 905\n");
+	{
+		G905 v; v.controls[G905::cMix].value = 1.0;
+		Rig r(v);
+		r.drive("SIGNAL IN", [](long i) { return i < 96 ? 5.0 : 0.0; });
+		const auto y = r.run("SIGNAL OUT", 3.0);
+		auto level = [&](double t0, double t1) { double s = 0; for (size_t i = size_t(t0 * kFs); i < size_t(t1 * kFs); ++i) s += y[i] * y[i]; return std::sqrt(s / ((t1 - t0) * kFs)); };
+		check("a click rings on: level at 0.3 s", level(0.25, 0.35), 1e-3, 5);
+		check("and decays: 60 dB in about 2 s (level at 2 s vs 0.3 s, dB)", 20 * std::log10(level(1.95, 2.05) / level(0.25, 0.35)), -70, -35);
+		G905 d; d.controls[G905::cMix].value = 0.0;
+		Rig rd(d); rd.constant("SIGNAL IN", 1.0);
+		check("dry: the input, inverted", rd.run("SIGNAL OUT", 0.01).back(), -1.001, -0.999);
+	}
+
+	std::printf("-- 914\n");
+	{
+		auto bank = [](int on) {
+			auto b = std::make_unique<G914>();
+			for (size_t i = 0; i < 14; ++i) b->controls[i].value = int(i) == on ? 1.0 : 0.0;
+			return b;
+		};
+		auto b = bank(7);
+		check("1000 Hz band: unity at 1 kHz", gainAt(*b, "SIGNAL IN", "SIGNAL OUT", 1000.0), 0.97, 1.03);
+		b = bank(7);
+		check("12 dB per octave: 2 kHz is about 12 dB down or more", 20 * std::log10(gainAt(*b, "SIGNAL IN", "SIGNAL OUT", 2000.0)), -30, -10);
+		b = bank(12);
+		check("5600 Hz band", gainAt(*b, "SIGNAL IN", "SIGNAL OUT", 5600.0), 0.97, 1.03);
+		b = bank(0);
+		check("low-pass section: 50 Hz", gainAt(*b, "SIGNAL IN", "SIGNAL OUT", 50.0), 0.8, 1.2);
+		b = bank(13);
+		check("high-pass section: 12 kHz", gainAt(*b, "SIGNAL IN", "SIGNAL OUT", 12000.0), 0.8, 1.3);
 	}
 
 	std::printf("-- a voice in a rack\n");
@@ -404,7 +581,7 @@ int main()
 
 	std::printf("-- the registry\n");
 	{
-		check("modules in the registry", double(allModules().size()), 10, 10);
+		check("modules in the registry", double(allModules().size()), 17, 17);
 		int unnamed = 0;
 		for (const Entry &e : registry()) {
 			auto m = e.make();

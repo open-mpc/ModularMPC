@@ -150,7 +150,7 @@ int main(int argc, char **argv)
 			if (rms < 0.001 && file.find("Empty") == std::string::npos) { std::printf("quiet: %s\n", file.c_str()); ++quiet; }
 			if (peak > 1.0) { std::printf("loud: %s %g\n", file.c_str(), peak); ++wild; }
 		}
-		check("factory presets of both packs", double(files.size()), 36, 99);
+		check("factory presets of every pack", double(files.size()), 47, 99);
 		check("presets whose patch did not come back", cables, 0, 0);
 		check("silent presets", quiet, 0, 0);
 		check("presets over full scale", wild, 0, 0);

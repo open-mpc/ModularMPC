@@ -5,21 +5,21 @@ Code name **SYS-55** (the folder `sys-55/`, ids `sys55.*`, plugin uid `GlN9`): a
 marks; "900" because the line's module numbers (904A, 911, 921 ...) are used on the panels, only to say what is modelled. Not
 affiliated with or endorsed by the maker. The maker's name, logo and its panels' trade dress appear nowhere.
 
-## First set (built, 10 modules)
+## First set (built 2026-12-06; seven more the same day: 911A, 912, 960, 961, 962, 905, 914)
 | Module | Width | Why first |
 | --- | --- | --- |
 | 921 oscillator | 1 unit | the sound's start; four waves, sync |
 | 904A low-pass, 904B high-pass | 1 unit each | the ladder filter is the line's signature; regeneration as the resonance |
 | 902 amplifier | 1 unit | |
 | 911 envelope | 1 unit | |
-| 984 mixer | 1 unit | |
+| CP3A mixer | 1 unit | (built first as "984": the 984 is a matrix mixer, see `circuit.md`) |
 | 903A noise | 1/2 unit | |
 | 907 fixed filter bank | 2 units | ten faders; vowels, EQ |
 | 995 attenuators | 1/2 unit | the line patches level by cable, so a bank of attenuators is needed |
 | MIDI-CV | 1/2 unit | the MPC's keyboard |
 
-Next, in this order: 912 envelope follower, 911A trigger delay, 914 filter bank, 904C filter coupler, the 960 sequencer, 905 reverb (see
-`circuit.md`). Later, a 3-oscillator "driver" version of the 921 and the Bode frequency shifter.
+Next: the 984 matrix mixer (2 units), the 904C filter coupler, then the 921A driver with several oscillators and the Bode frequency
+shifter (see `circuit.md`).
 
 ## Look
 - **ModularMPC's studio theme, rendered in Blender** (the route the parent session built for BASICS: charcoal anodising, white

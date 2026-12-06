@@ -4,13 +4,13 @@
 set -e
 cd "$(dirname "$0")"
 SDK=${SDK:-$HOME/mpc-plugin-builder-sdk-next}
-EXTRA="sysm-100 basics" WRAPS="../basics/rack/*.cpp"
+EXTRA="sysm-100 basics sys-55" WRAPS="../basics/rack/*.cpp"
 . ../core/tools/stage.sh
 g++ -std=c++17 -O1 -ffunction-sections -I src $CORE/tools/dump_modules.cpp build/librk.a -Wl,--gc-sections -o build/dump_modules
 ./build/dump_modules > build/modules.txt
 PYTHONPATH=$CORE/tools python3 tools/cards.py --check build/modules.txt
 mkdir -p build/skin/render
-for p in sysm-100 basics; do # their cards and the moving parts; not their bottom rows or interface pages (ModularMPC has its own)
+for p in sysm-100 basics sys-55; do # their cards and the moving parts; not their bottom rows or interface pages (ModularMPC has its own)
 	[ -d ../$p/build/skin/render ] && for f in ../$p/build/skin/render/*; do
 		case $(basename $f) in bg_ui_* | bg_strip.png) ;; *) cp -u $f build/skin/render/ ;; esac
 	done
