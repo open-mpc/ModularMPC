@@ -1,0 +1,16 @@
+{
+  "name": "GALENA-900",
+  "manufacturer": "sd88me",
+  "version": "0.1.0",
+  "format": "vst2",
+  "kind": "instrument",
+  "uid": "GlN9",
+  "numInputs": 0,
+  "numOutputs": 2,
+  "category": "Synth",
+  "file32": "VST/galena-900-arm32.so",
+  "file64": "VST/galena-900-arm64.so",
+  "description": "Modular synthesizer after a 1970s studio modular system: transistor ladder filter, oscillators, envelopes.",
+  "author": "sd88me",
+  "license": "AGPL-3.0-only"
+}
