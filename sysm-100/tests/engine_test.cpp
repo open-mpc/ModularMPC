@@ -229,6 +229,15 @@ int main()
 		check("note on: level at the output", on.rms, 0.03, 0.6);
 		check("note on: pitch through the bus, Hz", on.hz, 438, 442);
 		check("left equals right (MONO input)", std::fabs(r[20000] - l[20000]), 0, 1e-9);
+		rack.clear();
+		rack.connect(rack.ref(v, "VCA OUT HIGH"), rack.ref(o, "L"));
+		rack.connect(rack.ref(k, "GATE"), rack.ref(v, "VCA MOD IN 1"));
+		rack.process(l.data(), r.data(), 24000);
+		check("L alone feeds both sides (R free)", std::fabs(r[20000] - l[20000]) + std::fabs(l[20000]), 1e-6, 5);
+		check("and R is the same as L", std::fabs(r[20000] - l[20000]), 0, 1e-9);
+		rack.clear();
+		rack.connect(rack.ref(v, "VCA OUT HIGH"), rack.ref(o, "MONO"));
+		rack.connect(rack.ref(k, "GATE"), rack.ref(v, "VCA MOD IN 1"));
 		midi->noteOff(69);
 		check("note off: silent", play(0.5).rms, 0, 0.002);
 		// a cable overrides a normal: VCO MOD IN 1 from a gate at 0 V reads 0 V, not the keyboard's CV

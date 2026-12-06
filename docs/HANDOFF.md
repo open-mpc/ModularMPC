@@ -12,18 +12,33 @@ Three plugins build from one core, and all pass their PC tests:
 | BASICS | `basics/` (MMBs) | KEYS, VCO, VCF, ADSR, VCA, CV OUT | build of 2026-12-06 **without CV OUT** (studio look, half-width cards) |
 | ModularMPC | `modular/` (MMPC) | both families, paged filtered picker, 36 presets | first install 2026-12-06, **without CV OUT** |
 
-The 2026-12-06 install was verified file by file, with no MPC restart. **The user has not yet reported on it.** The old SYSM-100
+The 2026-12-06 install was verified file by file, with no MPC restart. **The user has accepted these builds** ("build already on device are ok"). The old SYSM-100
 (before module ids) is at `/nvme/sysm100-old/SYSM-100-before-step2` on the device.
 
 ## Next, in order
 
-1. **Deploy CV OUT** (BASICS and ModularMPC) when the user says so, then the first measurement (below).
-2. **Collect the device verdict** on the 2026-12-06 builds:
-   - ModularMPC: load time, tab switch, picker filters and pages, a mixed rack, the theme and the empty slots' blur on screen.
-   - BASICS: the five cards on one screen; are the small CV amount knobs (and CV OUT's nine-position PORT switches, about 21 px
-     a position) easy enough to touch? Chords and CPU.
-   - SYSM-100: a project saved with the old build comes back; the Q-Link numbers switch.
+1. **Built 2026-12-06 (later), PC-tested, not on a device:** the user's list after accepting the device builds:
+   - BASICS cards rendered in Blender like the 100M's (charcoal, small black screws, 3D jacks, knobs, caps, levers; type colour kept);
+     SYSM-100's screws smaller; bottom row redone (small LEVEL knob, L / MONO and R, no LIMIT lamp, CABLES button with room);
+     L feeds both sides while R is free (the old MONO jack sits under L; its cables move to L on load).
+   - Cables: flat overlapping links (a solid cord, not beads); a number on both plugs of each cable (24 numbered); the cable
+     views (CABLES, MAP) show a bar saying the controls are locked and a tap on bare panel leaves them; a drag along bare panel
+     scrolls the rack (needs a finger test: report fast swipes and whether it fights the knobs).
+   - Q-Link numbers are placed against the real pixels of the moving parts.
+   - **To do with the user:** install on the Live III (no restart), then check the swipe, the tags, the cord look and the output knob.
+2. **CV OUT: testing postponed by the user ("mark cv out testing for later").** It is built and in the code, not yet on a device.
+   When asked: deploy, then the first measurement below.
 3. **Plan step 3 part 3:** install / remove modules, the skin rebuilt on the device (`layout.h` must become data). Then step 4.
+4. **Module install / remove (started 2026-12-06, design only so far):** the DSP of every module stays compiled in; install only
+   changes which modules the skin carries. Plan: (a) make_skin writes each module's widgets as stored pieces (per column, with a
+   `{TI}` token for its place) and a template TUI with markers where those layers go; (b) a C++ composer in the plugin joins the
+   pieces for the installed set (also the picker pages and the choice names) and writes `Plugin Skins/TUI.json` (tmp + rename),
+   with a `rackset.txt` naming the installed ids in place order; (c) `lay::kType` becomes a runtime table filled from `rackset.txt`
+   out of a generated all-modules catalog; (d) a store page (rows with INSTALLED lamps, INSTALL / REMOVE, then "re-add the
+   plugin"). Proof first: the composer's full-set output equals the Python build's TUI.json; subsets load in the host test.
+5. A separate session is building a Moog-modular-style family (own worktree, branch `family-moog`, not merged); see its report.
+6. Open design question for the user: CABLES and MAP both draw full cables and lock the controls (MAP only dims the panels):
+   merge them into one three-way setting (TAILS / FULL / DIMMED)?
 
 ## CV OUT (built 2026-12-06, PC-tested only)
 

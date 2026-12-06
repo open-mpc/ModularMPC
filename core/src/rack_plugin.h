@@ -38,6 +38,7 @@ constexpr int kStripSlot = NS, kAll = NS + 1; // the bottom row sits in the engi
 constexpr float kEdge = 30.f;                 // a plug held this close to a side scrolls the rack
 constexpr int kEdgeMs = 600;
 constexpr float kDragStart = 12.f;
+constexpr float kSwipeStart = 60.f, kSwipeStep = 150.f; // a drag along bare panel turns the rack: a module, then one more per step
 
 constexpr int kPaceHz = 2000, kPaceBurst = 32, kHeldMs = 66;
 
@@ -54,7 +55,7 @@ int viewModuleParam(int k) { return prm::k_v0_module + k * prm::kViewStride; }
 int viewControlParam(int k, int c) { return viewModuleParam(k) + 1 + c; }
 int viewJackParam(int k, int j) { return viewModuleParam(k) + prm::kViewJackOffset + j; }
 
-struct Cable { int a, b, colour; }; // global jacks: slot * NJ + jack
+struct Cable { int a, b, colour, num = 0; }; // global jacks: slot * NJ + jack; num: the number on both ends (0: none yet)
 float clampf(float v, float lo, float hi) { return v < lo ? lo : v > hi ? hi : v; }
 
 // per module type: jack directions and control steps / defaults, from the engine
@@ -288,8 +289,6 @@ public:
 			if (e < ctx.numMidiEvents)
 				midi(ctx.midi[e]);
 		}
-		if (auto *out = dynamic_cast<cm::OutputModule *>(rack_.get(kStripSlot)))
-			if (out->limit > 0.5) limitSeen_.store(true);
 		blocks_.fetch_add(1, std::memory_order_relaxed);
 		for (int s = 0; s < NS; ++s) { // the panel lamps, for the worker
 			const cm::Module *m = rack_.get(s);
@@ -520,6 +519,27 @@ private:
 		syncAll();
 	}
 
+	void numberCables() // patchMu_ held (or before the worker starts): each cable without a number takes the lowest free one
+	{
+		for (Cable &c : cables_) {
+			if (c.num) continue;
+			for (int n = 1; !c.num; ++n) {
+				bool taken = false;
+				for (const Cable &o : cables_) taken = taken || o.num == n;
+				if (!taken) c.num = n;
+			}
+		}
+	}
+	void tidyMono() // patchMu_ held: the bottom row's MONO jack is no longer on the panel; its cable moves to L while R is free
+	{
+		const int base = kStripSlot * NJ, l = base + cm::OutputModule::kInL, r = base + cm::OutputModule::kInR, m = base + cm::OutputModule::kInMono;
+		for (const Cable &c : cables_)
+			if (c.a == r || c.b == r) return;
+		for (Cable &c : cables_) {
+			if (c.a == m) c.a = l;
+			if (c.b == m) c.b = l;
+		}
+	}
 	void defaultPatch() // the pack's first patch (pack.h)
 	{
 		const pack::Patch p = pack::firstPatch();
@@ -562,6 +582,8 @@ private:
 		for (const pack::Wire &w : p.cables)
 			if (jack(w.a, w.ja) >= 0 && jack(w.b, w.jb) >= 0)
 				cables_.push_back({jack(w.a, w.ja), jack(w.b, w.jb), colour++ % lay::kColours});
+		tidyMono();
+		numberCables();
 		nextColour_ = colour % lay::kColours;
 		focusSlot_ = p.focusSlot;
 		focusBank_ = p.focusBank;
@@ -684,7 +706,9 @@ private:
 		bool active = false, lifted = false, pickedUp = false;
 		float x = 0, y = 0, downX = 0, downY = 0;
 		long long downMs = 0, edgeSince = 0;
-		int startJack = -1, fixedJack = -1, colour = 0, hover = -1, moves = 0;
+		int startJack = -1, fixedJack = -1, colour = 0, hover = -1, moves = 0, num = 0;
+		bool swiping = false;
+		float swipeX = 0;
 	};
 	int nearestJack(float px, float py, float r) const
 	{
@@ -731,6 +755,7 @@ private:
 			cables_.erase(cables_.begin() + last);
 			g_.fixedJack = c.a == j ? c.b : c.a;
 			g_.colour = c.colour;
+			g_.num = c.num; // (a cable moved keeps its number)
 			g_.pickedUp = true;
 			cablesDirty_.store(true);
 		} else {
@@ -780,10 +805,21 @@ private:
 		const float dx = px - g_.downX, dy = py - g_.downY;
 		if (!g_.lifted && getInt(prm::k_patching) != 2 && g_.startJack >= 0 && dx * dx + dy * dy > kDragStart * kDragStart) lift();
 		if (g_.lifted || sel_ >= 0) dragTo(px, py);
+		else if (g_.startJack < 0 && g_.downY < lay::kCardH) swipe(dx, dy);
 	}
-	void connect(int a, int b, int colour) // patchMu_ held
+	void swipe(float dx, float dy) // a drag along bare panel: the rack follows the finger, a module at a time
 	{
-		cables_.push_back({a, b, colour});
+		const bool first = !g_.swiping;
+		if (first ? std::fabs(dx) < kSwipeStart || std::fabs(dx) < 1.5f * std::fabs(dy) : std::fabs(g_.x - g_.swipeX) < kSwipeStep) return;
+		const int by = (first ? dx : g_.x - g_.swipeX) < 0.f ? 1 : -1; // (dragged left: further along the rack)
+		g_.swiping = true;
+		g_.swipeX = g_.x;
+		step(by);
+	}
+	void connect(int a, int b, int colour, int num = 0) // patchMu_ held
+	{
+		cables_.push_back({a, b, colour, num});
+		numberCables();
 		cablesDirty_.store(true);
 		logf("cable %s -> %s", jackName(a).c_str(), jackName(b).c_str());
 	}
@@ -809,11 +845,13 @@ private:
 	{
 		if (g_.lifted) {
 			std::lock_guard<std::mutex> l(patchMu_);
-			if (g_.hover >= 0) connect(g_.fixedJack, g_.hover, g_.colour);
+			if (g_.hover >= 0) connect(g_.fixedJack, g_.hover, g_.colour, g_.num);
 			pushValue(prm::k_drag_col, 0.f);
 		} else {
 			const float dx = g_.x - g_.downX, dy = g_.y - g_.downY;
-			if (dx * dx + dy * dy <= kDragStart * kDragStart && getInt(prm::k_patching) != 1) tap(g_.startJack);
+			const bool still = !g_.swiping && dx * dx + dy * dy <= kDragStart * kDragStart;
+			if (still && g_.startJack < 0 && sel_ < 0 && g_.downY < lay::kCardH && cableView()) leaveCableView();
+			else if (still && getInt(prm::k_patching) != 1) tap(g_.startJack);
 		}
 		g_ = Gesture{};
 		framesDirty_ = heldDirty_ = true;
@@ -827,7 +865,8 @@ private:
 		toPixel(rx, ry, px, py);
 		if (g_.active) {
 			const float dx = px - g_.x, dy = py - g_.y;
-			if (dx * dx + dy * dy > 220.f * 220.f) { release(); begin(px, py); }
+			const float jump = g_.startJack < 0 && !g_.lifted && sel_ < 0 ? 600.f : 220.f; // (a quick swipe travels further between reports)
+			if (dx * dx + dy * dy > jump * jump) { release(); begin(px, py); }
 			else move(px, py);
 		} else begin(px, py);
 	}
@@ -870,6 +909,38 @@ private:
 		}
 		for (int j = 0; j < lay::kStripJacks; ++j)
 			pushValue(prm::k_x_j01 + j, float(frame[size_t(kStripSlot * NJ + j)]));
+	}
+
+	// each cable's number on both its plugs (an end off screen: none), placed opposite the way the cable leaves the jack
+	void updateTags()
+	{
+		std::vector<float> px(2 * lay::kTags, -1.f), py(2 * lay::kTags, -1.f);
+		{
+			std::lock_guard<std::mutex> l(patchMu_);
+			std::vector<int> on(size_t(kAll * NJ), 0);
+			for (const Cable &c : cables_) {
+				if (c.num < 1 || c.num > lay::kTags || !jackExists(c.a) || !jackExists(c.b)) continue;
+				for (int e = 0; e < 2; ++e) {
+					const int j = e ? c.b : c.a, o = e ? c.a : c.b;
+					if (!shown(j)) continue;
+					const int stack = on[size_t(j)]++; // further cables on the jack: round it
+					const float away = std::atan2(jy(j) - jy(o), jx(j) - jx(o)) + (stack % 2 ? 1.f : -1.f) * float((stack + 1) / 2) * 1.15f;
+					const size_t i = size_t(2 * (c.num - 1) + e);
+					px[i] = clampf(jx(j) + 19.f * std::cos(away), 11.f, lay::kPageW - 11.f);
+					py[i] = clampf(jy(j) + 19.f * std::sin(away), 9.f, lay::kPageH - 9.f);
+				}
+			}
+		}
+		for (int i = 0; i < 2 * lay::kTags; ++i) {
+			const int base = prm::k_tg00ax + 3 * i;
+			const bool here = px[size_t(i)] >= 0.f;
+			float vx = want_[size_t(base)], vy = want_[size_t(base + 1)];
+			if (here) toValue(px[size_t(i)], py[size_t(i)], vx, vy);
+			want_[size_t(base)] = vx;
+			want_[size_t(base + 1)] = vy;
+			want_[size_t(base + 2)] = here ? 1.f : 0.f;
+		}
+		tagging_ = true;
 	}
 
 	struct Curve {
@@ -929,8 +1000,16 @@ private:
 		if (now) { pushValue(ix, vx); pushValue(ix + 1, vy); }
 		else { want_[size_t(ix)] = vx; want_[size_t(ix + 1)] = vy; }
 	}
+	bool cableView() const { return getInt(prm::k_cables) == 1 || getBool(prm::k_map); }
+	void leaveCableView()
+	{
+		pushValue(prm::k_cables, 0.f);
+		pushValue(prm::k_map, 0.f);
+		chainsDirty_ = framesDirty_ = true;
+	}
 	void updatePatchView() // full cables on screen: the skin puts them over the controls
 	{
+		pushValue(prm::k_locked, cableView() ? 1.f : 0.f);
 		pushValue(prm::k_pview, getInt(prm::k_cables) == 1 || getBool(prm::k_map) || g_.lifted ? 1.f : 0.f);
 	}
 	void layoutChains()
@@ -981,6 +1060,15 @@ private:
 			pushed_[size_t(i)] = -1.f;
 			pushValue(i, get(i));
 			budget_ -= 1.f;
+		}
+		if (tagging_) { // (place, then show: each tag's parameters are in that order)
+			for (int i = prm::k_tg00ax; i < prm::k_tg00ax + 6 * lay::kTags; ++i) {
+				if (pushed_[size_t(i)] == param(i).toNormalised(want_[size_t(i)])) continue;
+				if (budget_ < 1.f) return;
+				pushValue(i, want_[size_t(i)]);
+				budget_ -= 1.f;
+			}
+			tagging_ = false;
 		}
 		if (!pumping_) return;
 		for (int col = 0; col < lay::kColours; ++col) {
@@ -1136,6 +1224,8 @@ private:
 					for (const Cable &c : pending_) // a missing module's cables are kept for when it is installed
 						if ((jackExists(c.a) || missing(c.a / NJ)) && (jackExists(c.b) || missing(c.b / NJ))) cables_.push_back(c);
 					havePending_ = false;
+					tidyMono();
+					numberCables();
 					nextColour_ = int(cables_.size()) % lay::kColours;
 					sel_ = -1;
 					far_.clear();
@@ -1271,12 +1361,11 @@ private:
 			edgeTick();
 			if (now - lastLed >= 100) {
 				lastLed = now;
-				pushValue(prm::k_limit, limitSeen_.exchange(false) ? 1.f : 0.f);
 				updateLamps();
 			}
 			if (cablesDirty_.exchange(false)) { rebuildRack(); chainsDirty_ = framesDirty_ = true; }
 			if (chainsDirty_) { chainsDirty_ = false; layoutChains(); framesDirty_ = true; }
-			if (framesDirty_) { framesDirty_ = false; updateFrames(); }
+			if (framesDirty_) { framesDirty_ = false; updateFrames(); updateTags(); }
 			if (heldDirty_ && now - lastHeld_ >= kHeldMs) { heldDirty_ = false; lastHeld_ = now; updateHeld(); }
 			pump(now);
 			if (now - lastStat >= 250) {
@@ -1333,7 +1422,7 @@ private:
 	int sel_ = -1, nextColour_ = 0, first_ = 0, pushes_ = 0, statusCounter_ = 0, logLines_ = 0;
 	int colSlot_[NV] = {}, focusSlot_ = -1, focusBank_ = 0;
 	std::atomic<int> qType_[lay::kQ] = {}, qCtl_[lay::kQ] = {}, prevTaps_{0}, nextTaps_{0};
-	std::atomic<bool> limitSeen_{false}, namesDirty_{false}, resync_{false};
+	std::atomic<bool> namesDirty_{false}, resync_{false};
 	std::atomic<unsigned> lamps_[NS] = {};
 	std::atomic<int> clearTaps_{0};
 	std::atomic<unsigned> blocks_{0};
@@ -1352,7 +1441,7 @@ private:
 	long long lastStep_[2] = {};
 	std::vector<int> far_;
 	float plugX_ = 0, plugY_ = 0, budget_ = 0;
-	bool framesDirty_ = true, chainsDirty_ = true, heldDirty_ = true, pumping_ = false, statusDirty_ = true;
+	bool framesDirty_ = true, chainsDirty_ = true, heldDirty_ = true, pumping_ = false, statusDirty_ = true, tagging_ = false;
 	int chunks_[lay::kColours] = {};
 	long long t0_ = 0, lastPump_ = 0, lastHeld_ = 0;
 	std::string status_ = pack::kName, logPath_, notice_;

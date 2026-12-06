@@ -1,7 +1,7 @@
 # ModularMPC
 
-Modular synthesizer plugins for Akai MPC OS standalone devices: circuit-modelled module families, each released as its own plugin,
-and later one combined plugin whose rack takes modules from every family.
+Modular synthesizer plugins for Akai MPC OS standalone devices: module families, each its own plugin, and one combined plugin
+whose rack takes modules from every family. Nothing is released yet.
 
 > **Private repository. Do not publish it, or a release, yet.** It contains code that rests on Akai's preview SDK, and the names
 > still need a trademark check. Not affiliated with or endorsed by Akai or the makers of the original hardware.
@@ -15,18 +15,17 @@ Shared by every family: [`core/`](core/README.md).
 
 | Folder | Plugin | Modelled on | State |
 | --- | --- | --- | --- |
-| [`sysm-100/`](sysm-100/README.md) | SYSM-100 | the Roland System 100M | in development; manual and screenshots in its README |
-| [`basics/`](basics/README.md) | BASICS | open-source modules (VCV Fundamental code), polyphonic | first build, PC tests only |
+| [`sysm-100/`](sysm-100/README.md) | SYSM-100 | the Roland System 100M | 21 module types; in development, partly tried on an MPC Live III; manual and screenshots in its README |
+| [`basics/`](basics/README.md) | BASICS | open-source modules (VCV Fundamental code), polyphonic | 6 module types; PC-tested, an earlier build is on an MPC Live III awaiting a verdict |
 
 ## Plan
 
 - Plan and handoff: [`docs/HANDOFF.md`](docs/HANDOFF.md).
 - A device test of how big a combined skin can get: [`tests/widget-scale/`](tests/widget-scale/README.md).
 - A test of open-source VCV Rack modules running in SYSM-100's rack: [`tests/rack-shim/`](tests/rack-shim/README.md).
-- Split the shared parts of SYSM-100 (rack, cables, keyboard bus, presets, skin builder) into a common core.
-- Each family keeps its own folder, plugin and releases.
-- The combined plugin takes every family's modules, with a picker filtered by family and type (oscillators, filters, amplifiers,
-  envelopes, modulators, utilities, sequencers, effects).
+- Done: the shared parts (rack, cables, keyboard bus, presets, skin builder) are a common core; each family keeps its own folder
+  and plugin; the combined plugin has every family's modules, with a picker filtered by family and type.
+- Next: installing and removing modules on the device, then a download catalog.
 
 ## Licence
 

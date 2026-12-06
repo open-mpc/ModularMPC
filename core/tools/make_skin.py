@@ -70,6 +70,7 @@ KB_CHARS = "1234567890QWERTYUIOPASDFGHJKLZXCVBNM"     # as PresetUi::kChars; the
 COLOURS = [(214, 40, 40), (240, 200, 30), (40, 110, 220), (40, 170, 70)]
 NC, NDIR = len(COLOURS), 32
 POOL, HELD = 128, 24
+NTAG = 24                               # cables that get a number
 CHUNKS = 8                              # a colour's beads, shown 16 at a time as the cables need them
 BOX = 96                                # jack film strip frame (143 frames: 13728 px)
 FR_SINGLE = 1
@@ -172,13 +173,19 @@ def full_params(types):
     P += preset_params()
     if PAGED:                    # (after the preset page's: not saved in presets)
         P += [("pk_view", "int", (0, PK_VIEWS - 1, 0)), ("pk_pick", "int", (0, len(types) + 1, 0))]
+    P.append(("locked", "bool", 0))              # set by the plugin: the cable views are on, the controls under them are not
+    for n in range(NTAG):                        # the number tags on a cable's two ends: where, and whether shown
+        for e in "ab":
+            P += [("tg%02d%sx" % (n, e), "puck", 0), ("tg%02d%sy" % (n, e), "puck", 0), ("tv%02d%s" % (n, e), "bool", 0)]
     return P
 
 # ---- art ----------------------------------------------------------------------------------------------------------------------
 def mm(v):
     return v * PX * draw.SS
 
-def screws(units):
+def screws(units, t=None):
+    if t and studio_card(t):
+        return studio.screws(units, int(units * UNIT), CARD_H, PX)
     w, h = units * UNIT / PX, CARD_H / PX
     return [(4.2 if units < 1 else 5.0, 5.2), (w - (4.2 if units < 1 else 5.0), 5.2), (3.4, h - 3.3), (w - 3.4, h - 3.3)]
 
@@ -206,7 +213,7 @@ def _panel_art(t, items, ink, units, near):
     if not ink:
         d.rectangle((0, 0, im.width - 1, im.height - 1), outline=draw.PANEL_EDGE + (255,), width=S * 2)
         for x, y in (screws(units) if t != "" and not strip else []):
-            draw.screw(im, mm(x), mm(y), mm(2.6 if y < 20 else 2.1))
+            draw.screw(im, mm(x), mm(y), mm(1.8 if y < 20 else 1.6))
     wmm = W / PX
     if strip:
         pass
@@ -324,14 +331,18 @@ def blender_job(mods):
     for t in [m["type"] for m in mods] + ["blank", "blank1", "blank2"]:   # three wirings for the empty case, so neighbours differ
         empty = t.startswith("blank")
         units, items = (1, []) if empty else CARDS[t]
-        if not empty and studio_card(t):          # drawn, not rendered
-            continue
+        colour = None if empty else studio_card(t)
         w2 = int(units * UNIT * 2)
-        ink = panel_art("" if empty else t, items, ink=True, units=units)
+        if colour:
+            ink = studio.card(items, units, shown_name(t), brand(t), descr(t), colour, True, int(units * UNIT), CARD_H, PX, printed=True)
+        else:
+            ink = panel_art("" if empty else t, items, ink=True, units=units)
         name = "ink_%s.png" % t.lower().replace("-", "").replace(" ", "")
         ink.save(os.path.join(d, name))
         p = {"type": t, "ink": name, "w": w2, "h": CARD_H * 2, "jacks": [], "slots": [], "switches": [], "leds": [], "wells": [],
-             "screws": [[x * PX * 2, y * PX * 2] for x, y in ([] if empty else screws(units))]}
+             "screws": [[x * PX * 2, y * PX * 2] for x, y in ([] if empty else screws(units, t))]}
+        if colour:
+            p["look"], p["screw_r"] = "studio", studio.SCREW_R * PX * 2
         for i in items:
             k = i["kind"]
             if k == "jack":
@@ -350,7 +361,7 @@ def blender_job(mods):
     panel_art("STRIP", STRIP, ink=True, units=PAGE_W / UNIT).save(os.path.join(d, "ink_strip.png"))
     p = {"type": "strip", "ink": "ink_strip.png", "w": PAGE_W * 2, "h": STRIP_H * 2, "jacks": [], "slots": [], "switches": [], "leds": [], "wells": [], "screws": []}
     for i in STRIP:
-        if i["kind"] == "jack":
+        if i["kind"] == "jack" and i["name"] != "MONO":
             p["jacks"].append([i["x"] * PX * 2, i["y"] * PX * 2, 0])
         elif i["kind"] == "slider":
             p["switches"].append([(i["x0"] + i["x1"]) * PX, i["y"] * PX * 2, (i["x1"] - i["x0"]) * PX * 2, 1.6 * PX * 2])
@@ -483,6 +494,25 @@ def dot(dia, colour):
         d.ellipse((m - i, m - i, m + i, m + i), fill=tuple(int(v * (0.5 + 0.5 * (1 - t) ** 0.5)) for v in colour) + (255,))
     return im.resize((int(dia) + 1, int(dia) + 1), Image.LANCZOS)
 
+def cord(dia, colour):
+    """One link of a full cable: a flat disc, so that links closer than their width run together into a solid cord."""
+    ss = 8
+    im = Image.new("RGBA", (dia * ss, dia * ss), (0, 0, 0, 0))
+    ImageDraw.Draw(im).ellipse((ss // 2, ss // 2, dia * ss - ss // 2, dia * ss - ss // 2), fill=tuple(int(v * 0.92) for v in colour) + (255,))
+    return im.resize((dia, dia), Image.LANCZOS)
+
+def tag_img(n):
+    """A cable's number, worn by both its ends."""
+    w, h, ss = 20, 16, 4
+    im = Image.new("RGBA", (w * ss, h * ss), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle((ss, ss, (w - 1) * ss, (h - 1) * ss), 7 * ss, fill=(238, 238, 232, 255), outline=(8, 8, 9, 255), width=ss * 3 // 2)
+    f = draw.font(13 * ss)
+    s = str(n)
+    box = d.textbbox((0, 0), s, font=f)
+    d.text(((w * ss - (box[2] - box[0])) / 2 - box[0], (h * ss - (box[3] - box[1])) / 2 - box[1]), s, font=f, fill=(12, 12, 14, 255))
+    return im.resize((w, h), Image.LANCZOS)
+
 def button_img(text, w, h, on):
     from PIL import ImageFont
     im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
@@ -545,11 +575,12 @@ def save(im, name):
     return name
 
 # ---- the interface in the synth's own materials: cream push caps (after the 191J's POWER button), printed plates, lamps --------
-UI_CAPS = [("nav", 44, 52), ("cables", 72, 34), ("wide", 200, 62), ("third", 150, 62), ("small", 112, 62), ("key", 100, 84),
+UI_CAPS = [("nav", 44, 52), ("cables", 104, 38), ("wide", 200, 62), ("third", 150, 62), ("small", 112, 62), ("key", 100, 84),
            ("keyspace", 330, 84), ("keyshift", 220, 84), ("keyend", 320, 84), ("keydel", 100, 84), ("x", 60, 40), ("sub", 133, 46)]
 UI_TILE = ("tile", 280, 108)
 AMBER, GREEN, RED = (255, 160, 30), (40, 200, 60), (220, 30, 30)
-CABLES_LAMP = (1228, 13)              # in the bottom row
+CABLES_LAMP = (1168, 11)              # in the bottom row
+CABLES_X = CABLES_LAMP[0] - 52
 SET = dict(rows=8, rx=668, rw=578, ry=148, rh=44, by=520)
 PICK_COLS, PICK_GAP = 4, 10
 
@@ -865,7 +896,7 @@ def candidates(i):
     x = i["x"]
     if i["kind"] == "slider":
         y0, y1 = i["y0"], i["y1"]
-        return [(x - 3.4, y1 + 1.8), (x + 3.4, y1 + 1.8), (x, y1 + 2.2), (x - 3.4, y0 - 2.0), (x + 3.4, y0 - 2.0)]
+        return [(x - 3.4, y1 + 2.6), (x + 3.4, y1 + 2.6), (x, y1 + 2.8), (x - 3.4, y0 - 2.4), (x + 3.4, y0 - 2.4)]
     y = i["y"]
     if i["kind"] == "knob":
         r = i["d"] / 2
@@ -879,7 +910,7 @@ def candidates(i):
     return [(x - w / 2 - 4.8, y), (x - w / 2 - 4.8, y + h / 2 - 2), (x, y + h / 2 + 2.3), (x, y - h / 2 - 2.3), (x + w / 2 + 3.2, y + h / 2 - 1),
             (x - w / 2 - 4.8, y - h / 2 + 2)]
 
-def badge_places(t):
+def badge_places(t, cover=None):
     """{control name: where its Q-Link number goes (mm)}: the first place round the control that is clear of print, parts and the
     other numbers (else the least crowded)."""
     units, items = CARDS[t]
@@ -890,18 +921,23 @@ def badge_places(t):
         f = footprint(i)
         if f and f[0] == "circle": d.ellipse(((f[1] - f[3]) * K, (f[2] - f[3]) * K, (f[1] + f[3]) * K, (f[2] + f[3]) * K), fill=255)
         elif f: d.rectangle(tuple(v * K for v in f[1:]), fill=255)
-    for sx, sy in screws(units):
-        d.ellipse(((sx - 2.9) * K, (sy - 2.9) * K, (sx + 2.9) * K, (sy + 2.9) * K), fill=255)
+    for sx, sy in screws(units, t):
+        d.ellipse(((sx - 2.1) * K, (sy - 2.1) * K, (sx + 2.1) * K, (sy + 2.1) * K), fill=255)
+    if cover:                             # (a number under a moving part cannot be read: those pixels count several times)
+        taken = ImageChops.lighter(taken, cover)
+        d = ImageDraw.Draw(taken)
     out, wmm, hmm = {}, units * UNIT / PX, CARD_H / PX
     for i in items:
         if i["kind"] not in ("slider", "knob", "switch", "button"):
             continue
         best = None
-        for x, y in candidates(i):
+        spots = candidates(i)
+        spots += [(x + dx, y + dy) for dx, dy in ((0, 1.1), (0, 2.2), (-1.2, 1.1), (1.2, 1.1), (0, -1.1), (-1.8, 0), (1.8, 0), (0, 3.3)) for x, y in spots]
+        for x, y in spots:
             if not (BADGE_W / 2 < x < wmm - BADGE_W / 2 and 11.0 < y < hmm - BADGE_H / 2):
                 continue
             box = [int((x - BADGE_W / 2) * K), int((y - BADGE_H / 2) * K), int((x + BADGE_W / 2) * K), int((y + BADGE_H / 2) * K)]
-            n = taken.crop(box).histogram()[255]
+            n = taken.crop(box).histogram()[255] + (4 * cover.crop(box).histogram()[255] if cover else 0)
             if best is None or n < best[0]:
                 best = (n, x, y, box)
             if n == 0:
@@ -1040,8 +1076,6 @@ def main():
     # art
     arts = {}
     def art(t, units, flat):
-        if studio_card(t):
-            return flat()
         r = rendered("bg_%s.png" % t.lower().replace("-", "").replace(" ", ""))   # the Blender render (tools/blender/centum.py), else flat art
         return r.resize((int(units * UNIT), CARD_H), Image.LANCZOS).convert("RGB") if r is not None else flat()
     for m in mine:
@@ -1134,20 +1168,31 @@ def main():
         key = ("studio", kind, colour) + tuple(tuple(v) if isinstance(v, list) else v for v in a)
         if key not in strips:
             tag = "%02x%02x%02x" % colour
+            def part(name, scale):        # a Blender render of a studio part (rendered at 2x), at scale times the skin's size
+                r = rendered(name + ".png")
+                if r is None:
+                    return None
+                return unhaze(r.resize((max(1, int(round(r.width * scale / 2))), max(1, int(round(r.height * scale / 2)))), Image.LANCZOS))
             if kind == "slider":
                 track, = a
-                cw, ch = int(5.6 * PX) + 4, int(4.0 * PX) + 4
-                fr = [studio.slider(cw, track, ch, f, colour) for f in range(64)]
+                cw, ch = int(5.6 * PX) + 8, int(4.0 * PX) + 4
+                cap = part("st_cap", 0.66)
+                fr = [studio.slider(cw, track, ch, f, colour, cap) for f in range(64)]
                 name = "st_slider_%d_%s.png" % (track, tag)
             elif kind == "knob":
                 dmm, span, centred = a
                 size = int(round(dmm * PX * 0.92))
-                fr = [studio.knob(size, -span / 2 + span * f / 63, span, colour, centred) for f in range(64)]
+                shots = [rendered("st_knob_%02d.png" % f) for f in range(64)]
+                real = span == 270 and all(shots)
+                if real:
+                    shots = [unhaze(q) for q in shots]
+                fr = [studio.knob(size, -span / 2 + span * f / 63, span, colour, centred, shots[f] if real else None) for f in range(64)]
                 name = "st_knob_%d_%d_%d_%s.png" % (size, span, centred, tag)
             else:
                 values, orient = a
                 w, h = (int(v) for v in switch_size(len(values), orient))
-                fr = [studio.switch(w, h, values.index(f), len(values), colour) for f in range(len(values))]
+                lever = part("st_lever", 1.0)
+                fr = [studio.switch(w, h, values.index(f), len(values), colour, lever) for f in range(len(values))]
                 name = "st_switch_%s_%s.png" % ("".join(map(str, values)), tag)
             im = Image.new("RGBA", (fr[0].width, fr[0].height * len(fr)), (0, 0, 0, 0))
             for n, f in enumerate(fr):
@@ -1159,8 +1204,10 @@ def main():
         if key not in strips:
             dpx = int(7 * PX)
             s = Image.new("RGBA", (dpx, dpx * 21), (0, 0, 0, 0))
+            up, down = rendered("st_btn_up.png"), rendered("st_btn_down.png")
+            up, down = (unhaze(up), unhaze(down)) if up is not None and down is not None else (None, None)
             for n in range(21):
-                s.alpha_composite(studio.key(dpx, colour, n > 0), (0, n * dpx))
+                s.alpha_composite(studio.key(dpx, colour, n > 0, down if n else up), (0, n * dpx))
             strips[key] = (save(s, "st_held_%02x%02x%02x.png" % colour), dpx)
         return strips[key]
     held_strips = {}
@@ -1174,6 +1221,41 @@ def main():
                 s.alpha_composite(b if n == 0 else a, (0, n * dpx))
             held_strips[key] = (save(s, "held_%02x%02x%02x.png" % key), dpx)
         return held_strips[key]
+
+    def moving_part(t, i):
+        """((strip file, w, h, frames), (x, y) of its widget on the card): a control's moving part."""
+        colour = studio_card(t)
+        x, y = i["x"] * PX, i.get("y", 0) * PX
+        if i["kind"] == "slider":
+            tp = int(round((i["y1"] - i["y0"] - 6.0) * PX))      # the cap runs from the "0" tick to the "10" tick
+            f, w, fh, n = studio_strip("slider", colour, tp) if colour else slider_strip(tp)
+            return (f, w, fh, n), (x - w / 2, (i["y0"] + 3.0) * PX - (fh - tp) / 2)
+        if i["kind"] == "knob":
+            span = 120 if i["marks"] and len(i["marks"]) == 5 else 270
+            centred = bool(i["marks"] and len(i["marks"]) == 3)
+            f, w, fh, n = studio_strip("knob", colour, i["d"], span, centred) if colour else knob_strip(i["d"], span)
+        elif i["kind"] == "switch":
+            f, w, fh, n = studio_strip("switch", colour, i["values"], i["orient"]) if colour else switch_strip(i["values"], i["orient"])
+        else:
+            f, w = studio_held(colour) if colour else held(i["colour"])
+            fh, n = w, 21
+        return (f, w, fh, n), (x - w / 2, y - fh / 2)
+
+    covers = {}
+    def moving_cover(t, units, controls, knobs):
+        """A mask (at the print's 2x) of everything the card's moving parts and plugs ever cover."""
+        mask = Image.new("L", (int(units * UNIT) * 2, CARD_H * 2), 0)
+        for name, _, _ in controls:
+            (f, w, fh, n), (x, y) = moving_part(t, knobs[name])
+            if (f, w, fh, n) not in covers:
+                strip = Image.open(os.path.join(OUT, f)).convert("RGBA").split()[-1]
+                union = Image.new("L", (w, fh), 0)
+                for q in range(n):
+                    union = ImageChops.lighter(union, strip.crop((0, q * fh, w, (q + 1) * fh)))
+                covers[(f, w, fh, n)] = union.point(lambda v: 255 if v > 70 else 0).resize((w * 2, fh * 2))
+            c = covers[(f, w, fh, n)]
+            mask.paste(255, (int(round(x * 2)), int(round(y * 2))), c)
+        return mask
 
     # widgets
     menu_ind = lambda k, t: ["IndexedEnabling/%d/%d/%s" % (t, len(view_menu), P["v%d_module" % k])]
@@ -1228,34 +1310,24 @@ def main():
                     lamp_layer.append(image("lamp %d %s %d" % (k, t, ln), lamp(i["colour"]),
                                             B_(x0 + i["x"] * PX - CELL_PNG / 2, i["y"] * PX - CELL_PNG / 2, CELL_PNG, CELL_PNG),
                                             P["v%d_l%d" % (k, ln + 1)], 2, ind=ind))
+            if t not in badges:
+                badges[t] = badge_places(t, moving_cover(t, units, m["controls"], knobs))
             cl = []
             for cn, (name, steps, default) in enumerate(m["controls"]):
                 i = knobs[name]
                 h = P["v%d_c%02d" % (k, cn + 1)]
-                if name not in badges.get(t, {}):
-                    badges[t] = badge_places(t)
                 cl.append((i["kind"], steps, badges[t][name][:2], step_labels(i, steps), qname(name, t)))
                 if x0 + i["x"] * PX >= PAGE_W:
                     continue
-                if i["kind"] == "slider":
-                    tp = int(round((i["y1"] - i["y0"] - 6.0) * PX))      # the cap runs from the "0" tick to the "10" tick
-                    f, w, fh, n = studio_strip("slider", studio_card(t), tp) if studio_card(t) else slider_strip(tp)
-                    ctl_layer.append(control(strip_def(f, w, fh, n), h, B_(x0 + i["x"] * PX - w / 2, (i["y0"] + 3.0) * PX - (fh - tp) / 2, w, fh), ind))
-                elif i["kind"] == "knob":
-                    span = 120 if i["marks"] and len(i["marks"]) == 5 else 270
-                    centred = bool(i["marks"] and len(i["marks"]) == 3)
-                    f, w, fh, n = studio_strip("knob", studio_card(t), i["d"], span, centred) if studio_card(t) else knob_strip(i["d"], span)
-                    ctl_layer.append(control(strip_def(f, w, fh, n), h, B_(x0 + i["x"] * PX - w / 2, i["y"] * PX - fh / 2, w, fh), ind))
-                elif i["kind"] == "switch":
-                    f, w, fh, n = studio_strip("switch", studio_card(t), i["values"], i["orient"]) if studio_card(t) else switch_strip(i["values"], i["orient"])
-                    o = "Vertical" if i["orient"] == "v" else "Horizontal"
-                    ctl_layer.append(control(strip_def(f, w, fh, n, o), h, B_(x0 + i["x"] * PX - w / 2, i["y"] * PX - fh / 2, w, fh), ind))
-                elif i["kind"] == "button":
-                    f, dpx = studio_held(studio_card(t)) if studio_card(t) else held(i["colour"])
+                (f, w, fh, n), (wx, wy) = moving_part(t, i)
+                box = B_(x0 + wx, wy, w, fh)
+                if i["kind"] == "button":
                     ctl_layer.append(entry("btn %d %s %d" % (k, t, cn), "Knob",
-                                           {"version": 3, "knobType": "FilmStrip", "filmStrip": f, "numFrames": 21, "invert": False,
-                                            "dragOrientation": "AbsoluteRotaryKnob", "handleName": "ResetOnGestureEnd/" + h},
-                                           B_(x0 + i["x"] * PX - dpx / 2, i["y"] * PX - dpx / 2, dpx, dpx), ind))
+                                           {"version": 3, "knobType": "FilmStrip", "filmStrip": f, "numFrames": n, "invert": False,
+                                            "dragOrientation": "AbsoluteRotaryKnob", "handleName": "ResetOnGestureEnd/" + h}, box, ind))
+                else:
+                    o = "Horizontal" if i["kind"] == "switch" and i["orient"] != "v" else "Vertical"
+                    ctl_layer.append(control(strip_def(f, w, fh, n, o), h, box, ind))
             bk = banks(t, [c[0] for c in m["controls"]])
             for b, (title, bx0, bx1, ids) in enumerate(bk):          # tap a section's heading: the Q-Links take it
                 xa, xb = x0 + bx0 * PX, x0 + bx1 * PX
@@ -1295,23 +1367,12 @@ def main():
         strip_layout.append((round(px, 1), round(py, 1)))
         jack_layer.append(image("strip jack %d" % jn, jstrip, B_(px - BOX / 2, STRIP_Y + py - BOX / 2, BOX, BOX), P["x_j%02d" % (jn + 1)], NFR))
     bottom = []
-    lv = sitems["LEVEL"]
-    r = rendered("cap.png")
-    cap = unhaze(r.resize((r.width // 2, r.height // 2), Image.LANCZOS)) if r is not None else draw.slider_cap(int(9 * PX), int(5.6 * PX))
-    cap = cap.rotate(90, expand=True)
-    track = int(round((lv["x1"] - lv["x0"] - 6.0) * PX))
-    fw, fh = track + cap.width, cap.height
-    hs = Image.new("RGBA", (fw, fh * 64), (0, 0, 0, 0))
-    for f in range(64):
-        hs.alpha_composite(cap, (int(track * f / 63), f * fh))
-    save(hs, "fader_out.png")
-    bottom.append(control(strip_def("fader_out.png", fw, fh, 64, "Horizontal"), P["out_level"],
-                          B_((lv["x0"] + 3.0) * PX - cap.width / 2, STRIP_Y + lv["y"] * PX - fh / 2, fw, fh), []))
-    led = sitems["LIMIT LED"]
-    lit = Image.new("RGBA", (CELL_PNG, 16), (0, 0, 0, 0))
-    draw.led(lit, CELL_PNG / 2, 8, 6.0, (255, 40, 30), on=True)
-    bottom.append(image("limit", save(lit, "limit.png"), B_(led["x"] * PX - CELL_PNG / 2, STRIP_Y + led["y"] * PX - 8, CELL_PNG, 16),
-                        ind=["IndexedEnabling/1/2/" + P["limit"]]))
+    lv = sitems["LEVEL"]                                  # the output level: a small knob
+    if THEME:
+        kf, kw, kh, kn = studio_strip("knob", studio.ACCENT, lv["d"], 270, False)
+    else:
+        kf, kw, kh, kn = knob_strip(lv["d"])
+    bottom.append(control(strip_def(kf, kw, kh, kn), P["out_level"], B_(lv["x"] * PX - kw / 2, STRIP_Y + lv["y"] * PX - kh / 2, kw, kh), []))
     # the rack bar: a cell per slot (frame = 2 * module + on screen); tap one to bring it to the left edge
     cells = Image.new("RGBA", (CELL_PNG, BAR_H * (len(types) + 2) * 2), (0, 0, 0, 0))
     short = PACK.SHORT
@@ -1347,16 +1408,16 @@ def main():
         bottom.append(image(key + " cap", off, B_(x, STRIP_Y + 7, 44, 52)))
         bottom_top.append(button(key, on, clear_img, "ResetOnGestureEnd/" + P[key], B_(x, STRIP_Y + 7, 44, 52), 1, 1, "Hold"))
     on, off = cap_files("cables", "cables", "CABLES", size=14)
-    bottom.append(image("cables cap", off, B_(1192, STRIP_Y + 25, 72, 34)))
+    bottom.append(image("cables cap", off, B_(CABLES_X, STRIP_Y + 22, 104, 38)))
     bottom.append(image("cables lamp", lamp(RED), B_(CABLES_LAMP[0] - CELL_PNG / 2, STRIP_Y + CABLES_LAMP[1] - CELL_PNG / 2, CELL_PNG, CELL_PNG), P["cables"], 2))
-    bottom_top.append(button("cables", on, clear_img, P["cables"], B_(1192, STRIP_Y + 25, 72, 34), 1, 1))
+    bottom_top.append(button("cables", on, clear_img, P["cables"], B_(CABLES_X, STRIP_Y + 22, 104, 38), 1, 1))
 
     # the SETTINGS tab
     settings = settings_tab(P, lamp, len(picker_menu(installed)))
 
     # cables
     cable_layer = []
-    beads = [save(dot(13, col), "bead_%d.png" % c) for c, col in enumerate(COLOURS)]
+    beads = [save(cord(11, col), "cord_%d.png" % c) for c, col in enumerate(COLOURS)]
     cable_layer.append(image("dim", save(Image.new("RGBA", (PAGE_W, CARD_H), (0, 0, 0, 165)), "dim.png"), B_(0, 0, PAGE_W, CARD_H),
                              ind=["IndexedEnabling/1/2/" + P["map"]]))
     for c in range(NC):
@@ -1387,12 +1448,29 @@ def main():
     save(Image.new("RGBA", (6, 6), (255, 255, 255, 3)), "touch_puck.png")
     touch = [xypad("touch", "ResetOnGestureEnd/" + P["tcx"], "ResetOnGestureEnd/" + P["tcy"], "touch_puck.png", B_(0, 0, PAGE_W, PAGE_H))]
 
+    # cable numbers: a copy under the touch pad (tails), and one over the full cables (under their touch pad)
+    tag_layer, tag_top = [], []
+    for n in range(NTAG):
+        f = save(tag_img(n + 1), "tag_%02d.png" % (n + 1))
+        for e in "ab":
+            key = "%02d%s" % (n, e)
+            shown = "IndexedEnabling/1/2/" + P["tv" + key]
+            tag_layer.append(xypad("tag " + key, P["tg%sx" % key], P["tg%sy" % key], f, B_(0, 0, PAGE_W, PAGE_H), ind=[shown]))
+            tag_top.append(xypad("tag top " + key, P["tg%sx" % key], P["tg%sy" % key], f, B_(0, 0, PAGE_W, PAGE_H), ind=[shown, "IndexedEnabling/1/2/" + P["pview"]]))
+    banner = Image.new("RGBA", (440, 22), (0, 0, 0, 0))
+    ImageDraw.Draw(banner).rounded_rectangle((0, 0, 439, 21), 10, fill=(20, 20, 22, 235), outline=(255, 170, 40, 255), width=2)
+    note = Image.new("RGBA", (440 * 4, 22 * 4), (0, 0, 0, 0))
+    draw.text(note, "CABLE VIEW: CONTROLS LOCKED. TAP BARE PANEL TO PLAY", 220 * 4, 11 * 4, 12 * 4, colour=(255, 200, 110), squeeze=0.88)
+    banner.alpha_composite(note.resize((440, 22), Image.LANCZOS))
+    lock_layer = [image("locked", save(banner, "locked.png"), B_((PAGE_W - 440) // 2, CARD_H - 24, 440, 22), ind=["IndexedEnabling/1/2/" + P["locked"]])]
+
     picker = picker_layer(types, P, {t: CARDS[t][0] for t in installed}, lamp, mine)
     # full cables go over the controls (with their own touch pad above them); otherwise the controls sit on top of the touch pad
     touch_top = [xypad("touch top", "ResetOnGestureEnd/" + P["tcx"], "ResetOnGestureEnd/" + P["tcy"], "touch_puck.png", B_(0, 0, PAGE_W, PAGE_H),
                        ind=["IndexedEnabling/1/2/%s" % P["pview"]])]
     # (the clear buttons above the cables show their caps' pressed state only while held or on)
-    kids = art_layer + bottom_art + lamp_layer + badge_layer + jack_layer + touch + ctl_layer + bottom + cable_layer + held_layer + touch_top + plates + focus_layer + bottom_top + picker
+    kids = (art_layer + bottom_art + lamp_layer + badge_layer + jack_layer + tag_layer + touch + ctl_layer + bottom + cable_layer + tag_top + held_layer + lock_layer
+            + touch_top + plates + focus_layer + bottom_top + picker)
     replacements = [{"key": P[p[0]], "value": p[2]} for p in params if p[1] == "choice"]
     replacements += [{"key": P[p[0]], "value": ["Off", "On"]} for p in params if p[1] == "bool"]
     DEFS["knob overlay"] = component([entry("overlay", "KnobOverlay", "__KNOB__", "0 0 1280 800", focus="Yes")])
@@ -1424,7 +1502,7 @@ def main():
     h.append("};")
     for name in ("status", "patching", "cables", "map", "scroll", "prev", "next", "tcx", "tcy", "drag_x", "drag_y", "drag_col", "clear", "quality",
                  "pv00", "hv0", "out_level", "limit", "focus_req", "bv00", "cnv", "bg00x", "cn0x", "q01", "w00", "s00_module", "v0_module", "x_j01",
-                 "p0_000x", "h0_00x", "ui_open", "pview", "kb_open", "kb_name", "pr_sel", "pr_info", "pr_row0", "pr_prev", "kb_k00", "qnums", "pk_view", "pk_pick"):
+                 "p0_000x", "h0_00x", "ui_open", "pview", "kb_open", "kb_name", "pr_sel", "pr_info", "pr_row0", "pr_prev", "kb_k00", "qnums", "pk_view", "pk_pick", "locked", "tg00ax"):
         h.append("constexpr int k_%s = %d;" % (name, pid.get(name, -1)))
     h += ["constexpr int kSlotStride = %d, kViewStride = %d;" % (pid["s01_module"] - pid["s00_module"], pid["v1_module"] - pid["v0_module"]),
           "constexpr int kViewJackOffset = %d, kViewLampOffset = %d, kViewLamps = %d;" % (pid["v0_j01"] - pid["v0_module"], pid["v0_l1"] - pid["v0_module"], NLAMP), "} // namespace prm", ""]
@@ -1436,7 +1514,7 @@ def main():
          "constexpr int kMissing = %d, kGap = %d, kCovered = %d;       // choices of a view's module parameter" % (V_MISSING, V_GAP, len(view_menu) - 1),
          "constexpr bool kWholeWide = %s;                          // cards of 3 units and up start on whole-unit columns" % ("true" if WHOLE_WIDE else "false"),
          "constexpr float kColW = %d.f, kCardH = %d.f, kStripY = %d.f, kPageW = %d.f, kPageH = %d.f, kHitR = %.1ff;" % (COLW, CARD_H, STRIP_Y, PAGE_W, PAGE_H, HIT_R),
-         "constexpr int kColours = %d, kDirs = %d, kPool = %d, kHeld = %d, kStripJacks = %d, kChunks = %d;" % (NC, NDIR, POOL, HELD, len(strip_layout), CHUNKS),
+         "constexpr int kColours = %d, kDirs = %d, kPool = %d, kHeld = %d, kStripJacks = %d, kChunks = %d, kTags = %d;" % (NC, NDIR, POOL, HELD, len(strip_layout), CHUNKS, NTAG),
          "constexpr int kFrSingle = %d, kFrPlain = %d, kFrStack = %d, kFrStackPlain = %d, kFrHover = %d, kFrSel = %d, kFrames = %d;"
          % (FR_SINGLE, FR_PLAIN, FR_STACK, FR_STACKP, FR_HOVER, FR_SEL, NFR),
          "enum CtlKind { kSlider, kKnob, kSwitch, kButton };",

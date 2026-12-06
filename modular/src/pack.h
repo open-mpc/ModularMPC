@@ -19,7 +19,7 @@ inline Patch firstPatch() // a six-voice synth of BASICS modules: KEYS, VCO, VCF
 	p.set = {{2, "CUTOFF", 0.42}, {2, "RES", 0.3}, {2, "FREQ CV", 0.75}, {3, "ATTACK", 0.1}, {3, "DECAY", 0.55}, {3, "SUSTAIN", 0.45},
 	         {3, "RELEASE", 0.45}, {4, "LEVEL", 0.35}};
 	p.cables = {{0, "CV", 1, "V/OCT"}, {0, "GATE", 3, "GATE"}, {1, "SAW", 2, "IN"}, {3, "ENV", 2, "FREQ IN"}, {2, "LPF", 4, "IN"},
-	            {3, "ENV", 4, "CV"}, {4, "OUT", kRow, "MONO"}};
+	            {3, "ENV", 4, "CV"}, {4, "OUT", kRow, "L"}};
 	p.focusSlot = 2;
 	p.focusBank = 0;
 	return p;

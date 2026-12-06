@@ -295,7 +295,12 @@ int main(int argc, char **argv)
 	touch(jx(t110, 1, 1), jy(t110, 1)); lift();
 	sleepMs(30);
 	check("output to output refused", chunk() == c2, 1, 1);
+	check("the drag's cable is number 3: both ends carry it", val("tv02a") + val("tv02b"), 2, 2);
+	check("the tap-tap cable is number 4", val("tv03a") + val("tv03b"), 2, 2);
+	check("and there is no 5", val("tv04a") + val("tv04b"), 0, 0);
+	check("its tag sits beside the jack, off it", std::fabs(val("tg02ax") * lay::kPageW - bx) + std::fabs((1.f - val("tg02ay")) * lay::kPageH - by), 8, 400);
 	set("cables", 1.f, 700);
+	check("cables on: the controls are locked", val("locked"), 1, 1);
 	dump("full");
 	set("cables", 1.f, 100);
 	dump("cables");
@@ -304,6 +309,27 @@ int main(int argc, char **argv)
 	dump("picker");
 	set("ui_open", 0.f, 100);
 	set("cables", 0.f);
+	set("map", 1.f, 200);
+	check("map on: locked too", val("locked"), 1, 1);
+	touch(640, 300); lift(); sleepMs(120);
+	check("a tap on bare panel leaves the cable view", val("map") + val("cables") + val("locked"), 0, 0);
+	set("cables", 1.f, 200);
+	touch(640, 300); lift(); sleepMs(120);
+	check("also from CABLES", val("cables") + val("locked"), 0, 0);
+	{ // a swipe along bare panel turns the rack
+		const float before = val("scroll") * (lay::kSlots - 1);
+		touch(900, 300);
+		for (int i = 1; i <= 16; ++i) touch(900 - 25 * i, 300);
+		lift(); sleepMs(120);
+		const float after = val("scroll") * (lay::kSlots - 1);
+		check("swiped left: the rack moved along", after - before, 2, 4);
+		touch(300, 330);
+		for (int i = 1; i <= 16; ++i) touch(300 + 25 * i, 330 + i);
+		lift(); sleepMs(120);
+		check("swiped right: and back", val("scroll") * (lay::kSlots - 1), before - 0.01, before + 0.01);
+		touch(640, 300); lift(); sleepMs(60);
+		check("a short touch on bare panel does nothing to it", val("scroll") * (lay::kSlots - 1), before - 0.01, before + 0.01);
+	}
 	// Q-Links: turn the third (the cutoff), then take the VCA section
 	check("Q-Link 1 is the cutoff", text("q01", effGetParamName) == "CUTOFF", 1, 1);
 	set("q01", 0.2f);

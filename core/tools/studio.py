@@ -159,9 +159,18 @@ def cell(w, h, bar, name, on, kind):
 
 
 # ---- studio cards (a pack's CARD_STYLE = "studio"; BASICS) ---------------------------------------------------------------------
-def card(items, units, name, brand, description, colour, ink, W, H, PX):
-    """A module's card: near-black with its type colour along the top, white Titillium lettering, flat sockets (outputs on a
-    plate of their own). ink: only what is printed or fitted, on nothing (make_skin's Q-Link number placing)."""
+SCREW_R = 1.7                                  # mm: the studio cards' small black screws
+
+def screws(units, W, H, PX):
+    """Their places (mm): the four corners."""
+    w, h = W / PX, H / PX
+    return [(3.3, 6.7), (w - 3.3, 6.7), (3.3, h - 3.3), (w - 3.3, h - 3.3)]
+
+def card(items, units, name, brand, description, colour, ink, W, H, PX, printed=False):
+    """A module's card: near-black with its type colour along the top, white Titillium lettering, sockets (outputs on a plate
+    of their own), small black screws. ink: only what is printed or fitted, on nothing (make_skin's Q-Link number placing).
+    printed: only what is printed, at 2x, as Blender's texture (it makes the sockets, slots and screws itself)."""
+    ink = ink or printed
     s = 4
     im = Image.new("RGBA", (W * s, H * s), (0, 0, 0, 0) if ink else PANEL + (255,))
     d = ImageDraw.Draw(im)
@@ -169,20 +178,26 @@ def card(items, units, name, brand, description, colour, ink, W, H, PX):
     if not ink:
         d.rectangle((0, 0, W * s - 1, H * s - 1), outline=(6, 6, 7, 255), width=2 * s)
         d.rectangle((2 * s, 2 * s, (W - 2) * s, 8 * s), fill=colour + (255,))
-        for x, y in ((11, H - 11), (W - 11, H - 11)):
-            d.ellipse(((x - 5) * s, (y - 5) * s, (x + 5) * s, (y + 5) * s), fill=WELL + (255,), outline=LINE + (255,), width=s)
-    say(im, name, (16 if units >= 1 else 10) * s, 31 * s, 29 * s, align="l")
+        for sx, sy in screws(units, W, H, PX):
+            cx, cy, r = p(sx), p(sy), p(SCREW_R)
+            d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=(14, 14, 15, 255), outline=(70, 70, 74, 255), width=s)
+            for dx, dy in ((r * 0.55, r * 0.2), (-r * 0.2, r * 0.55)):
+                d.line((cx - dx, cy - dy, cx + dx, cy + dy), fill=(0, 0, 0, 255), width=s * 2)
+    if printed:
+        d.rectangle((2 * s, 2 * s, (W - 2) * s, 8 * s), fill=colour + (255,))
+    left = 30 if units >= 1 else 28              # (clear of the corner screw)
+    say(im, name, left * s, 31 * s, 29 * s, align="l")
     with type_face():
-        after = 16 + draw.width(name, 29, 0.96) + 12
+        after = left + draw.width(name, 29, 0.96) + 12
     if units >= 1:                              # what it is and whose, if there is room
         with type_face("SemiBold"):
-            room = W - after - 14
+            room = W - after - 30
             fits = draw.width(description, 13, 0.96) <= room
             both = draw.width(description, 13, 0.96) + draw.width(brand, 13, 0.96) + 18 <= room
         if fits:
             say(im, description, after * s, 33 * s, 13 * s, MUTED, "l", "SemiBold")
         if both:
-            say(im, brand, (W - 14) * s, 33 * s, 13 * s, colour, "r")
+            say(im, brand, (W - 30) * s, 33 * s, 13 * s, colour, "r")
     d.line((12 * s, 52 * s, (W - 12) * s, 52 * s), fill=LINE + (255,), width=s)
     def socket(x, y, big, out):
         r = p(4.2 if big else 3.4)
@@ -190,7 +205,7 @@ def card(items, units, name, brand, description, colour, ink, W, H, PX):
         d.ellipse((x - r * 0.72, y - r * 0.72, x + r * 0.72, y + r * 0.72), fill=(104, 106, 112, 255))
         d.ellipse((x - r * 0.46, y - r * 0.46, x + r * 0.46, y + r * 0.46), fill=(6, 6, 7, 255))
     outs = [i for i in items if i["kind"] == "jack" and i.get("out")]
-    if outs and not ink:                        # the outputs' plate, round their jacks and names
+    if outs and (printed or not ink):           # the outputs' plate, round their jacks and names
         xs, ys = [i["x"] for i in outs], [i["y"] for i in outs]
         d.rounded_rectangle((p(max(1.2, min(xs) - 6.4)), p(min(ys) - 9.4), p(min(W / PX - 1.2, max(xs) + 6.4)), p(max(ys) + 5.2)), 7 * s,
                             fill=WELL + (255,), outline=colour + (255,), width=s)
@@ -202,7 +217,7 @@ def card(items, units, name, brand, description, colour, ink, W, H, PX):
         elif k == "jack":
             if not ink:
                 socket(p(x), p(y), i["big"], i.get("out"))
-            else:
+            elif not printed:
                 d.ellipse((p(x) - p(3.4), p(y) - p(3.4), p(x) + p(3.4), p(y) + p(3.4)), fill=TEXT + (255,))
             if label:
                 lines = label.split("\n")
@@ -211,6 +226,7 @@ def card(items, units, name, brand, description, colour, ink, W, H, PX):
         elif k == "slider":
             if not ink:
                 d.rounded_rectangle((p(x) - p(0.8), p(i["y0"]), p(x) + p(0.8), p(i["y1"])), p(0.8), fill=WELL + (255,), outline=LINE + (255,), width=s)
+            if printed or not ink:
                 for n in range(11):
                     yy = p(i["y0"] + 3.0 + (i["y1"] - i["y0"] - 6.0) * n / 10)
                     for side in (-1, 1):
@@ -239,8 +255,9 @@ def card(items, units, name, brand, description, colour, ink, W, H, PX):
                 say(im, label, p(x), p(y - 6.8), p(2.4))
     return im.resize((W * 2, H * 2), Image.LANCZOS) if ink else im.resize((W, H), Image.LANCZOS).convert("RGB")
 
-def knob(size, angle, span, colour, centred):
-    """A flat knob: an arc in the type colour (from the middle if centred) round a dark cap with a white pointer."""
+def knob(size, angle, span, colour, centred, render=None):
+    """A knob: an arc in the type colour (from the middle if centred) round a dark cap with a white pointer. render: Blender's
+    knob at this angle (the part and its shadow, in a frame RENDER_MARGIN of its skirt wide), instead of the flat cap."""
     s = 4
     im = Image.new("RGBA", (size * s, size * s), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
@@ -253,6 +270,16 @@ def knob(size, angle, span, colour, centred):
     if abs(angle - lo) > 0.5:
         d.arc(box, a(min(lo, angle)), a(max(lo, angle)), fill=colour + (255,), width=w)
     cr = r - w - 3 * s
+    if render is not None:
+        out = im.resize((size, size), Image.LANCZOS)
+        d_px = 2 * (cr / s + 1.5)
+        fw = max(1, int(round(render.width * d_px / (render.width / RENDER_MARGIN))))
+        part = render.resize((fw, fw), Image.LANCZOS)
+        full = Image.new("RGBA", (size + fw, size + fw), (0, 0, 0, 0))
+        o = (full.width - size) // 2
+        full.alpha_composite(out, (o, o))
+        full.alpha_composite(part, ((full.width - fw) // 2, (full.height - fw) // 2))
+        return full.crop((o, o, o + size, o + size))
     shadow = Image.new("RGBA", im.size, (0, 0, 0, 0))
     ImageDraw.Draw(shadow).ellipse((c - cr, c - cr + 3 * s, c + cr, c + cr + 3 * s), fill=(0, 0, 0, 170))
     im.alpha_composite(shadow.filter(ImageFilter.GaussianBlur(2 * s)))
@@ -264,7 +291,9 @@ def knob(size, angle, span, colour, centred):
            fill=TEXT + (255,), width=max(3 * s, int(cr * 0.11)))
     return im.resize((size, size), Image.LANCZOS)
 
-def slider(w, track, h, f, colour):
+RENDER_MARGIN = 1.4 / 0.92                    # centum.py's knob renders: frame width over skirt diameter
+
+def slider(w, track, h, f, colour, render=None):
     """Frame f (0..63) of a fader: the track filled in the type colour up to a flat cap. w x (track + h)."""
     s = 4
     im = Image.new("RGBA", (w * s, (track + h) * s), (0, 0, 0, 0))
@@ -273,11 +302,31 @@ def slider(w, track, h, f, colour):
     mid = (top + h / 2) * s
     d.rectangle((w * s / 2 - 2.5 * s, mid, w * s / 2 + 2.5 * s, (track + h / 2) * s), fill=colour + (255,))
     im = im.resize((w, track + h), Image.LANCZOS)
-    im.alpha_composite(slab(w, h, (214, 214, 218), 4), (0, top))
-    ImageDraw.Draw(im).rectangle((4, top + h // 2 - 2, w - 5, top + h // 2), fill=colour + (255,))
+    if render is None:
+        im.alpha_composite(slab(w, h, (214, 214, 218), 4), (0, top))
+    else:                                      # (render: Blender's cap with its shadow, centred in its frame)
+        full = Image.new("RGBA", (w + 2 * render.width, track + h + 2 * render.height), (0, 0, 0, 0))
+        full.alpha_composite(im, (render.width, render.height))
+        full.alpha_composite(render, (render.width + (w - render.width) // 2, render.height + top + (h - render.height) // 2))
+        im = full.crop((render.width, render.height, render.width + w, render.height + track + h))
+    ImageDraw.Draw(im).rectangle((6, top + h // 2 - 1, w - 7, top + h // 2 + 1), fill=colour + (255,))
     return im
 
-def switch(w, h, pos, n, colour):
+def tint(im, colour):
+    """A grey rendered part, dyed."""
+    r, g, b, a = im.split()
+    grey = im.convert("L")
+    return Image.merge("RGBA", tuple(grey.point(lambda v, c=c: min(255, int(v * c / 150))) for c in colour) + (a,))
+
+def switch(w, h, pos, n, colour, render=None):
+    if render is not None:                     # a lever in the slot Blender cut into the panel
+        im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        lev = tint(render, colour)
+        cell = h / max(2, n)
+        cy = (h - cell * 1.15) * pos / max(1, n - 1) + cell * 0.575
+        im.alpha_composite(lev.crop((max(0, (lev.width - w) // 2), 0, max(0, (lev.width - w) // 2) + min(w, lev.width), lev.height)),
+                           (max(0, (w - lev.width) // 2), max(0, min(h - lev.height, int(cy - lev.height / 2)))))
+        return im
     s = 4
     im = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
@@ -286,7 +335,10 @@ def switch(w, h, pos, n, colour):
     d.rounded_rectangle((4 * s, (3 + step * pos) * s, (w - 4) * s, (3 + step * (pos + 1)) * s), 4 * s, fill=colour + (255,))
     return im.resize((w, h), Image.LANCZOS)
 
-def key(size, colour, down):
+def key(size, colour, down, render=None):
+    if render is not None:
+        part = render.resize((size, size), Image.LANCZOS)
+        return tint(part, colour) if down else part
     s = 4
     im = Image.new("RGBA", (size * s, size * s), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)

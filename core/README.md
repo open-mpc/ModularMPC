@@ -40,7 +40,7 @@ must be checked: draw our own panels, and use no "VCV" in names.
 
 ## Looks
 A pack draws its cards in the 100M's materials (flat art, then Blender renders) unless its `pack.py` says `CARD_STYLE =
-"studio"` (BASICS): then they are drawn by `tools/studio.py`, a colour per module type, with flat knobs, faders and switches.
+"studio"` (BASICS): then they are rendered in Blender like the 100M's (`tools/blender/centum.py`: charcoal anodising, small black screws, 3D jacks, knobs, caps and levers), the printed layer and the colour per module type drawn by `tools/studio.py`.
 `THEME = "studio"` gives the rack's own parts (bottom row, empty slots, pages) the studio look; a studio theme's bottom row and
 empty case are still Blender renders (`render.sh`), and the patch plugs come from `render.sh plugs`.
 

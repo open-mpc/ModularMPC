@@ -20,7 +20,7 @@ inline Patch firstPatch() // a playable voice: MIDI-CV, the 110 and the 140, out
 	p.rack = {"MIDI-CV", "110", "140S"};
 	p.set = {{1, "CUTOFF", 0.45}, {1, "RES", 0.35}, {1, "VCF MOD 2", 0.45}, {1, "VCA MOD 1", 0.9},
 	         {2, "ENV-1 ATTACK", 0.0}, {2, "ENV-1 DECAY", 0.45}, {2, "ENV-1 SUSTAIN", 0.4}, {2, "ENV-1 RELEASE", 0.35}};
-	p.cables = {{2, "ENV-1 OUT 1", 1, "VCF MOD IN 2"}, {1, "VCA OUT HIGH", kRow, "MONO"}};
+	p.cables = {{2, "ENV-1 OUT 1", 1, "VCF MOD IN 2"}, {1, "VCA OUT HIGH", kRow, "L"}};
 	p.focusSlot = 1;
 	p.focusBank = 1; // the filter
 	return p;

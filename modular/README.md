@@ -1,7 +1,7 @@
 # ModularMPC (the combined plugin)
 
-One rack that takes the modules of every pack: SYSM-100's 21 and BASICS' 5. **State: built and tested on the PC only.**
-Private, like the rest of the repository.
+One rack that takes the modules of every pack: SYSM-100's 21 and BASICS' 6. **State: PC-tested; a build without CV OUT is on an MPC
+Live III, awaiting a verdict.** Private, like the rest of the repository.
 
 - **Rack:** as the families' own ([SYSM-100's manual](../sysm-100/README.md) for patching, scrolling, Q-Links and presets), in the
   combined profile: 64 module places, and cards of 3 units and more start on whole-unit columns (a free half column goes before

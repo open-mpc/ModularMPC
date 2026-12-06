@@ -24,7 +24,7 @@ double semi(int s) { return step(s / 12.0); }
 // the usual voice: MIDI-CV (0), 110 (1), 140 (2); ENV-1 on the filter and the amplifier
 Preset voice(const char *folder, const char *name, std::vector<Set> set, std::vector<Patch> more = {})
 {
-	Preset p{folder, name, {"MIDI-CV", "110", "140S"}, {}, {{2, "ENV-1 OUT 1", 1, "VCF MOD IN 2"}, {1, "VCA OUT HIGH", R, "MONO"}}};
+	Preset p{folder, name, {"MIDI-CV", "110", "140S"}, {}, {{2, "ENV-1 OUT 1", 1, "VCF MOD IN 2"}, {1, "VCA OUT HIGH", R, "L"}}};
 	p.set = {{1, "CUTOFF", 0.45}, {1, "RES", 0.35}, {1, "VCF MOD 2", 0.45}, {1, "VCA MOD 1", 0.9},
 	         {2, "ENV-1 ATTACK", 0.0}, {2, "ENV-1 DECAY", 0.45}, {2, "ENV-1 SUSTAIN", 0.4}, {2, "ENV-1 RELEASE", 0.35}};
 	p.set.insert(p.set.end(), set.begin(), set.end());
@@ -48,7 +48,7 @@ std::vector<Preset> bank()
 		          {4, "ENV-1 ATTACK", 0.0}, {4, "ENV-1 DECAY", 0.45}, {4, "ENV-1 SUSTAIN", 0.4}, {4, "ENV-1 RELEASE", 0.35},
 		          {4, "ENV-2 ATTACK", 0.0}, {4, "ENV-2 DECAY", 0.5}, {4, "ENV-2 SUSTAIN", 0.85}, {4, "ENV-2 RELEASE", 0.35}},
 		         {{1, "A VCO OUT 1", 2, "A SIG IN 1"}, {1, "B VCO OUT 1", 2, "A SIG IN 2"}, {4, "ENV-1 OUT 1", 2, "A MOD IN 2"},
-		          {2, "A VCF OUT 1", 3, "A SIG IN 1"}, {4, "ENV-2 OUT 1", 3, "A MOD IN 1"}, {3, "A VCA OUT HIGH", R, "MONO"}}};
+		          {2, "A VCF OUT 1", 3, "A SIG IN 1"}, {4, "ENV-2 OUT 1", 3, "A MOD IN 1"}, {3, "A VCA OUT HIGH", R, "L"}}};
 		p.focusSlot = 2;
 		b.push_back(p);
 	}
@@ -61,7 +61,7 @@ std::vector<Preset> bank()
 		          {5, "ENV-2 ATTACK", 0.0}, {5, "ENV-2 DECAY", 0.5}, {5, "ENV-2 SUSTAIN", 0.85}, {5, "ENV-2 RELEASE", 0.35}},
 		         {{1, "A VCO OUT 1", 3, "A SIG IN 1"}, {1, "B VCO OUT 1", 3, "A SIG IN 2"}, {2, "VCO OUT", 3, "A SIG IN 3"},
 		          {5, "ENV-1 OUT 1", 3, "A MOD IN 2"}, {3, "A VCF OUT 1", 4, "A SIG IN 1"}, {5, "ENV-2 OUT 1", 4, "A MOD IN 1"},
-		          {4, "A VCA OUT HIGH", R, "MONO"}}};
+		          {4, "A VCA OUT HIGH", R, "L"}}};
 		p.focusSlot = 3;
 		b.push_back(p);
 	}
@@ -74,7 +74,7 @@ std::vector<Preset> bank()
 		          {3, "ENV-1 ATTACK", 0.0}, {3, "ENV-1 DECAY", 0.55}, {3, "ENV-1 SUSTAIN", 0.3}, {3, "ENV-1 RELEASE", 0.45},
 		          {3, "ENV-2 ATTACK", 0.0}, {3, "ENV-2 DECAY", 0.45}, {3, "ENV-2 SUSTAIN", 0.15}, {3, "ENV-2 RELEASE", 0.4}},
 		         {{1, "B VCO OUT 1", 2, "B SIG IN 1"}, {3, "ENV-2 OUT 1", 2, "B MOD IN 1"}, {2, "B VCA OUT LOW", 1, "A MOD IN 2"},
-		          {1, "A VCO OUT 1", 2, "A SIG IN 1"}, {3, "ENV-1 OUT 1", 2, "A MOD IN 1"}, {2, "A VCA OUT HIGH", R, "MONO"}}};
+		          {1, "A VCO OUT 1", 2, "A SIG IN 1"}, {3, "ENV-1 OUT 1", 2, "A MOD IN 1"}, {2, "A VCA OUT HIGH", R, "L"}}};
 		p.set.insert(p.set.end(), more.begin(), more.end());
 		p.cables.insert(p.cables.end(), extra.begin(), extra.end());
 		p.focusSlot = 1;
@@ -111,7 +111,7 @@ std::vector<Preset> bank()
 	                  {2, "ENV-1 GATE", 2}, {2, "ENV-1 DECAY", 0.4}, {2, "ENV-1 SUSTAIN", 0.1}, {2, "ENV-1 RELEASE", 0.45},
 	                  {2, "WAVEFORM", 2}, {2, "FREQ RANGE", 1}, {2, "FREQ", 0.55}, {3, "DELAY TIME", 0.95}, {3, "DELAY RESONANCE", 0.65}},
 	                 {{2, "LFO OUT 1", 2, "EXT GATE 1"}, {0, "S&H OUT", 1, "VCO MOD IN 1"}, {2, "ENV-1 OUT 1", 1, "VCF MOD IN 2"},
-	                  {1, "VCA OUT HIGH", 3, "DELAY SIG IN"}, {3, "DELAY SIG OUT", R, "MONO"}}, 0));
+	                  {1, "VCA OUT HIGH", 3, "DELAY SIG IN"}, {3, "DELAY SIG OUT", R, "L"}}, 0));
 	// a ringing filter retuned by sample and hold; the 150's clock, stretched by the 172's gate delay, keys it
 	b.push_back(self("Drip Cave", {"150", "121S", "130S", "140S", "172"},
 	                 {{0, "S&H SOURCE", 0}, {0, "CLOCK RATE", 0.66}, {1, "A SIG 1", 0}, {1, "A RES", 0.92}, {1, "A CUTOFF", 0.58}, {1, "A MOD 1", 0.4},
@@ -119,7 +119,7 @@ std::vector<Preset> bank()
 	                  {4, "THRESHOLD", 0.1}, {4, "GATE DELAY TIME", 0.1}, {4, "GATE TIME", 0.35}, {4, "DELAY TIME", 1.0}, {4, "DELAY RESONANCE", 0.75}},
 	                 {{0, "S&H OUT", 1, "A MOD IN 1"}, {0, "CLOCK OUT", 4, "GATE IN"}, {4, "GATE OUT", 3, "EXT GATE 1"},
 	                  {1, "A VCF OUT 1", 2, "A SIG IN 1"}, {3, "ENV-1 OUT 1", 2, "A MOD IN 1"}, {2, "A VCA OUT HIGH", 4, "DELAY SIG IN"},
-	                  {4, "DELAY SIG OUT", R, "MONO"}}, 4));
+	                  {4, "DELAY SIG OUT", R, "L"}}, 4));
 	// two VCOs modulating each other, a filter swept by a slow LFO
 	b.push_back(self("Cross Talk", {"112", "121S", "130S", "140S", "150"},
 	                 {{0, "A WAVE", 0}, {0, "B WAVE", 0}, {0, "A RANGE", 1}, {0, "B RANGE", 2}, {0, "B PITCH", 0.64}, {0, "A MOD 2", 0.5},
@@ -128,7 +128,7 @@ std::vector<Preset> bank()
 	                  {4, "FREQ RANGE", 1}, {4, "FREQ", 0.3}, {4, "WAVEFORM", 0}},
 	                 {{0, "A VCO OUT 2", 0, "B MOD IN 2"}, {0, "B VCO OUT 2", 0, "A MOD IN 2"}, {0, "A VCO OUT 1", 1, "A SIG IN 1"},
 	                  {3, "LFO OUT 1", 1, "A MOD IN 2"}, {4, "LFO OUT 1", 1, "A MOD IN 3"}, {1, "A VCF OUT 1", 2, "A SIG IN 1"},
-	                  {2, "A VCA OUT HIGH", R, "MONO"}}, 0));
+	                  {2, "A VCA OUT HIGH", R, "L"}}, 0));
 	// the sequencer's tempo thrown about by the sample and hold
 	{
 		Preset p = self("Stumbling Machine", {"182", "110", "140S", "150"},
@@ -137,7 +137,7 @@ std::vector<Preset> bank()
 		                 {2, "ENV-1 GATE", 1}, {2, "ENV-1 DECAY", 0.34}, {2, "ENV-1 SUSTAIN", 0.1}, {2, "ENV-1 RELEASE", 0.3},
 		                 {3, "S&H SOURCE", 0}, {3, "CLOCK RATE", 0.5}},
 		                {{0, "CH-1 CV OUT", R, "CV IN"}, {0, "GATE OUT", R, "GATE IN"}, {3, "S&H OUT", 0, "TEMPO CV IN"},
-		                 {2, "ENV-1 OUT 1", 1, "VCF MOD IN 2"}, {1, "VCA OUT HIGH", R, "MONO"}}, 0);
+		                 {2, "ENV-1 OUT 1", 1, "VCF MOD IN 2"}, {1, "VCA OUT HIGH", R, "L"}}, 0);
 		static const char *names[8] = {"CH-1 STEP 1", "CH-1 STEP 2", "CH-1 STEP 3", "CH-1 STEP 4", "CH-1 STEP 5", "CH-1 STEP 6", "CH-1 STEP 7", "CH-1 STEP 8"};
 		const int notes[8] = {0, 12, 3, 15, 7, 0, 22, 10};
 		for (int i = 0; i < 8; ++i) p.set.push_back({0, names[i], semi(notes[i])});
@@ -149,7 +149,7 @@ std::vector<Preset> bank()
 	                  {1, "A MOD 1", 0.42}, {1, "A MOD 2", 0.35}, {2, "FREQ RANGE", 0}, {2, "FREQ", 0.8}, {2, "WAVEFORM", 0},
 	                  {3, "PHASE MOD INTENSITY", 0.7}, {3, "PHASE RESONANCE", 0.7}, {3, "LFO FREQ", 0.2}},
 	                 {{0, "PINK 1", 1, "A SIG IN 1"}, {0, "LFO OUT 1", 1, "A MOD IN 1"}, {2, "LFO OUT 1", 1, "A MOD IN 2"},
-	                  {1, "A VCF OUT 1", 3, "PHASE SIG IN"}, {3, "PHASE SIG OUT", R, "MONO"}}, 1));
+	                  {1, "A VCF OUT 1", 3, "PHASE SIG IN"}, {3, "PHASE SIG OUT", R, "L"}}, 1));
 
 	// ---- bass
 	b.push_back(voice("Bass", "Round Bass", {{1, "RANGE", 1}, {1, "CUTOFF", 0.36}, {1, "RES", 0.2}, {1, "VCF MOD 2", 0.4},
@@ -174,7 +174,7 @@ std::vector<Preset> bank()
 		          {4, "ENV-1 DECAY", 0.35}, {4, "ENV-1 SUSTAIN", 0.8}, {4, "ENV-2 DECAY", 0.6}, {4, "ENV-2 SUSTAIN", 0.15}},
 		         {{1, "A VCO OUT 1", 1, "B SYNC IN"}, {1, "B VCO OUT 1", 2, "A SIG IN 1"}, {4, "ENV-2 OUT 1", 1, "B MOD IN 2"},
 		          {4, "ENV-2 OUT 2", 2, "A MOD IN 2"}, {2, "A VCF OUT 1", 3, "A SIG IN 1"}, {4, "ENV-1 OUT 1", 3, "A MOD IN 1"},
-		          {3, "A VCA OUT HIGH", R, "MONO"}}};
+		          {3, "A VCA OUT HIGH", R, "L"}}};
 		p.focusSlot = 1;
 		b.push_back(p);
 	}
@@ -188,7 +188,7 @@ std::vector<Preset> bank()
 		          {3, "A MOD 1", 0.9},
 		          {4, "ENV-1 ATTACK", 0.28}, {4, "ENV-1 DECAY", 0.55}, {4, "ENV-1 SUSTAIN", 0.65}, {4, "ENV-1 RELEASE", 0.35}},
 		         {{1, "A VCO OUT 1", 2, "A SIG IN 1"}, {1, "B VCO OUT 1", 2, "A SIG IN 2"}, {4, "ENV-1 OUT 1", 2, "A MOD IN 2"},
-		          {2, "A VCF OUT 1", 3, "A SIG IN 1"}, {4, "ENV-1 OUT 2", 3, "A MOD IN 1"}, {3, "A VCA OUT HIGH", R, "MONO"}}};
+		          {2, "A VCF OUT 1", 3, "A SIG IN 1"}, {4, "ENV-1 OUT 2", 3, "A MOD IN 1"}, {3, "A VCA OUT HIGH", R, "L"}}};
 		p.focusSlot = 2;
 		b.push_back(p);
 	}
@@ -241,7 +241,7 @@ std::vector<Preset> bank()
 		          {5, "PHASE MOD INTENSITY", 0.55}, {5, "PHASE RESONANCE", 0.55}, {5, "LFO FREQ", 0.3}},
 		         {{1, "A VCO OUT 1", 2, "A SIG IN 1"}, {1, "B VCO OUT 1", 2, "A SIG IN 2"}, {4, "ENV-1 OUT 1", 2, "A MOD IN 2"},
 		          {2, "A VCF OUT 1", 3, "A SIG IN 1"}, {4, "ENV-1 OUT 2", 3, "A MOD IN 1"}, {3, "A VCA OUT HIGH", 5, "PHASE SIG IN"},
-		          {5, "PHASE SIG OUT", R, "MONO"}}};
+		          {5, "PHASE SIG OUT", R, "L"}}};
 		p.focusSlot = 5;
 		b.push_back(p);
 	}
@@ -263,7 +263,7 @@ std::vector<Preset> bank()
 		          {3, "A MOD 1", 0.9}, {3, "A CURVE", 1},
 		          {4, "ENV-1 DECAY", 0.62}, {4, "ENV-1 SUSTAIN", 0.0}, {4, "ENV-1 RELEASE", 0.6}},
 		         {{1, "A VCO OUT 1", 2, "RING X"}, {1, "B VCO OUT 1", 2, "RING Y"}, {2, "RING MOD OUT", 3, "A SIG IN 1"},
-		          {4, "ENV-1 OUT 1", 3, "A MOD IN 1"}, {3, "A VCA OUT HIGH", R, "MONO"}}};
+		          {4, "ENV-1 OUT 1", 3, "A MOD IN 1"}, {3, "A VCA OUT HIGH", R, "L"}}};
 		p.focusSlot = 1;
 		b.push_back(p);
 	}
@@ -281,7 +281,7 @@ std::vector<Preset> bank()
 		p.level = 1.0;
 		p.rack.push_back("172");
 		p.set.insert(p.set.end(), {{3, "DELAY TIME", 0.95}, {3, "DELAY RESONANCE", 0.7}, {3, "DELAY MOD INTENSITY", 0.1}});
-		p.cables = {{2, "ENV-1 OUT 1", 1, "VCF MOD IN 2"}, {1, "VCA OUT HIGH", 3, "DELAY SIG IN"}, {3, "DELAY SIG OUT", R, "MONO"}};
+		p.cables = {{2, "ENV-1 OUT 1", 1, "VCF MOD IN 2"}, {1, "VCA OUT HIGH", 3, "DELAY SIG IN"}, {3, "DELAY SIG OUT", R, "L"}};
 		p.focusSlot = 3;
 		p.focusBank = 0;
 		b.push_back(p);
@@ -303,7 +303,7 @@ std::vector<Preset> bank()
 		          {1, "RANGE", 1}, {1, "CUTOFF", 0.34}, {1, "RES", 0.55}, {1, "VCF MOD 2", 0.55}, {1, "VCA MOD 1", 0.9},
 		          {2, "ENV-1 GATE", 1}, {2, "ENV-1 DECAY", 0.36}, {2, "ENV-1 SUSTAIN", 0.15}, {2, "ENV-1 RELEASE", 0.28}},
 		         {{0, "CH-1 CV OUT", R, "CV IN"}, {0, "GATE OUT", R, "GATE IN"}, {2, "ENV-1 OUT 1", 1, "VCF MOD IN 2"},
-		          {1, "VCA OUT HIGH", R, "MONO"}}};
+		          {1, "VCA OUT HIGH", R, "L"}}};
 		static const char *names[8] = {"CH-1 STEP 1", "CH-1 STEP 2", "CH-1 STEP 3", "CH-1 STEP 4", "CH-1 STEP 5", "CH-1 STEP 6", "CH-1 STEP 7", "CH-1 STEP 8"};
 		for (int i = 0; i < 8; ++i) p.set.push_back({0, names[i], semi(notes[i])});
 		p.set.insert(p.set.end(), more.begin(), more.end());

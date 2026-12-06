@@ -1,7 +1,7 @@
 # SYSM-100
 
 A patchable modular synthesizer for Akai MPC OS standalone devices, modelled circuit by circuit from the 1980s Roland System 100M
-service notes. A 24-slot rack, 19 module types, real patch cables on the touchscreen, Q-Links that follow whichever section you
+service notes. A 24-slot rack, 21 module types, real patch cables on the touchscreen, Q-Links that follow whichever section you
 tap, and MPC presets.
 
 ![The rack as it starts: MIDI-CV, the 110 voice and an envelope / LFO](docs/img/rack.jpg)
@@ -48,7 +48,7 @@ Load SYSM-100 on a plugin track and play. The starting patch is one voice that n
 
 Much of the wiring is built in, as on the real units. The keyboard already drives the oscillator pitch and filter tracking, the
 oscillator feeds the filter, and the filter feeds the amplifier. Only two cables are needed: **ENV-1 OUT** to the filter's
-**MOD IN 2** (which also opens the amplifier), and **VCA OUT HIGH** to **MONO** in the bottom row.
+**MOD IN 2** (which also opens the amplifier), and **VCA OUT HIGH** to **L** in the bottom row.
 
 Tap the **VCF** heading, then turn Q-Link 1 (cutoff) and Q-Link 2 (resonance).
 
@@ -66,8 +66,8 @@ slot shows the open case. The screen is four units wide, so cards can run off th
 | KEY BOARD BUS: CV, GATE, TRIG | OUT jacks carry the keyboard bus; a cable into an IN jack takes that line over |
 | `<` `>` | scroll the rack by one module |
 | Rack bar | a map of the 24 slots; tap a cell to jump there |
-| OUTPUT, LEVEL, LIMIT | output level, and a lamp that lights when the soft limiter works |
-| L, R, MONO | patch your sound here |
+| LEVEL | the output level (a knob) |
+| L / MONO, R | patch your sound here; with nothing in R, L plays on both sides |
 | CABLES | draw every cable in full |
 
 ### Adding and changing modules
@@ -92,7 +92,9 @@ There are three ways to look at the cables. Plugs with short tails that point to
 | --- | --- |
 | ![Every cable in full](docs/img/cables.jpg) | ![Panels dimmed behind the cables](docs/img/map.jpg) |
 
-While cables are drawn in full, the knobs and sliders under them do not respond to touch. Turn CABLES off to play.
+While cables are drawn in full, the knobs and sliders under them do not respond to touch, and a bar at the bottom says so. Tap bare
+panel (not a jack) to go back to playing, or turn CABLES off. Each cable carries a number on both plugs, so its two ends can be
+matched, also when one is off screen. A drag along bare panel turns the rack, a module at a time.
 
 ## Q-Links
 
@@ -116,7 +118,7 @@ output level can be automated.
 | Setting | Choices |
 | --- | --- |
 | CABLES | draw every cable in full |
-| MAP | dim the panels behind the cables |
+| MAP | CABLES with the panels dimmed behind them (both lock the controls) |
 | PATCHING | BOTH, DRAG only, or TAP only |
 | CLEAR | pull every cable out |
 | Q-LINKS: NUMBERS | show or hide the numbered badges on the controls (on to begin with; the orange corners and Q-Link names stay) |

@@ -1,4 +1,5 @@
-// OUTPUT: our own module: L, R and MONO inputs to the plugin's audio out. 5 V is half of full scale at LEVEL's top;
+// OUTPUT: our own module: L, R and MONO inputs to the plugin's audio out; L feeds both sides while nothing is plugged into R.
+// (The bottom row no longer shows MONO: it is kept for older patches.) 5 V is half of full scale at LEVEL's top;
 // a soft limit above 0.8 of full scale, with a lamp. Not circuit-modelled.
 #pragma once
 
@@ -40,7 +41,7 @@ public:
 		m_gain = m_gain < 0 ? want : m_gain + m_smooth * (want - m_gain);
 		const double mono = jacks[kInMono].readSum();
 		left = clip((jacks[kInL].readSum() + mono) * m_gain);
-		right = clip((jacks[kInR].readSum() + mono) * m_gain);
+		right = clip(((jacks[kInR].plugged ? jacks[kInR] : jacks[kInL]).readSum() + mono) * m_gain); // (L alone: both sides)
 		limit *= 0.9999;
 	}
 

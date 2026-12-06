@@ -37,6 +37,7 @@ STUDIO = J.get("theme") == "studio"
 if STUDIO:
     BLACK = (0.0125, 0.0120, 0.0130)   # near-black anodising (about 30 / 29 / 30 sRGB)
 GREY = (0.088, 0.092, 0.104)      # linear: the photos' anodised grey (about 86 / 88 / 94 sRGB)
+CHARCOAL = (0.0230, 0.0220, 0.0240)   # the studio cards' black anodising (about 41 / 40 / 42 sRGB)
 
 
 def anodised(name="anodised"):
@@ -117,7 +118,12 @@ def printed(ink_path, base=GREY, seed=0):
     Lk(gain.outputs[2], ink.inputs["Base Color"])
     mix = nt.nodes.new("ShaderNodeMixShader")
     Lk(img.outputs["Alpha"], mix.inputs["Fac"]); Lk(paint.outputs[0], mix.inputs[1]); Lk(ink.outputs[0], mix.inputs[2])
-    Lk(worn(nt, mix.outputs[0], img, seed, base), out.inputs["Surface"])
+    if base == CHARCOAL:     # a new instrument: satin, unmarked
+        paint.inputs["Metallic"].default_value = 0.15
+        _inp(paint, "Specular IOR Level", "Specular").default_value = 0.25
+        Lk(mix.outputs[0], out.inputs["Surface"])
+    else:
+        Lk(worn(nt, mix.outputs[0], img, seed, base), out.inputs["Surface"])
     return m
 
 
@@ -129,6 +135,7 @@ M_KNOBTOP = mat("knobtop", (0.014, 0.014, 0.016), 0.55, spec=0.4, noise_bump=0.2
 M_RED = mat("pointer", (0.70, 0.03, 0.02), 0.35, spec=0.5)
 M_LEVER = mat("lever", (0.012, 0.012, 0.013), 0.45, spec=0.4)
 M_BEZ = mat("bezel", (0.012, 0.012, 0.012), 0.35, spec=0.5)
+M_BLACKSCREW = mat("blackscrew", (0.018, 0.018, 0.020), 0.30, metal=0.85, spec=0.5)
 PAINT = anodised()
 
 
@@ -175,7 +182,7 @@ def led(x, y, colour):
 
 
 def panel(p):
-    base = BLACK if p["type"] == "strip" else GREY
+    base = BLACK if p["type"] == "strip" else CHARCOAL if p.get("look") == "studio" else GREY
     plate = plane_uv("plate", W, H, printed(os.path.join(SKIN, p["ink"]), base, zlib.crc32(p["type"].encode()) % 97 / 10.0))
     sol = plate.modifiers.new("solid", "SOLIDIFY"); sol.thickness = 0.03; sol.offset = -1
     cutters = []
@@ -196,7 +203,12 @@ def panel(p):
     for x, y, *col in p["leds"]:
         led(x, y, tuple(col))
     for x, y in p["screws"]:
-        screw(x, y, 2.9 * PXMM, kind="phillips")
+        if p.get("look") == "studio":
+            seat = cylinder("seat", p["screw_r"] * 1.2 / 100.0, 0.008, 0, M_BEZ, 48); seat.location = (X(x), Y(y), 0); smooth(seat); bevel(seat, 0.003, 2)
+            head = screw(x, y, p["screw_r"], kind="phillips"); head.location.z = 0.008
+            head.data.materials.clear(); head.data.materials.append(M_BLACKSCREW)
+        else:
+            screw(x, y, 1.95 * PXMM, kind="phillips")
     if p["type"] == "strip" and STUDIO:      # a section of the case: an aluminium rail along the top, a crimson inlay under it, metal ends
         alu = mat("rail", (0.19, 0.196, 0.205), 0.40, metal=0.85, spec=0.5, noise_bump=0.12, noise_col=0.05)
         crimson = mat("inlay", (0.50, 0.006, 0.060), 0.34, metal=0.55, spec=0.5)
@@ -307,7 +319,7 @@ def render_panel(p):
 KNOB_MARGIN = 1.4   # the frame is this much wider than the knob's own box, so its shadow is not cut off (make_skin.py knows)
 
 
-def knob():
+def knob(m_body=None, m_top=None, m_ptr=None):
     """N-127: a black knob, the lower part a knurled flared skirt, the top a smooth slightly domed cap with a red pointer stripe."""
     R = J["knob_px"] / 200.0 * 0.92       # the skirt fills 92 % of the frame
     ribs, n = 44, 44 * 6
@@ -324,9 +336,9 @@ def knob():
     for a, b in zip(rings, rings[1:]):
         for i in range(n):
             j = (i + 1) % n; bm.faces.new((a[i], a[j], b[j], b[i]))
-    body = mesh_obj("knob", bm, M_KNOB); smooth(body, 35); bevel(body, R * 0.03, 2)
-    top = cylinder("top", R * 0.80, R * 0.05, R * 0.52, M_KNOBTOP, 128, R * 0.74, body); smooth(top); bevel(top, R * 0.03, 3)
-    ptr = box("ptr", R * 0.12, R * 0.52, 0.008, (0, R * 0.42, R * 0.575), M_RED); ptr.parent = body
+    body = mesh_obj("knob", bm, m_body or M_KNOB); smooth(body, 35); bevel(body, R * 0.03, 2)
+    top = cylinder("top", R * 0.80, R * 0.05, R * 0.52, m_top or M_KNOBTOP, 128, R * 0.74, body); smooth(top); bevel(top, R * 0.03, 3)
+    ptr = box("ptr", R * 0.12, R * 0.52, 0.008, (0, R * 0.42, R * 0.575), m_ptr or M_RED); ptr.parent = body
     return body
 
 
@@ -352,9 +364,9 @@ def button(lit):
     return o
 
 
-def shoot_part(name, make, size, poses=None):
+def shoot_part(name, make, size, poses=None, paint=None):
     clear(); sc.render.film_transparent = True
-    catcher(PAINT)
+    catcher(paint or PAINT)
     o = make()
     cam_d.ortho_scale = size / 100.0; cam.location = (0, 0, 20); sc.render.resolution_x = sc.render.resolution_y = int(size)
     for suffix, pose in (poses or [("", lambda o: None)]):
@@ -369,6 +381,38 @@ if what in ("all", "panels"):
     for p in J["panels"]:
         if only and p["type"] not in only: continue
         render_panel(p)
+# ---- the studio cards' moving parts ------------------------------------------------------------------------------------------
+def studio_parts():
+    dark = mat("stpaint", CHARCOAL, 0.5, metal=0.15, spec=0.25)
+    skirt = mat("stskirt", (0.030, 0.030, 0.034), 0.32, metal=0.5, spec=0.5, noise_bump=0.06)
+    top = mat("sttop", (0.075, 0.073, 0.080), 0.38, metal=0.6, spec=0.5, noise_bump=0.15)
+    white = mat("stptr", (0.80, 0.80, 0.80), 0.35, spec=0.5)
+    alu = mat("stalu", (0.55, 0.56, 0.58), 0.30, metal=0.9, spec=0.5, noise_bump=0.08)
+    grey = mat("stgrey", (0.32, 0.32, 0.33), 0.36, metal=0.2, spec=0.5)
+    shoot_part("st_knob", lambda: knob(skirt, top, white), int(J["knob_px"] * KNOB_MARGIN),
+               [("%02d" % i, (lambda a: lambda o: turn(o, a))(a)) for i, a in enumerate(J["knob_angles"])], dark)
+    def cap_():
+        w, h = J["cap"]
+        o = box("cap", w / 100.0, h / 100.0, 0.14, (0, 0, 0.07), alu); bevel(o, 0.05, 4); smooth(o, 30)
+        for k in (-1, 1):
+            box("rib", w / 100.0 * 0.86, 0.016, 0.012, (0, k * h / 100.0 * 0.27, 0.141), M_WALL)
+        return o
+    shoot_part("st_cap", cap_, max(J["cap"]) + 24, paint=dark)
+    def lever_():
+        w, h = J["lever"]
+        o = box("lever", w / 100.0, h / 100.0, 0.13, (0, 0, 0.065), grey); bevel(o, 0.035, 4); smooth(o, 30)
+        for k in range(3):
+            box("rib", w / 100.0 * 0.7, 0.012, 0.008, (0, (k - 1) * h / 100.0 * 0.2, 0.131), M_WALL)
+        return o
+    shoot_part("st_lever", lever_, max(J["lever"]) + 12, paint=dark)
+    def btn(down):
+        d = J["button_px"] * 0.76
+        o = cylinder("btn", d / 200.0, 0.075 if down else 0.12, 0, grey, 96, d / 200.0 * 0.9); smooth(o); bevel(o, 0.025, 4)
+        return o
+    shoot_part("st_btn_up", lambda: btn(False), J["button_px"], paint=dark)
+    shoot_part("st_btn_down", lambda: btn(True), J["button_px"], paint=dark)
+
+
 # ---- patch plugs: one render per jack film strip frame (make_skin.py: BOX 96 px, the plug 6.6 mm across) ---------------------------
 PLUG_COL = [(214, 40, 40), (240, 200, 30), (40, 110, 220), (40, 170, 70)]
 PLUG_BOX = 96
@@ -457,6 +501,8 @@ if what in ("all", "ui"):
     shoot_ui()
 if what in ("all", "plugs"):
     shoot_plugs()
+if what in ("all", "stparts"):
+    studio_parts()
 if what in ("all", "parts"):
     shoot_part("knob", knob, int(J["knob_px"] * KNOB_MARGIN), [("%02d" % i, (lambda a: lambda o: turn(o, a))(a)) for i, a in enumerate(J["knob_angles"])])
     shoot_part("cap", cap, max(J["cap"]) + 24)
