@@ -106,9 +106,36 @@ int main(int argc, char **argv)
 		std::fprintf(f, "status installed: %zu modules\n", set.size());
 		std::fclose(f);
 	}
+	// cables to modules that are not installed are not kept, so nothing reaches the output: patch the VCO's output (its end of the saved
+	// VCO -> VCF cable) to the bottom row's L (its jack 0) and reload
+	{
+		void *q = nullptr;
+		VstIntPtr m = e->dispatcher(e, effGetChunk, 0, 0, &q, 0);
+		std::string s(static_cast<const char *>(q), size_t(m));
+		const int NJ = lay::kJacks, outL = lay::kSlots * NJ;
+		int vcoOut = -1;
+		for (size_t at = s.find("i1;"); at != std::string::npos && at < s.size();) {
+			const size_t end = s.find(';', at);
+			if (end == std::string::npos) break;
+			int a, b, c;
+			if (std::sscanf(s.c_str() + at, "%d,%d,%d", &a, &b, &c) == 3) {
+				if (a / NJ == 1 && b / NJ == 2) vcoOut = a;
+				if (b / NJ == 1 && a / NJ == 2) vcoOut = b;
+			}
+			at = end + 1;
+		}
+		check("the VCO -> VCF cable is kept", vcoOut >= 0, 1, 1);
+		const std::string add = std::to_string(vcoOut) + "," + std::to_string(outL) + ",0;";
+		const size_t start = s.find("modmpc1;"); // the extra state (pack.h kState), last in the chunk after its length
+		s += add;
+		const uint32_t len = uint32_t(s.size() - start);
+		for (int b = 0; b < 4; ++b) s[start - 4 + size_t(b)] = char(len >> (8 * b) & 0xff);
+		e->dispatcher(e, effSetChunk, 0, VstIntPtr(s.size()), s.data(), 0);
+		sleepMs(400);
+	}
 	midi(0x90, 60, 100);
 	render(0.3);
-	check("still plays (KEYS, VCO, VCF; no amplifier: a drone through the filter)", render(0.3), 0, 1);
+	check("plays: the VCO patched straight to the output (a drone)", render(0.3), 0.005, 1);
 	midi(0x80, 60, 0);
 	e->dispatcher(e, effMainsChanged, 0, 0, nullptr, 0);
 	e->dispatcher(e, effClose, 0, 0, nullptr, 0);
