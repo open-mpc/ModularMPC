@@ -1,5 +1,5 @@
 #!/bin/sh
-# SYSM-100: engine tests, panel check, skin, plugin build (native + arm32 + arm64 into build/sd88me - VST - SYSM-100/).
+# SYS-M100: engine tests, panel check, skin, plugin build (native + arm32 + arm64 into build/sd88me - VST - SYS-M100/).
 set -e
 cd "$(dirname "$0")"
 SDK=${SDK:-$HOME/mpc-plugin-builder-sdk-next}
@@ -13,14 +13,14 @@ if [ "$1" = "test" ]; then
 fi
 python3 "$SDK/tools/build.py" . | tail -4
 # the factory presets (with their cables, which the SDK's presets.json cannot carry), into the built folder
-OUT="build/sd88me - VST - SYSM-100"
+OUT="build/sd88me - VST - SYS-M100"
 g++ -std=c++17 -O1 -I "$SDK/framework" -I src -I $CORE/src -I tools $CORE/tools/gen_presets.cpp -o build/gen_presets -ldl
 rm -rf "$OUT/Presets" && ./build/gen_presets build/native/sysm-100.so "$OUT/Presets" | tail -1
 if [ "$1" = "test" ]; then
 	g++ -std=c++17 -O1 -g -fsanitize=address,undefined -fPIC -shared -I "$SDK/framework" -I src -I $CORE/src src/CentumPlugin.cpp -o build/centum_asan.so
 	g++ -std=c++17 -g -fsanitize=address,undefined -I "$SDK/framework" -I src -I $CORE/src tests/plugin_test.cpp -o build/plugin_test -ldl
-	rm -rf build/ptest && mkdir -p build/dump "build/ptest/VST2 Plugins/sd88me - VST - SYSM-100"
-	cp -r "$OUT/Presets" "build/ptest/VST2 Plugins/sd88me - VST - SYSM-100/"
-	MPC_PLUGIN_FOLDER="$PWD/build/ptest/VST2 Plugins/sd88me - VST - SYSM-100" ./build/plugin_test build/centum_asan.so build/dump > build/plugin_test.log || { grep -v ^PASS build/plugin_test.log | tail -20; exit 1; }
+	rm -rf build/ptest && mkdir -p build/dump "build/ptest/VST2 Plugins/sd88me - VST - SYS-M100"
+	cp -r "$OUT/Presets" "build/ptest/VST2 Plugins/sd88me - VST - SYS-M100/"
+	MPC_PLUGIN_FOLDER="$PWD/build/ptest/VST2 Plugins/sd88me - VST - SYS-M100" ./build/plugin_test build/centum_asan.so build/dump > build/plugin_test.log || { grep -v ^PASS build/plugin_test.log | tail -20; exit 1; }
 	tail -1 build/plugin_test.log
 fi

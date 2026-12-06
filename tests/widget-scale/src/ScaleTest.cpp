@@ -1,4 +1,4 @@
-// Widget-scale test (tests/widget-scale): SYSM-100's parameters and a skin with many more module types, no sound. Q-Links 1-8
+// Widget-scale test (tests/widget-scale): SYS-M100's parameters and a skin with many more module types, no sound. Q-Links 1-8
 // choose the module in each screen column; every change and the rate of host calls go to scaletest.log in the plugin folder.
 // Uses the Patch Lab slot (uid S1Lb) that the device already lists, so it needs no MPC restart.
 #include <dirent.h>
@@ -54,7 +54,7 @@ public:
 			bool fetched = false, installed = false;
 			while (!quit_.load()) {
 				std::this_thread::sleep_for(std::chrono::milliseconds(20));
-				for (int k = 0; k < 8; ++k) { // a Q-Link turned: that column's module, told to the host as SYSM-100 does
+				for (int k = 0; k < 8; ++k) { // a Q-Link turned: that column's module, told to the host as SYS-M100 does
 					const int t = want_[k].exchange(-1);
 					if (t < 0) continue;
 					const int i = prm::k_v0_module + k * prm::kViewStride;

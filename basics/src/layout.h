@@ -8,7 +8,7 @@ constexpr int kMissing = 7, kGap = -1, kCovered = 8;       // choices of a view'
 constexpr bool kWholeWide = false;                          // cards of 3 units and up start on whole-unit columns
 constexpr float kColW = 160.f, kCardH = 562.f, kStripY = 562.f, kPageW = 1280.f, kPageH = 628.f, kHitR = 22.0f;
 constexpr int kColours = 4, kDirs = 32, kPool = 128, kHeld = 24, kStripJacks = 9, kChunks = 8, kTags = 24;
-constexpr int kFrSingle = 1, kFrPlain = 129, kFrStack = 133, kFrStackPlain = 137, kFrHover = 141, kFrSel = 142, kFrames = 143;
+constexpr int kFrSingle = 1, kFrPlain = 129, kFrStack = 133, kFrStackPlain = 137, kFrHover = 141, kFrSel = 142, kFrCan = 143, kFrames = 144;
 enum CtlKind { kSlider, kKnob, kSwitch, kButton };
 struct Pt { float x, y; };
 struct Ctl { CtlKind kind; Pt badge; const char *name, *steps; };
@@ -23,7 +23,7 @@ constexpr Type kCatalog[kCatalogSize + 1] = {
   {"ADSR", "basics.adsr", 2, 7, {{46.0f, 510.6f}, {121.4f, 510.6f}, {197.8f, 510.6f}, {274.2f, 510.6f}, {121.4f, 133.4f}, {197.8f, 133.4f}, {274.2f, 133.4f}}, 9, {{kSlider, {30.4f, 380.0f}, "ATTACK", ""}, {kSlider, {105.8f, 380.0f}, "DECAY", ""}, {kSlider, {182.2f, 380.0f}, "SUSTAIN", ""}, {kSlider, {258.5f, 380.0f}, "RELEASE", ""}, {kKnob, {46.0f, 454.0f}, "ATT CV", ""}, {kKnob, {121.4f, 454.0f}, "DEC CV", ""}, {kKnob, {197.8f, 454.0f}, "SUS CV", ""}, {kKnob, {274.2f, 454.0f}, "REL CV", ""}, {kButton, {16.1f, 133.4f}, "PUSH", "0|1"}}, 1, {{"ADSR", 0.0f, 320.0f, 8, {0, 1, 2, 3, 4, 5, 6, 7}}}},
   {"VCA", "basics.vca", 1, 3, {{43.2f, 510.6f}, {116.8f, 510.6f}, {80.0f, 133.4f}}, 2, {{kSlider, {30.4f, 435.2f}, "LEVEL", ""}, {kSwitch, {103.5f, 349.1f}, "RESPONSE", "EXP|LIN"}}, 1, {{"VCA", 0.0f, 160.0f, 2, {0, 1}}}},
   {"CV OUT", "basics.cvout", 2, 4, {{46.0f, 510.6f}, {121.4f, 510.6f}, {197.8f, 510.6f}, {274.2f, 510.6f}}, 8, {{kSwitch, {35.0f, 335.8f}, "PORT 1", "OFF|1|2|3|4|5|6|7|8"}, {kSwitch, {76.8f, 225.4f}, "PORT 2", "OFF|1|2|3|4|5|6|7|8"}, {kSwitch, {153.2f, 225.4f}, "PORT 3", "OFF|1|2|3|4|5|6|7|8"}, {kSwitch, {229.5f, 225.4f}, "PORT 4", "OFF|1|2|3|4|5|6|7|8"}, {kSwitch, {35.0f, 447.1f}, "MODE 1", "CV|GATE|BIP"}, {kSwitch, {110.4f, 447.1f}, "MODE 2", "CV|GATE|BIP"}, {kSwitch, {186.8f, 447.1f}, "MODE 3", "CV|GATE|BIP"}, {kSwitch, {263.1f, 447.1f}, "MODE 4", "CV|GATE|BIP"}}, 1, {{"CV OUT", 0.0f, 320.0f, 8, {0, 1, 2, 3, 4, 5, 6, 7}}}},
-  {"STRIP", "strip", 0, 9, {{1000.0f, 39.0f}, {1050.0f, 39.0f}, {1000.0f, 39.0f}, {96.0f, 33.0f}, {172.0f, 33.0f}, {248.0f, 33.0f}, {132.0f, 33.0f}, {208.0f, 33.0f}, {284.0f, 33.0f}}, 0, {}, 0, {}},
+  {"STRIP", "strip", 0, 9, {{1100.0f, 39.0f}, {1146.0f, 39.0f}, {1100.0f, 39.0f}, {96.0f, 33.0f}, {172.0f, 33.0f}, {248.0f, 33.0f}, {132.0f, 33.0f}, {208.0f, 33.0f}, {284.0f, 33.0f}}, 0, {}, 0, {}},
 };
 
 // The places, then (kStrip) the bottom row: which module is in each place. By default every module in the catalog's

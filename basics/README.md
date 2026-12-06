@@ -15,7 +15,7 @@ verdict.** Private, like the rest of the repository.
 
 A new instance holds a six-voice synth: KEYS, VCO, VCF, ADSR, VCA, out through the bottom row; the five are four units wide
 and fit one screen. Presets: Init, Pluck, Slow Eight.
-Cables carry all voices; patching, scrolling, Q-Links and presets work as in [SYSM-100](../sysm-100/README.md).
+Cables carry all voices; patching, scrolling, Q-Links and presets work as in [SYS-M100](../sysm-100/README.md).
 
 ## Credits and licences
 The VCO, VCF, ADSR and VCA are the code of **Fundamental** by VCV, copyright VCV, GPL-3.0-or-later, built against the headers

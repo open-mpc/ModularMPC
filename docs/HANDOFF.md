@@ -1,6 +1,6 @@
 # ModularMPC: plan and handoff (updated 2026-12-06)
 
-Start here to resume ModularMPC work. SYSM-100's own state and history: [`sysm-100/docs/HANDOFF.md`](../sysm-100/docs/HANDOFF.md).
+Start here to resume ModularMPC work. SYS-M100's own state and history: [`sysm-100/docs/HANDOFF.md`](../sysm-100/docs/HANDOFF.md).
 
 ## Where it stands (2026-12-06, head `e245979` + this file)
 
@@ -8,18 +8,18 @@ Three plugins build from one core, and all pass their PC tests:
 
 | Plugin | Folder (uid) | What | On the Live III |
 | --- | --- | --- | --- |
-| SYSM-100 | `sysm-100/` (CnM1) | the 100M family | build of 2026-12-06 (Q-Link numbers switch, picker lamps); **no CV code change visible** |
+| SYS-M100 | `sysm-100/` (CnM1) | the 100M family | build of 2026-12-06 (Q-Link numbers switch, picker lamps); **no CV code change visible** |
 | BASICS | `basics/` (MMBs) | KEYS, VCO, VCF, ADSR, VCA, CV OUT | build of 2026-12-06 **without CV OUT** (studio look, half-width cards) |
 | ModularMPC | `modular/` (MMPC) | both families, paged filtered picker, 36 presets | first install 2026-12-06, **without CV OUT** |
 
-The 2026-12-06 install was verified file by file, with no MPC restart. **The user has accepted these builds** ("build already on device are ok"). The old SYSM-100
-(before module ids) is at `/nvme/sysm100-old/SYSM-100-before-step2` on the device.
+The 2026-12-06 install was verified file by file, with no MPC restart. **The user has accepted these builds** ("build already on device are ok"). The old SYS-M100
+(before module ids) is at `/nvme/sysm100-old/SYS-M100-before-step2` on the device.
 
 ## Next, in order
 
 1. **Built 2026-12-06 (later), PC-tested, not on a device:** the user's list after accepting the device builds:
    - BASICS cards rendered in Blender like the 100M's (charcoal, small black screws, 3D jacks, knobs, caps, levers; type colour kept);
-     SYSM-100's screws smaller; bottom row redone (small LEVEL knob, L / MONO and R, no LIMIT lamp, CABLES button with room);
+     SYS-M100's screws smaller; bottom row redone (small LEVEL knob, L / MONO and R, no LIMIT lamp, CABLES button with room);
      L feeds both sides while R is free (the old MONO jack sits under L; its cables move to L on load).
    - Cables: flat overlapping links (a solid cord, not beads); a number on both plugs of each cable (24 numbered); the cable
      views (CABLES, MAP) show a bar saying the controls are locked and a tap on bare panel leaves them; a drag along bare panel
@@ -67,7 +67,7 @@ and a closing plugin send 0 V. Tests catch the bytes with `MMPC_CV_SINK=<file>`.
 - ModularMPC and BASICS: the "studio" theme (`core/tools/studio.py`): near-black, crimson, Titillium Web, a colour per module
   type; realistic rails and cables in empty slots (inside slightly out of focus) and a case-part bottom row. BASICS' cards are
   drawn by it too (`CARD_STYLE = "studio"`).
-- SYSM-100 keeps its rendered 100M look. In ModularMPC's picker each family's tiles wear its own look; 100M tiles have a lamp in
+- SYS-M100 keeps its rendered 100M look. In ModularMPC's picker each family's tiles wear its own look; 100M tiles have a lamp in
   the type colour.
 - SETTINGS in all three: Q-LINKS NUMBERS shows or hides the badges on the controls (on by default).
 
@@ -76,7 +76,7 @@ and a closing plugin send 0 V. Tests catch the bytes with `MMPC_CV_SINK=<file>`.
 A repo of circuit-modelled modular synth families for MPC OS devices (local folder `~/ModularMPC`, private GitHub
 `sd88me/ModularMPC`):
 
-- **Family plugins:** each family is its own plugin and release, complete and fixed. The first is SYSM-100 (`sysm-100/`, after the
+- **Family plugins:** each family is its own plugin and release, complete and fixed. The first is SYS-M100 (`sysm-100/`, after the
   Roland System 100M: 21 module types, presets, manual in its README).
 - **ModularMPC:** one plugin whose rack mixes modules from every family, with an in-plugin store (like VCV Rack's library) to install
   and remove modules.
@@ -88,7 +88,7 @@ Note: "MPC" is Akai's trademark; revisit before publishing.
 
 - Private: do not publish the repo or a release until Akai publishes MPC OS 3.11 and its SDK (`sysm-100/src/xpl_presets.h` and the
   preset files rest on the preview SDK), and the names are checked.
-- No trademarks or logos in plugin names or panel art (hence "SYSM-100" and code names per family). Product names only to say what
+- No trademarks or logos in plugin names or panel art (hence "SYS-M100" and code names per family). Product names only to say what
   is modelled, in docs.
 - Never commit Akai's stock skins, the Steinberg SDK, licensed fonts (OFL is fine) or reference photos (`sysm-100/docs/ref`,
   `sysm-100/spike/skins`).
@@ -106,7 +106,7 @@ From `tests/widget-scale/` (details and table in its README):
 | --- | --- |
 | Load and tab-switch time grow with the skin's widget count: 64 types (11k widgets) a few seconds slower to load, 1-2 s tab switch; 100 types (17k) about twice that | **At most 64 installed module types** (user's decision) |
 | Changing what a screen column shows (enabling a different card) is snappy | Many types in the skin are fine at run time; only load and tab switch cost |
-| Q-Links bound straight to a 66-step choice parameter did nothing; through plain 0-1 parameters (as SYSM-100's q01-q16) they work | Q-Links always drive float parameters |
+| Q-Links bound straight to a 66-step choice parameter did nothing; through plain 0-1 parameters (as SYS-M100's q01-q16) they work | Q-Links always drive float parameters |
 | A plugin can download over HTTPS through the system `libcurl.so.4` (CA bundle `/etc/ssl/certs/ca-certificates.crt`), as the OpenMPC Plugin Manager does | In-plugin store is possible |
 | A plugin can rewrite its own `Plugin Skins/` (files by `.new` + rename, TUI.json last); after remove and re-add MPC shows the new skin, **even images overwritten under the same name**; no restart | Install = rebuild the skin, then re-add |
 | MPC decodes skin images into a RAM disk (`/var/volatile/tmp/filmstrips`, 3.9 GB, emptied only by a reboot or with MPC stopped); the 100-type load added 197 MB there; MPC's memory 402 MB -> ~1 GB | Watch skin image size; Gen1 devices have far less memory (not measured) |
@@ -117,7 +117,7 @@ half, 1.5 and 2-unit cards anywhere. Grid-snapped panels and a focus view were d
 ## The design
 
 - **Rack set:** up to 64 installed module types, chosen by the user from the catalog. The skin carries only these.
-- **Store page** in the plugin (built like SYSM-100's preset page: rows, paging, filter buttons, lamps): browse by family and type
+- **Store page** in the plugin (built like SYS-M100's preset page: rows, paging, filter buttons, lamps): browse by family and type
   (oscillators, filters, amplifiers, envelopes, modulators, utilities, sequencers, effects), install or remove modules or packs.
   Installing downloads art and layout, rebuilds the skin, and asks the user to re-add the plugin. Offline install from a zip on a
   drive too.
@@ -130,30 +130,30 @@ half, 1.5 and 2-unit cards anywhere. Grid-snapped panels and a focus view were d
 - **Stable module IDs** (`sysm100.110`, ...) in patches and presets, not menu positions. The plugin maps installed IDs to its 64
   places. A patch needing a missing module shows a "missing module" blank card offering to install it.
 - **Catalog hosting** must be public (the repo is private): a public catalog site or release assets, after the 3.11 release.
-- Family plugins (SYSM-100 ...) stay as they are: fixed type lists, exact panels, under the widget budget.
+- Family plugins (SYS-M100 ...) stay as they are: fixed type lists, exact panels, under the widget budget.
 
 ## Plan
 
-1. **Split SYSM-100 into a core and a pack**, with no visible change to SYSM-100.
+1. **Split SYS-M100 into a core and a pack**, with no visible change to SYS-M100.
    - `core/`: rack (`rack.h`, cables, keyboard bus, oversampling), module base (`module.h`, `parts.h`), the plugin shell
      (patching, scrolling, Q-Links, presets, state), the skin builder (`make_skin.py` minus the module data), Blender renders,
      preview/audit tools.
    - `packs/sysm100/` (or keep `sysm-100/`): module headers, `cards.py`, Q-Link layouts, factory presets, renders' inputs.
    - Done when `./build.sh test` in `sysm-100/` still passes and the built plugin is byte-for-byte the same skin.
 2. **Fixed IDs and parameter table in the core.** Module registry with ID, family, type, width, description (one place, feeding
-   the picker filters, Q-Links and docs). State format with IDs (keep loading SYSM-100's existing saves: map old menu indices to
+   the picker filters, Q-Links and docs). State format with IDs (keep loading SYS-M100's existing saves: map old menu indices to
    IDs). "Missing module" card. Option 1 placement rule.
 3. **ModularMPC plugin from local packs.** Builds from the core with every pack's DSP; a rack-set file in its folder; the plugin
    rebuilds its skin from per-module fragments (card widgets with placeholders for column and place, plus images). The skin
    generator must therefore run on the device, in C++ (or from pre-made per-module JSON fragments merged by the plugin). Test
-   with SYSM-100's modules only.
+   with SYS-M100's modules only.
 4. **Store page and downloads.** Catalog JSON (modules, packs, files, sha256), download with resume and hash check (reuse the Plugin
    Manager's approach), install / remove, re-add prompt. A small test catalog first.
 5. **Second family** (a code-named pack after another maker's modular), so racks can mix.
 
 ## Done so far
 
-- Steps 1 and 2: `core/` + packs ([`core/README.md`](../core/README.md)); module registry with ids, saves by id (older SYSM-100
+- Steps 1 and 2: `core/` + packs ([`core/README.md`](../core/README.md)); module registry with ids, saves by id (older SYS-M100
   saves map over), Missing module, the 64-place rack profile.
 - VCV support (user's decision): polyphonic cables, 1x rate for self-anti-aliasing modules, `MidiPoly`, `cm/hosted.h` +
   `core/rack-compat/`, the BASICS pack.
@@ -165,7 +165,7 @@ half, 1.5 and 2-unit cards anywhere. Grid-snapped panels and a focus view were d
 Question from the user: build our own ecosystem, or use VCV Rack's? Proposed answer: **our own core, plus a shim so open-source
 Rack modules can be packs**. Rack itself cannot be the host: MPC skins cannot draw its panels, and its library ships no ARM
 Linux builds. [`tests/rack-shim/`](../tests/rack-shim/README.md) built Fundamental's VCO, VCF, ADSR and VCA-1 unchanged (DSP)
-with a ~40-line shim and ran them in SYSM-100's rack on the Live III and the Force: CPU about the same as our models (16.9 % vs
+with a ~40-line shim and ran them in SYS-M100's rack on the Live III and the Force: CPU about the same as our models (16.9 % vs
 18.2 % of an A76 for 4 voices; 83 % vs 66 % of the Force's A17).
 
 - Panels are ours to draw: Fundamental's panel design is CC BY-NC-ND (no derivatives), so cards cannot be rendered from its
@@ -189,7 +189,7 @@ an old device address from one old commit; the name ("MPC" is Akai's mark). Comm
 | Path | What |
 | --- | --- |
 | `core/`, `sysm-100/`, `basics/`, `modular/` | core and the three plugins; each plugin has `build.sh test`, `render.sh` and a README |
-| `tests/rack-shim/` | VCV Fundamental modules in SYSM-100's rack: CPU benchmark |
+| `tests/rack-shim/` | VCV Fundamental modules in SYS-M100's rack: CPU benchmark |
 | `tests/widget-scale/` | the scale and install tests (targets commit `262e32a`; test plugin uid `S1Lb`, safe to overwrite) |
 | `docs/HANDOFF.md` | this file |
 
@@ -201,7 +201,7 @@ an old device address from one old commit; the name ("MPC" is Akai's mark). Comm
 - Preview without a device: `./build/plugin_test <so> build/rack.txt` writes screen dumps (`.2` the other end of the rack,
   `.3` BASICS' CV OUT); then `PACK=$PWD python3 ../core/tools/preview_skin.py build/rack.txt build/rack.png 0`.
 - `render.sh` needs a first build (for `build/modules.txt`). `render.sh parts` needs 48 samples: a low count overwrites the good
-  parts. SYSM-100's skin should stay identical after theme work (`diff -rq` its `skins/`).
+  parts. SYS-M100's skin should stay identical after theme work (`diff -rq` its `skins/`).
 - Install: SDK at `~/mpc-plugin-builder-sdk-next`;
   `python3 $SDK/tools/mpc_remote.py <device> --drive 1 --yes update "<plugin folder>" ...`, then remove and re-add on the track.
   The device's address is in the agent's local notes, not here. On 2026-12-06 the Live III refused the SSH key (publickey only,

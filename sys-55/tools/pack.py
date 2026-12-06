@@ -4,9 +4,48 @@ from cards import PX, UNIT_PX
 NAME = "SYS-55"                     # printed on every panel
 UNIT = UNIT_PX
 THEME = "studio"                        # the rack's own parts (core/tools/studio.py)
-CARD_STYLE = "studio"                   # and the cards, in the theme: a type colour each
+CARD_STYLE = "moog"                     # the cards: our own drawing after the originals' panels (tools/moog_look.py)
+TITLES = {"921": "VOLTAGE CONTROLLED OSCILLATOR", "904A": "VOLTAGE CONTROLLED LOW PASS FILTER",
+          "904B": "VOLTAGE CONTROLLED HIGH PASS FILTER", "902": "VOLTAGE CONTROLLED\nAMPLIFIER", "911": "ENVELOPE GENERATOR",
+          "CP3A": "MIXER", "903A": "RANDOM SIGNAL\nGENERATOR", "907": "FIXED FILTER BANK", "995": "ATTENUATORS",
+          "911A": "DUAL TRIGGER\nDELAY", "912": "ENVELOPE\nFOLLOWER", "960": "SEQUENTIAL CONTROLLER", "961": "INTERFACE",
+          "962": "SEQUENTIAL SWITCH", "905": "REVERBERATION\nUNIT", "914": "FIXED FILTER BANK", "MIDI-CV": "MPC MIDI\nTO CV"}
+
+def _look():
+    import importlib.util, os, sys
+    key = "sys55_moog_look"
+    if key not in sys.modules:
+        spec = importlib.util.spec_from_file_location(key, os.path.join(os.path.dirname(os.path.abspath(__file__)), "moog_look.py"))
+        sys.modules[key] = m = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(m)
+    return sys.modules[key]
+
+def card_art(t, items, units, px):
+    """A card, drawn whole (core/tools/make_skin.py: no Blender render, no theme colour)."""
+    from cardlib import CARD_H_PX
+    return _look().card_from_items(items, int(round(units * UNIT_PX)), CARD_H_PX, px, TITLES.get(t, t), t).convert("RGB")
+
+def moving_frames(t, i, px):
+    return _look().moving(i, px)
+
+def strip_art(items, w, h, px, geo):
+    return _look().strip_art(items, w, h, px, geo)
+
+def blank_art(n, w, h):
+    return _look().blank_art(n, w, h)
+
+def PICKER_TILE(size, name, descr, units, colour, on):
+    return _look().picker_tile(size, name, descr, units, colour, on)
+
+def picker_style(t):
+    return PICKER_TILE if t in TITLES else None         # (the Empty tile: the theme's)
+
+# the rack's own pages (settings, presets, picker, buttons) in the studio theme's layout, in these colours and face
+THEME_PALETTE = dict(BG=(8, 8, 8), PANEL=(20, 20, 21), RAISED=(40, 40, 42), LINE=(96, 96, 98), TEXT=(236, 236, 230),
+                     MUTED=(150, 150, 146), ACCENT=(236, 96, 40), WELL=(5, 5, 5), FACE="RobotoCondensed-%s.ttf")
 PROFILE = dict(places=None, nctl=32, njack=32, nlamp=8, whole_wide=False)
 SINGLES = ()
+PICK_TILE_H = 96                        # 17 modules and Empty: five rows of tiles on the page
 SHORT = {"MIDI-CV": "MIDI"}             # rack-bar names that are too long
 
 def shown_name(t):

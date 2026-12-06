@@ -10,12 +10,13 @@ TEXT, MUTED, ACCENT, WELL = (255, 255, 255), (140, 139, 143), (211, 17, 69), (17
 TYPE = {"oscillators": (242, 194, 48), "filters": (79, 195, 107), "amplifiers": (74, 155, 232), "envelopes": (240, 138, 52),
         "modulators": (168, 120, 224), "utilities": (154, 160, 168), "sequencers": (232, 110, 168), "effects": (53, 198, 208)}
 FONTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fonts")
+FACE = "TitilliumWeb-%s.ttf"            # a pack may swap the palette and face (pack.py THEME_PALETTE; SYS-55: black, orange, Roboto Condensed)
 
 @contextlib.contextmanager
 def type_face(weight="Bold"):
     """draw.text and friends in Titillium Web for a while."""
     old, cache = draw.FONT, draw._fonts
-    draw.FONT, draw._fonts = os.path.join(FONTS, "TitilliumWeb-%s.ttf" % weight), {}
+    draw.FONT, draw._fonts = os.path.join(FONTS, FACE % weight), {}
     try:
         yield
     finally:

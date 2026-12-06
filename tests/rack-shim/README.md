@@ -1,7 +1,7 @@
-# Rack shim test: VCV Fundamental modules in SYSM-100's rack
+# Rack shim test: VCV Fundamental modules in SYS-M100's rack
 
 Can open-source VCV Rack modules run inside ModularMPC, and what do they cost? This builds Fundamental's VCO, VCF, ADSR and VCA-1
-against Rack's own headers and a very small shim, hosts them as SYSM-100 rack modules, and measures CPU. It is a command-line
+against Rack's own headers and a very small shim, hosts them as SYS-M100 rack modules, and measures CPU. It is a command-line
 benchmark: no plugin, no screen, no MPC restart.
 
 > The shim has since moved to [`../../core/rack-compat/`](../../core/rack-compat) and is used by the [`basics`](../../basics) pack.
@@ -11,8 +11,8 @@ benchmark: no plugin, no screen, no MPC restart.
 - Rack's own `engine/Module`, `ParamQuantity`, `PortInfo`, `Quantity`, `random` and `string` are compiled in. `shim.cpp` and
   `stubs.c` (about 40 lines) stand in for what they refer to and never call; `stand-ins/` replaces graphics headers that only
   need to parse. Rack's engine, window and plugin loader are not used, and Cardinal was not needed.
-- `bench.cpp`'s `Hosted` class makes a Rack module a SYSM-100 rack module (volts pass straight through: both use +-5 V audio,
-  1 V/oct and 10 V-class gates). Mono only inside the rack: SYSM-100's cables carry one channel.
+- `bench.cpp`'s `Hosted` class makes a Rack module a SYS-M100 rack module (volts pass straight through: both use +-5 V audio,
+  1 V/oct and 10 V-class gates). Mono only inside the rack: SYS-M100's cables carry one channel.
 - Upstream sources are fetched at pinned commits into `build/` (`fetch.sh`) and never committed.
 
     ZIG=<path to zig> ./build.sh arm64 arm32     # zig 0.14; fetches the sources first
@@ -22,11 +22,11 @@ benchmark: no plugin, no screen, no MPC restart.
 
 All four modules compiled for arm64 and armv7 and produced sound.
 
-| voices in SYSM-100's rack (96 kHz inside) | Live III A76 | Live III A55 | Force A17 |
+| voices in SYS-M100's rack (96 kHz inside) | Live III A76 | Live III A55 | Force A17 |
 | --- | --- | --- | --- |
-| 1 x SYSM-100 (110 + 140) | 5.4 | 18.9 | 19.9 |
+| 1 x SYS-M100 (110 + 140) | 5.4 | 18.9 | 19.9 |
 | 1 x Fundamental (VCO, VCF, ADSR, VCA) | 5.0 | 16.3 | 22.4 |
-| 4 x SYSM-100 | 18.2 | 66.2 | 66.1 |
+| 4 x SYS-M100 | 18.2 | 66.2 | 66.1 |
 | 4 x Fundamental | 16.9 | 58.4 | 83.4 |
 
 | one module alone, 48 kHz, 1 / 16 voices | Live III A76 | Live III A55 | Force A17 |
@@ -42,7 +42,7 @@ Which core MPC gives a plugin's audio was not measured.
 ## What it shows
 - **The approach works** and Fundamental costs about the same as our circuit models: a bit less on the Live III, up to a quarter
   more on the Force (32-bit).
-- Rack modules are polyphonic in groups of 4 (SIMD): 16 voices cost about 4 x one voice. SYSM-100's mono cables waste that;
+- Rack modules are polyphonic in groups of 4 (SIMD): 16 voices cost about 4 x one voice. SYS-M100's mono cables waste that;
   polyphonic cables would be a change to the core.
 - These modules anti-alias themselves, so inside ModularMPC they could run at 48 kHz and cost roughly half (the rack runs
   everything at 96 kHz).

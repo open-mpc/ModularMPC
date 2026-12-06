@@ -298,7 +298,10 @@ int main(int argc, char **argv)
 	check("the drag's cable is number 3: both ends carry it", val("tv02a") + val("tv02b"), 2, 2);
 	check("the tap-tap cable is number 4", val("tv03a") + val("tv03b"), 2, 2);
 	check("and there is no 5", val("tv04a") + val("tv04b"), 0, 0);
-	check("its tag sits beside the jack, off it", std::fabs(val("tg02ax") * lay::kPageW - bx) + std::fabs((1.f - val("tg02ay")) * lay::kPageH - by), 8, 400);
+	{
+		const float tx = val("tg02ax") * lay::kPageW, ty = (1.f - val("tg02ay")) * lay::kPageH;
+		check("its tag sits on a plug's centre", std::fmin(std::hypot(tx - ax, ty - ay), std::hypot(tx - bx, ty - by)), 0, 1.5);
+	}
 	set("cables", 1.f, 700);
 	check("cables on: the controls are locked", val("locked"), 1, 1);
 	dump("full");
@@ -309,7 +312,23 @@ int main(int argc, char **argv)
 	dump("picker");
 	set("ui_open", 0.f, 100);
 	set("cables", 0.f);
+	{ // a jack tapped: the free jacks it can go to show a dashed ring, the others none
+		touch(jx(t110, 1, 7), jy(t110, 7)); lift(); sleepMs(80);
+		int can = 0;
+		for (int k = 0; k < lay::kCols; ++k)
+			for (int j = 0; j < lay::kJacks; ++j) {
+				char id[16];
+				std::snprintf(id, sizeof id, "v%d_j%02d", k, j + 1);
+				can += int(std::lround(val(id) * float(lay::kFrames - 1))) == lay::kFrCan;
+			}
+		check("a jack picked: rings on the jacks it can go to", can, 1, 40);
+		set("cables", 1.f, 100);
+		dump("patching");
+		set("cables", 0.f, 100);
+		touch(jx(t110, 1, 7), jy(t110, 7)); lift(); sleepMs(80); // tapped again: dropped
+	}
 	set("map", 1.f, 200);
+	check("map (a save from before Patch Mode) turns into Patch Mode", val("cables") * 10 + val("map"), 10, 10);
 	check("map on: locked too", val("locked"), 1, 1);
 	touch(640, 300); lift(); sleepMs(120);
 	check("a tap on bare panel leaves the cable view", val("map") + val("cables") + val("locked"), 0, 0);

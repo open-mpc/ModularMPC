@@ -8,7 +8,7 @@ constexpr int kMissing = 22, kGap = -1, kCovered = 23;       // choices of a vie
 constexpr bool kWholeWide = false;                          // cards of 3 units and up start on whole-unit columns
 constexpr float kColW = 160.f, kCardH = 562.f, kStripY = 562.f, kPageW = 1280.f, kPageH = 628.f, kHitR = 22.0f;
 constexpr int kColours = 4, kDirs = 32, kPool = 128, kHeld = 24, kStripJacks = 9, kChunks = 8, kTags = 24;
-constexpr int kFrSingle = 1, kFrPlain = 129, kFrStack = 133, kFrStackPlain = 137, kFrHover = 141, kFrSel = 142, kFrames = 143;
+constexpr int kFrSingle = 1, kFrPlain = 129, kFrStack = 133, kFrStackPlain = 137, kFrHover = 141, kFrSel = 142, kFrCan = 143, kFrames = 144;
 enum CtlKind { kSlider, kKnob, kSwitch, kButton };
 struct Pt { float x, y; };
 struct Ctl { CtlKind kind; Pt badge; const char *name, *steps; };
@@ -38,7 +38,7 @@ constexpr Type kCatalog[kCatalogSize + 1] = {
   {"132S", "sysm100.132s", 2, 8, {{68.8f, 124.2f}, {126.3f, 124.2f}, {183.8f, 124.2f}, {241.3f, 124.2f}, {68.8f, 496.8f}, {126.3f, 496.8f}, {183.8f, 496.8f}, {241.3f, 496.8f}}, 4, {{kSlider, {53.2f, 426.0f}, "LEVEL 1", ""}, {kSlider, {110.7f, 426.0f}, "LEVEL 2", ""}, {kSlider, {168.2f, 426.0f}, "LEVEL 3", ""}, {kSlider, {225.7f, 426.0f}, "LEVEL 4", ""}}, 1, {{"132S", 0.0f, 320.0f, 4, {0, 1, 2, 3}}}},
   {"140S", "sysm100.140s", 4, 7, {{36.8f, 280.6f}, {156.4f, 124.2f}, {211.6f, 124.2f}, {266.8f, 124.2f}, {439.6f, 510.6f}, {566.1f, 510.6f}, {607.5f, 510.6f}}, 12, {{kSwitch, {32.2f, 442.5f}, "ENV-1 GATE", "GATE +TRIG|GATE|EXT"}, {kButton, {66.7f, 170.2f}, "ENV-1 MANUAL", "0|1"}, {kSlider, {99.4f, 527.2f}, "ENV-1 ATTACK", ""}, {kSlider, {150.0f, 527.2f}, "ENV-1 DECAY", ""}, {kSlider, {200.6f, 527.2f}, "ENV-1 SUSTAIN", ""}, {kSlider, {251.2f, 527.2f}, "ENV-1 RELEASE", ""}, {kSwitch, {361.4f, 221.7f}, "FREQ RANGE", "L|M|H"}, {kSlider, {424.0f, 476.6f}, "FREQ", ""}, {kSlider, {483.8f, 476.6f}, "DELAY", ""}, {kKnob, {494.8f, 247.0f}, "WAVEFORM", "SINE|TRI|SQUARE|RAMP UP|RAMP DN"}, {kSwitch, {550.9f, 191.4f}, "OUTPUT LEVEL", "x1/10|x1"}, {kSwitch, {361.4f, 404.3f}, "KYBD TRIG", "OFF|ON"}}, 2, {{"ENV", 0.0f, 320.0f, 11, {2, 3, 4, 5, 7, 9, 8, 6, 0, 10, 11}}, {"LFO", 320.0f, 640.0f, 12, {7, 9, 8, 6, 10, 11, 0, -1, 2, 3, 4, 5}}}},
   {"165S", "sysm100.165s", 2, 4, {{46.0f, 124.2f}, {119.6f, 124.2f}, {243.8f, 349.6f}, {243.8f, 469.2f}}, 3, {{kSwitch, {239.2f, 146.3f}, "EFFECT", "OFF|ON"}, {kSlider, {48.8f, 527.2f}, "INITIAL", ""}, {kSlider, {122.4f, 527.2f}, "MPX", ""}}, 1, {{"165S", 0.0f, 320.0f, 3, {1, 2, 0}}}},
-  {"STRIP", "strip", 0, 9, {{1000.0f, 39.0f}, {1050.0f, 39.0f}, {1000.0f, 39.0f}, {96.0f, 33.0f}, {172.0f, 33.0f}, {248.0f, 33.0f}, {132.0f, 33.0f}, {208.0f, 33.0f}, {284.0f, 33.0f}}, 0, {}, 0, {}},
+  {"STRIP", "strip", 0, 9, {{1100.0f, 39.0f}, {1146.0f, 39.0f}, {1100.0f, 39.0f}, {96.0f, 33.0f}, {172.0f, 33.0f}, {248.0f, 33.0f}, {132.0f, 33.0f}, {208.0f, 33.0f}, {284.0f, 33.0f}}, 0, {}, 0, {}},
 };
 
 // The places, then (kStrip) the bottom row: which module is in each place. By default every module in the catalog's

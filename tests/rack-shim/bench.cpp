@@ -1,4 +1,4 @@
-// CPU of VCV Fundamental modules built against the shim, beside SYSM-100's: % of one core at 48 kHz.
+// CPU of VCV Fundamental modules built against the shim, beside SYS-M100's: % of one core at 48 kHz.
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -24,7 +24,7 @@ namespace vcf { enum { FREQ = 0, RES = 2, FREQ_CV = 3 }; enum { CV = 0, IN = 3 }
 namespace adsr { enum { GATE = 4 }; enum { ENV = 0 }; }
 namespace vca { enum { CV = 0, IN = 1 }; enum { OUT = 0 }; }
 
-// A Rack module as a SYSM-100 rack module: its inputs as jacks, then its outputs. Mono.
+// A Rack module as a SYS-M100 rack module: its inputs as jacks, then its outputs. Mono.
 class Hosted : public cm::Module {
 public:
 	explicit Hosted(rack::engine::Module *m) : m_m(m), m_in(int(m->inputs.size()))
@@ -176,10 +176,10 @@ int main()
 		alone(label("ADSR"), make_ADSR, adsr::GATE, true, ch);
 		alone(label("VCA-1"), make_VCA_1, vca::IN, false, ch);
 	}
-	std::puts("voices in SYSM-100's rack (96 kHz inside), MIDI-CV to OUTPUT:");
-	patch("  1 x SYSM-100 (110 + 140)", 1, false);
+	std::puts("voices in SYS-M100's rack (96 kHz inside), MIDI-CV to OUTPUT:");
+	patch("  1 x SYS-M100 (110 + 140)", 1, false);
 	patch("  1 x Fundamental (VCO VCF ADSR VCA)", 1, true);
-	patch("  4 x SYSM-100", 4, false);
+	patch("  4 x SYS-M100", 4, false);
 	patch("  4 x Fundamental", 4, true);
 	return 0;
 }

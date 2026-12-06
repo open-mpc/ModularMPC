@@ -16,11 +16,12 @@ STRIP = [T("KEY", _p(46), _p(20), 2.2), T("BOARD", _p(46), _p(33), 2.2), T("BUS"
     it for n, x in (("CV", 96), ("GATE", 172), ("TRIG", 248)) for it in (
         J(n + " IN", _p(x), _p(33)), J(n + " OUT", _p(x + 36), _p(33)), A((_p(x + 17), _p(33)), (_p(x + 19), _p(33)), head=False),
         T(n, _p(x + 18), _p(9), 2.2), T("IN", _p(x - 1), _p(57), 1.7), T("OUT", _p(x + 37), _p(57), 1.7))] + [
-    K("LEVEL", _p(930), _p(40), _p(38)), T("LEVEL", _p(930), _p(8), 2.0),
-    J("L", _p(1000), _p(39), None), J("MONO", _p(1000), _p(39), None), J("R", _p(1050), _p(39), None),   # (MONO sits under L)
-    T("L / MONO", _p(1000), _p(11), 2.0), T("R", _p(1050), _p(11), 2.0),
+    dict(S("LEVEL", 0, 0, 0), x0=_p(882), x1=_p(1066), y=_p(40), horizontal=True),     # the output level: a fader along the row
+    T("0", _p(895), _p(13), 1.7), T("LEVEL", _p(974), _p(13), 2.0), T("10", _p(1053), _p(13), 1.7),
+    J("L", _p(1100), _p(39), None), J("MONO", _p(1100), _p(39), None), J("R", _p(1146), _p(39), None),   # (MONO sits under L)
+    T("L / MONO", _p(1100), _p(11), 2.0), T("R", _p(1146), _p(11), 2.0),
 ] + [dict(kind="line", x0=_p(x0), y0=_p(y0), x1=_p(x1), y1=_p(y1)) for x0, y0, x1, y1 in      # the 191J's white rules
-     ((304, 6, 304, 58), (872, 6, 872, 58), (1088, 6, 1088, 58), (36, 63, 1244, 63))]
+     ((304, 6, 304, 58), (872, 6, 872, 58), (1174, 6, 1174, 58), (36, 63, 1244, 63))]
 
 def check(CARDS, path):
     eng, cur = {}, None

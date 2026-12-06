@@ -102,7 +102,7 @@ int main(int argc, char **argv)
 	check("the first patch plays (BASICS modules)", render(0.5), 0.005, 0.8);
 	midi(0x80, 57, 0);
 	const std::string poly = state();
-	// the paged picker: open on column 7, an empty or later module; then choose SYSM-100's 110 for the slot after the patch
+	// the paged picker: open on column 7, an empty or later module; then choose SYS-M100's 110 for the slot after the patch
 	set("scroll", 5, lay::kSlots); // slot 6 on: empty case
 	set("ui_open", 1, lay::kCols + 1);
 	check("a plate opens the picker on its first page", get("pk_view", 64), 1, 1);

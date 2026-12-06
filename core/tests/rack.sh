@@ -6,7 +6,7 @@ CORE=$(cd "$(dirname "$0")/.." && pwd)
 SDK=${SDK:-$HOME/mpc-plugin-builder-sdk-next}
 SRC=$(ls src/*.cpp)
 all=$(sed -n 's/^I \([^|]*\)|.*/\1/p' build/modules.txt)
-some=$(echo "$all" | grep -v -x -e 'sysm100.110' -e 'sysm100.112' | paste -sd, -) # all but two (SYSM-100's, for now)
+some=$(echo "$all" | grep -v -x -e 'sysm100.110' -e 'sysm100.112' | paste -sd, -) # all but two (SYS-M100's, for now)
 for v in all some; do
 	G=build/rack/$v
 	if [ $v = all ]; then RACK_PROFILE=1 GEN=$G python3 "$CORE/tools/make_skin.py" | tail -1

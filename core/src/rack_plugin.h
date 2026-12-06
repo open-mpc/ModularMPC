@@ -933,6 +933,13 @@ private:
 				if (g_.hover >= 0) frame[size_t(g_.hover)] = count[size_t(g_.hover)] ? lay::kFrStackPlain + g_.colour : lay::kFrHover;
 			}
 			for (int o : far_) frame[size_t(o)] = lay::kFrHover;
+			// patching from a jack: every free jack of the other direction shows where the cable can go
+			const int from = sel_ >= 0 ? sel_ : g_.lifted ? g_.fixedJack : -1;
+			if (from >= 0 && jackExists(from)) {
+				const bool out = isOutput(from);
+				for (int j = 0; j < kAll * NJ; ++j)
+					if (frame[size_t(j)] == 0 && jackExists(j) && isOutput(j) != out) frame[size_t(j)] = lay::kFrCan;
+			}
 			if (sel_ >= 0) frame[size_t(sel_)] = lay::kFrSel;
 		}
 		for (int k = 0; k < NV; ++k) {
@@ -944,7 +951,7 @@ private:
 			pushValue(prm::k_x_j01 + j, float(frame[size_t(kStripSlot * NJ + j)]));
 	}
 
-	// each cable's number on both its plugs (an end off screen: none), placed opposite the way the cable leaves the jack
+	// each cable's number on both its plugs (an end off screen: none), centred on the plug
 	void updateTags()
 	{
 		std::vector<float> px(2 * lay::kTags, -1.f), py(2 * lay::kTags, -1.f);
@@ -956,11 +963,12 @@ private:
 				for (int e = 0; e < 2; ++e) {
 					const int j = e ? c.b : c.a, o = e ? c.a : c.b;
 					if (!shown(j)) continue;
-					const int stack = on[size_t(j)]++; // further cables on the jack: round it
+					const int stack = on[size_t(j)]++; // the first on the plug's centre; further cables on the jack round it
 					const float away = std::atan2(jy(j) - jy(o), jx(j) - jx(o)) + (stack % 2 ? 1.f : -1.f) * float((stack + 1) / 2) * 1.15f;
+					const float r = stack ? 16.f : 0.f;
 					const size_t i = size_t(2 * (c.num - 1) + e);
-					px[i] = clampf(jx(j) + 19.f * std::cos(away), 11.f, lay::kPageW - 11.f);
-					py[i] = clampf(jy(j) + 19.f * std::sin(away), 9.f, lay::kPageH - 9.f);
+					px[i] = clampf(jx(j) + r * std::cos(away), 11.f, lay::kPageW - 11.f);
+					py[i] = clampf(jy(j) + r * std::sin(away), 9.f, lay::kPageH - 9.f);
 				}
 			}
 		}
@@ -1033,7 +1041,7 @@ private:
 		if (now) { pushValue(ix, vx); pushValue(ix + 1, vy); }
 		else { want_[size_t(ix)] = vx; want_[size_t(ix + 1)] = vy; }
 	}
-	bool cableView() const { return getInt(prm::k_cables) == 1 || getBool(prm::k_map); }
+	bool cableView() const { return getInt(prm::k_cables) == 1 || getBool(prm::k_map); } // Patch Mode
 	void leaveCableView()
 	{
 		pushValue(prm::k_cables, 0.f);
@@ -1204,6 +1212,10 @@ private:
 			} else if (i == prm::k_qnums) {
 				updateBadges();
 			} else if (i == prm::k_cables || i == prm::k_map) {
+				if (i == prm::k_map && getBool(prm::k_map)) { // the old MAP view (a save from before Patch Mode): Patch Mode now
+					pushValue(prm::k_map, 0.f);
+					pushValue(prm::k_cables, 1.f);
+				}
 				chainsDirty_ = framesDirty_ = true;
 			} else if (i == prm::k_out_level) {
 				applyControl(kStripSlot, 0, get(i));

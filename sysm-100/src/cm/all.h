@@ -1,4 +1,4 @@
-// SYSM-100's module registry (entries.h).
+// SYS-M100's module registry (entries.h).
 #pragma once
 
 #include "entries.h"

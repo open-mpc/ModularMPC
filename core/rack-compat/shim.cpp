@@ -36,6 +36,6 @@ Model *modelFromJson(json_t *) { return nullptr; }
 }
 }
 
-// Never destroyed: the zig builds run static destructors after the plugin has been unloaded, and crash (SYSM-100's own statics
+// Never destroyed: the zig builds run static destructors after the plugin has been unloaded, and crash (SYS-M100's own statics
 // are made with `new` for the same reason; Rack's cannot be changed). This definition keeps them from being registered.
 extern "C" __attribute__((visibility("hidden"))) int __cxa_atexit(void (*)(void *), void *, void *) { return 0; }

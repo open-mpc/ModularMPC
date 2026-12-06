@@ -41,7 +41,7 @@ def label(handle, b, h=13.0, colour="ffffd84a", ind=None):
 def dumps(o):
     return json.dumps(o, separators=(",", ":"))
 
-LAYERS = ("art", "lamp", "jack", "ctl", "focus")     # the layers that hold modules' widgets, per screen column
+LAYERS = ("art", "lamp", "jack", "ctl", "focus", "dim")     # the layers that hold modules' widgets, per screen column
 TI = "{TI}"                                        # a module's place + 1, in its widgets
 
 def marker(name):

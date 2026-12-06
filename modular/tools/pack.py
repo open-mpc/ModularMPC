@@ -22,6 +22,15 @@ def picker_style(t):
 def card_style(t):
     return getattr(_OF[t], "CARD_STYLE", None) if t in _OF else None
 
+def card_art(t, items, units, px):
+    """A family that draws its own cards (SYS-55)."""
+    f = getattr(_OF[t], "card_art", None) if t in _OF else None
+    return f(t, items, units, px) if f else None
+
+def moving_frames(t, i, px):
+    f = getattr(_OF[t], "moving_frames", None) if t in _OF else None
+    return f(t, i, px) if f else None
+
 def brand(t):
     return _OF[t].NAME if t in _OF else NAME
 
