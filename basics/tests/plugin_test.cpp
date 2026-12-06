@@ -3,6 +3,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <string>
 #include <thread>
@@ -112,6 +113,39 @@ int main(int argc, char **argv)
 	render(0.2);
 	check("plays after loading", render(0.4), 0.005, 0.8);
 	midi(0x80, 57, 0);
+	{ // CV OUT: nothing is sent until a port is chosen; then the chosen voltage, and 0 V when it is let go
+		const char *sink = "build/cv.bytes";
+		std::remove(sink);
+		setenv("MMPC_CV_SINK", sink, 1);
+		auto size = [&] { FILE *f = std::fopen(sink, "rb"); if (!f) return 0L; std::fseek(f, 0, SEEK_END); const long n = std::ftell(f); std::fclose(f); return n; };
+		auto set = [&](const char *id, float v) {
+			for (int i = 0; i < prm::kNum; ++i)
+				if (!std::strcmp(prm::kDefs[i].id, id)) { e->setParameter(e, i, v); sleepMs(200); return; }
+			check(id, 0, 1, 1);
+		};
+		int cv = -1;
+		for (int t = 0; t < lay::kTypes; ++t)
+			if (!std::strcmp(lay::kType[t].name, "CV OUT")) cv = t;
+		set("s05_module", float(cv + 1) / float(lay::kMissing));
+		render(0.1);
+		check("a CV OUT with no port sends nothing", double(size()), 0, 0);
+		set("s05_c05", 1.0f); // MODE 1: bipolar, so an empty input is 2.5 V
+		render(0.1);
+		set("s05_c01", 1.0f / 8); // PORT 1
+		sleepMs(100);
+		if (argc > 2) { // and its card, for the preview
+			set("scroll", 3.f / (lay::kSlots - 1));
+			sleepMs(900);
+			FILE *f = std::fopen((std::string(argv[2]) + ".3").c_str(), "w");
+			for (int i = 0; i < prm::kNum; ++i) std::fprintf(f, "%d %.6f\n", i, double(e->getParameter(e, i)));
+			std::fprintf(f, "status BASICS\n");
+			std::fclose(f);
+		}
+		check("a port chosen: one message", double(size()), 6, 6);
+		set("s05_c01", 0.f);
+		check("port off again: 0 V sent", double(size()), 12, 12);
+		std::remove(sink);
+	}
 	e->dispatcher(e, effMainsChanged, 0, 0, nullptr, 0);
 	e->dispatcher(e, effClose, 0, 0, nullptr, 0);
 	dlclose(h);

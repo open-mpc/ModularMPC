@@ -12,7 +12,9 @@
 #include "mpc_resources.h"
 
 #include "cm/all.h"
+#include "cm/cvout.h"
 #include "cm/rack.h"
+#include "cv_port.h"
 #include "layout.h"
 #include "params.h"
 #include "preset_ui.h"
@@ -1215,6 +1217,27 @@ private:
 		}
 	}
 
+	// the CV OUT modules' values to the MPC's rear outputs (this thread alone changes the modules, so it may read them)
+	void sendCv()
+	{
+		bool driven[cm::CvPort::kSlots] = {};
+		for (int s = 0; s < NS; ++s) {
+			const auto *m = dynamic_cast<const cm::CvOut *>(rack_.get(s));
+			for (int c = 0; m && c < cm::CvOut::kChannels; ++c) {
+				const int p = m->port(c);
+				if (p < 0 || p >= cm::CvPort::kSlots || driven[p]) continue; // (the first channel on a port has it)
+				driven[p] = true;
+				cvPort_.send(p, m->value(c));
+			}
+		}
+		for (int p = 0; p < cm::CvPort::kSlots; ++p)
+			if (!driven[p]) cvPort_.release(p);
+		if (cvPort_.state() != cvState_) {
+			cvState_ = cvPort_.state();
+			logf("cv: %s", cvState_.c_str());
+		}
+	}
+
 	void updateLamps() // the columns' lamps follow the modules (only changes reach the host)
 	{
 		for (int k = 0; k < NV; ++k) {
@@ -1243,6 +1266,7 @@ private:
 			const unsigned s = touchSeq_.load();
 			if (s != lastSeq_) { lastSeq_ = s; onTouch(); }
 			handleDirty();
+			sendCv();
 			presetTick(now);
 			edgeTick();
 			if (now - lastLed >= 100) {
@@ -1286,9 +1310,12 @@ private:
 			}
 			if (log_) std::fflush(log_);
 		}
+		cvPort_.close(); // the outputs it drove go to 0 V
 	}
 
 	cm::Rack rack_;
+	cm::CvPort cvPort_;
+	std::string cvState_ = "not used";
 	std::vector<int> types_;
 	std::vector<std::string> slotId_, pendingIds_; // patchMu_ for writing: each slot's module id (kept while it is missing)
 	std::vector<int> missingHalves_, pendingHalves_;

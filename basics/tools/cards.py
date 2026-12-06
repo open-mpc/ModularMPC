@@ -39,6 +39,10 @@ CARDS = {
         S("ATTACK", W1[0], 43, 80, "A"), S("DECAY", W1[1], 43, 80, "D"), S("SUSTAIN", W1[2], 43, 80, "S"), S("RELEASE", W1[3], 43, 80, "R"),
         amount("ATT CV", W1[0], 91), amount("DEC CV", W1[1], 91), amount("SUS CV", W1[2], 91), amount("REL CV", W1[3], 91)]
         + jacks(BOTJ, ("A IN", W1[0], "A CV"), ("D IN", W1[1], "D CV"), ("S IN", W1[2], "S CV"), ("R IN", W1[3], "R CV"))),
+    "CV OUT": (1, head("CV OUT", 1) + [T("MPC CV / GATE", U / 2, 20, 2.4)]
+        + [W_("PORT %d" % (n + 1), x - 2.4, 49, list(range(9)), ["OFF", "1", "2", "3", "4", "5", "6", "7", "8"], label="PORT") for n, x in enumerate(W1)]
+        + [W_("MODE %d" % (n + 1), x - 2.4, 87, [0, 1, 2], ["CV", "GATE", "BIP"], label="MODE") for n, x in enumerate(W1)]
+        + jacks(BOTJ, *[("IN %d" % (n + 1), x, "IN %d" % (n + 1)) for n, x in enumerate(W1)])),
     "VCA": (0.5, head("VCA", 0.5) + jacks(TOPJ + 2, ("OUT", U / 4), out=True) + [
         S("LEVEL", 10, 45, 92, "LEVEL"), W_("RESPONSE", 22.5, 68, [1, 0], ["LIN", "EXP"], label="CV")]
         + jacks(BOTJ, ("CV", W05[0]), ("IN", W05[1]))),

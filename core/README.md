@@ -15,6 +15,7 @@ Everything a module family's plugin needs apart from its modules. A **pack** is 
 | In the core | What |
 | --- | --- |
 | `src/cm/` | `module.h` (jacks, controls), `rack.h` (cables, keyboard bus, 2x oversampling), `midicv.h`, `output.h` |
+| `src/cm/cvout.h`, `src/cv_port.h` | the CV OUT module and the MPC's CV / Gate port (test: `tests/cv_test.cpp`) |
 | `src/cm/midipoly.h`, `src/cm/hosted.h`, `rack-compat/` | polyphonic MIDI to CV; open-source Rack modules (below) |
 | `tools/cardlib.py`, `tools/items.py` | the card measures, the bottom row, the check against the engine; what a card is made of |
 | `src/rack_plugin.h` | the plugin: patching, scrolling, Q-Links, state |

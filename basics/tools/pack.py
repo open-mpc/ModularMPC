@@ -26,4 +26,5 @@ def qlink_layout():
         one("VCF", ["CUTOFF", "RES", "DRIVE", "FREQ CV"], ["RES CV", "DRIVE CV"]),
         one("ADSR", ["ATTACK", "DECAY", "SUSTAIN", "RELEASE"], ["ATT CV", "DEC CV", "SUS CV", "REL CV"]),
         one("VCA", ["LEVEL", "RESPONSE"]),
+        one("CV OUT", ["PORT %d" % n for n in (1, 2, 3, 4)], ["MODE %d" % n for n in (1, 2, 3, 4)]),
     ])

@@ -10,6 +10,7 @@ A polyphonic modular synthesizer on the ModularMPC rack, made of open-source mod
 | VCF | 1 unit | ladder filter, low and high pass, drive | VCV Fundamental `VCF` |
 | ADSR | 1 unit | envelope with CV over every stage and a gate button | VCV Fundamental `ADSR` |
 | VCA | 1/2 unit | amplifier, exponential or linear CV | VCV Fundamental `VCA-1` |
+| CV OUT | 1 unit | four inputs to the MPC's rear CV / Gate outputs (below) | ModularMPC core |
 
 A new instance holds a six-voice synth: KEYS, VCO, VCF, ADSR, VCA, out through the bottom row; the five are four units wide
 and fit one screen. Presets: Init, Pluck, Slow Eight.
@@ -30,3 +31,14 @@ are our own (the studio theme, `../core/tools/studio.py`). BASICS is not affilia
 
 The plugin is in `build/stage/pack/build/sd88me - VST - BASICS/` (the build is staged because the SDK only searches a plugin's
 `src/` for headers).
+
+## CV OUT: the MPC's own CV / Gate outputs
+**Experimental: tested on the PC only; no voltage has been measured yet.** Four channels, each with a PORT (OFF, 1-8) and a MODE:
+CV (0 to 5 V as it is, below 0 V is 0), GATE (5 V while the input is above 1 V, at least 10 ms) or BIP (2.5 V added, for pitch
+and bipolar signals). Voltages are the rack's: 1 V per octave into a 5 V output, so about five octaves.
+
+It writes to the port MPC itself feeds the jacks with (mpc-vst-plugins `docs/CV_OUTPUTS.md`), and only once a PORT is chosen. A
+port turned off, a removed module or a closed plugin leaves it at 0 V. Give it ports no CV track uses: MPC rewrites its own
+about every 4 ms. If two channels pick one port, the first has it. A machine without the port does nothing (the plugin's log
+says so). Not yet measured: which PORT number is which jack (only PORT 1 = MPC's first slot has been seen), the real voltage
+range and its calibration, and delay and jitter (it updates about every 4 ms).

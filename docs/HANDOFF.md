@@ -146,3 +146,9 @@ buttons, Q-Link banks and the new pages. Not yet confirmed: the scroll glitch fi
 Commands (from the repo root): SDK at `~/mpc-plugin-builder-sdk-next` (`$SDK`); install a built folder with
 `python3 $SDK/tools/mpc_remote.py <device> --drive <n> --yes update "<folder>"`; host check
 `$SDK/.sdk-tools/host_sim <plugin.so> test`. The device runs BusyBox (no `head -N`).
+
+## CV OUT (2026-12-06, PC-tested only)
+BASICS and ModularMPC have a CV OUT module (`core/src/cm/cvout.h`, `core/src/cv_port.h`; manual in `basics/README.md`) writing
+MPC's `Private` rawmidi port in append mode. Read on the Live III (read only): MPC holds both its writing handles on that card
+with O_APPEND, so a second writer can open it. Next: device test with a meter or CV input: slot-to-jack map, voltage range,
+that MPC's own panel traffic is unharmed, jitter. Then record the results in mpc-vst-plugins `docs/CV_OUTPUTS.md` + NOTES.md.

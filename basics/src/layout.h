@@ -2,8 +2,8 @@
 // Q-Link banks. The last entry is the bottom row (jacks from its own top left).
 #pragma once
 namespace lay {
-constexpr int kSlots = 24, kCols = 8, kControls = 12, kJacks = 12, kTypes = 5, kStrip = 5, kBanks = 4, kQ = 16;
-constexpr int kMissing = 6, kGap = -1, kCovered = 7;       // choices of a view's module parameter
+constexpr int kSlots = 24, kCols = 8, kControls = 12, kJacks = 12, kTypes = 6, kStrip = 6, kBanks = 4, kQ = 16;
+constexpr int kMissing = 7, kGap = -1, kCovered = 8;       // choices of a view's module parameter
 constexpr bool kWholeWide = false;                          // cards of 3 units and up start on whole-unit columns
 constexpr float kColW = 160.f, kCardH = 562.f, kStripY = 562.f, kPageW = 1280.f, kPageH = 628.f, kHitR = 22.0f;
 constexpr int kColours = 4, kDirs = 32, kPool = 128, kHeld = 24, kStripJacks = 9, kChunks = 8;
@@ -19,6 +19,7 @@ constexpr Type kType[kTypes + 1] = {
   {"VCF", "basics.vcf", 2, 6, {{46.0f, 510.6f}, {121.4f, 510.6f}, {197.8f, 510.6f}, {274.2f, 510.6f}, {197.8f, 133.4f}, {274.2f, 133.4f}}, 6, {{kKnob, {96.6f, 316.0f}, "CUTOFF", ""}, {kKnob, {281.2f, 276.6f}, "RES", ""}, {kKnob, {287.5f, 340.4f}, "DRIVE", ""}, {kKnob, {59.8f, 458.6f}, "FREQ CV", ""}, {kKnob, {197.8f, 458.6f}, "RES CV", ""}, {kKnob, {274.2f, 458.6f}, "DRIVE CV", ""}}, 1, {{"VCF", 0.0f, 320.0f, 6, {0, 1, 2, 3, 4, 5}}}},
   {"ADSR", "basics.adsr", 2, 7, {{46.0f, 510.6f}, {121.4f, 510.6f}, {197.8f, 510.6f}, {274.2f, 510.6f}, {121.4f, 133.4f}, {197.8f, 133.4f}, {274.2f, 133.4f}}, 9, {{kSlider, {30.4f, 376.3f}, "ATTACK", ""}, {kSlider, {105.8f, 376.3f}, "DECAY", ""}, {kSlider, {182.2f, 376.3f}, "SUSTAIN", ""}, {kSlider, {258.5f, 376.3f}, "RELEASE", ""}, {kKnob, {46.0f, 454.0f}, "ATT CV", ""}, {kKnob, {121.4f, 454.0f}, "DEC CV", ""}, {kKnob, {197.8f, 454.0f}, "SUS CV", ""}, {kKnob, {274.2f, 454.0f}, "REL CV", ""}, {kButton, {16.1f, 133.4f}, "PUSH", "0|1"}}, 1, {{"ADSR", 0.0f, 320.0f, 8, {0, 1, 2, 3, 4, 5, 6, 7}}}},
   {"VCA", "basics.vca", 1, 3, {{43.2f, 510.6f}, {116.8f, 510.6f}, {80.0f, 133.4f}}, 2, {{kSlider, {30.4f, 431.5f}, "LEVEL", ""}, {kSwitch, {103.5f, 349.1f}, "RESPONSE", "EXP|LIN"}}, 1, {{"VCA", 0.0f, 160.0f, 2, {0, 1}}}},
+  {"CV OUT", "basics.cvout", 2, 4, {{46.0f, 510.6f}, {121.4f, 510.6f}, {197.8f, 510.6f}, {274.2f, 510.6f}}, 8, {{kSwitch, {35.0f, 335.8f}, "PORT 1", "OFF|1|2|3|4|5|6|7|8"}, {kSwitch, {76.8f, 225.4f}, "PORT 2", "OFF|1|2|3|4|5|6|7|8"}, {kSwitch, {153.2f, 225.4f}, "PORT 3", "OFF|1|2|3|4|5|6|7|8"}, {kSwitch, {229.5f, 225.4f}, "PORT 4", "OFF|1|2|3|4|5|6|7|8"}, {kSwitch, {35.0f, 447.1f}, "MODE 1", "CV|GATE|BIP"}, {kSwitch, {110.4f, 447.1f}, "MODE 2", "CV|GATE|BIP"}, {kSwitch, {186.8f, 447.1f}, "MODE 3", "CV|GATE|BIP"}, {kSwitch, {263.1f, 447.1f}, "MODE 4", "CV|GATE|BIP"}}, 1, {{"CV OUT", 0.0f, 320.0f, 8, {0, 1, 2, 3, 4, 5, 6, 7}}}},
   {"STRIP", "strip", 0, 9, {{1098.0f, 37.0f}, {1134.0f, 37.0f}, {1171.0f, 37.0f}, {96.0f, 33.0f}, {172.0f, 33.0f}, {248.0f, 33.0f}, {132.0f, 33.0f}, {208.0f, 33.0f}, {284.0f, 33.0f}}, 0, {}, 0, {}},
 };
 } // namespace lay

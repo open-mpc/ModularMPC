@@ -3,6 +3,7 @@
 #pragma once
 
 #include "midicv.h"
+#include "cvout.h"
 #include "midipoly.h"
 #include "registry.h"
 
@@ -21,6 +22,7 @@ inline void addBasics(std::vector<Entry> &r)
 		{"basics.vcf", "VCF", "filters", "POLY LADDER FILTER", makeBasicsVcf},
 		{"basics.adsr", "ADSR", "envelopes", "POLY ENVELOPE", makeBasicsAdsr},
 		{"basics.vca", "VCA", "amplifiers", "POLY AMP", makeBasicsVca},
+		{"basics.cvout", "CV OUT", "utilities", "TO THE MPC'S CV OUTPUTS", []() -> std::unique_ptr<Module> { return std::make_unique<CvOut>(); }},
 	};
 	r.insert(r.end(), mine.begin(), mine.end());
 }
