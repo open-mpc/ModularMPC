@@ -1,7 +1,7 @@
-# GALENA-900: recommendation (2026-12-06)
+# SYS-55: recommendation (2026-12-06)
 
 ## Name
-Code name **GALENA-900** (the folder `galena/`, ids `galena.*`, plugin uid `GlN9`): a mineral name, no relation to any maker's
+Code name **SYS-55** (the folder `sys-55/`, ids `sys55.*`, plugin uid `GlN9`): a mineral name, no relation to any maker's
 marks; "900" because the line's module numbers (904A, 911, 921 ...) are used on the panels, only to say what is modelled. Not
 affiliated with or endorsed by the maker. The maker's name, logo and its panels' trade dress appear nowhere.
 
@@ -36,6 +36,6 @@ This is a difference from SYSM-100 (the 100M's modules have normals) and means a
 picker and "cables" settings of the rack carry that.
 
 ## In the combined plugin
-Every module has an id (`galena.*`), a category and a description (`src/cm/entries.h`), so the picker lists GALENA-900 as a family
+Every module has an id (`sys55.*`), a category and a description (`src/cm/entries.h`), so the picker lists SYS-55 as a family
 by itself. Pitch convention: MIDI-CV is 0 V at C2 (as SYSM-100's), BASICS' KEYS 0 V at C4: retune across families (documented in
 `../modular/README.md`).

@@ -1,7 +1,7 @@
-"""What makes the skin GALENA-900's (core/tools/make_skin.py imports this and cards.py): names, descriptions, Q-Link layouts."""
+"""What makes the skin SYS-55's (core/tools/make_skin.py imports this and cards.py): names, descriptions, Q-Link layouts."""
 from cards import PX, UNIT_PX
 
-NAME = "GALENA-900"                     # printed on every panel
+NAME = "SYS-55"                     # printed on every panel
 UNIT = UNIT_PX
 THEME = "studio"                        # the rack's own parts (core/tools/studio.py)
 CARD_STYLE = "studio"                   # and the cards, in the theme: a type colour each

@@ -1,4 +1,4 @@
-# GALENA-900
+# SYS-55
 
 A modular synthesizer on the ModularMPC rack ([`../core`](../core/README.md)), modelled on the voltage-controlled modules of a 1970s
 studio modular system: an oscillator, a four-stage transistor-ladder filter with regeneration, an amplifier, an envelope generator,
@@ -27,5 +27,5 @@ what comes next: [`docs/DESIGN.md`](docs/DESIGN.md).
     ./build.sh test     # engine tests, panel check, skin, plugin (needs the SDK and zig), engine and host tests (ASan)
     ./render.sh         # Blender: the bottom row, empty case, cards and their parts (Docker); then ./build.sh again
 
-The plugin is in `build/sd88me - VST - GALENA-900/`. Licence: AGPL-3.0 ([`../LICENSE`](../LICENSE)). The manuals used as references are
+The plugin is in `build/sd88me - VST - SYS-55/`. Licence: AGPL-3.0 ([`../LICENSE`](../LICENSE)). The manuals used as references are
 not in the repository (`docs/ref/` is ignored).

@@ -1,4 +1,4 @@
-// GALENA-900: a modular synthesizer modelled on a 1970s studio modular system. The circuit models are in src/cm, the identity and
+// SYS-55: a modular synthesizer modelled on a 1970s studio modular system. The circuit models are in src/cm, the identity and
 // first patch in src/pack.h, the rack and the plugin itself in ../core.
 #include "pack.h"
 #include "../../core/src/rack_plugin.h"

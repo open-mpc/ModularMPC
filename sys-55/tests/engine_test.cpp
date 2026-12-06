@@ -1,4 +1,4 @@
-// Offline checks of GALENA-900's engine against the figures of the Technical Service Manual (see docs/circuit.md).
+// Offline checks of SYS-55's engine against the figures of the Technical Service Manual (see docs/circuit.md).
 //   g++ -std=c++17 -O2 -Wall -Wextra -I src tests/engine_test.cpp -o build/engine_test && ./build/engine_test
 #include <cmath>
 #include <complex>

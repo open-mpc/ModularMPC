@@ -36,7 +36,10 @@ The 2026-12-06 install was verified file by file, with no MPC restart. **The use
    with a `rackset.txt` naming the installed ids in place order; (c) `lay::kType` becomes a runtime table filled from `rackset.txt`
    out of a generated all-modules catalog; (d) a store page (rows with INSTALLED lamps, INSTALL / REMOVE, then "re-add the
    plugin"). Proof first: the composer's full-set output equals the Python build's TUI.json; subsets load in the host test.
-5. A separate session is building a Moog-modular-style family (own worktree, branch `family-moog`, not merged); see its report.
+5. **SYS-55** (`sys-55/`, uid Sy55; the user's name for now, after the Moog modular; was GALENA-900 on branch `family-moog`, merged):
+   10 modules, PC-tested; init patch fully cabled (user: yes). A second session works on it from `~/ModularMPC-moog`: spec pages
+   from the web, the unread 921 / 902 / 984 pages, 3D cards, the next modules. Not in ModularMPC yet. Name close to Moog's
+   "System 55": revisit before publishing.
 6. Open design question for the user: CABLES and MAP both draw full cables and lock the controls (MAP only dims the panels):
    merge them into one three-way setting (TAILS / FULL / DIMMED)?
 

@@ -1,6 +1,6 @@
-# GALENA-900: what is modelled, and from what
+# SYS-55: what is modelled, and from what
 
-GALENA-900 models voltage-controlled modules of a 1970s studio modular system (the module numbers, 9xx, are those of the
+SYS-55 models voltage-controlled modules of a 1970s studio modular system (the module numbers, 9xx, are those of the
 original line, used only to say what is modelled). The references are two scanned manuals, not in this repository
 (`docs/ref/` is ignored): the **Technical Service Manual for the Modular System** (Systems I, II, III, 12, 15, 35, 55; 62 pages,
 every module's schematic with its alignment procedure and parts) and a second scan of the same manual. Neither has a text layer, so
@@ -16,16 +16,16 @@ originals ran +-12 V and -6 V rails; levels here are ours where the notes give n
 
 | Id | Panel | Category | Modelled on | How |
 | --- | --- | --- | --- | --- |
-| galena.921 | 921 | oscillators | 921 driver + 921B oscillator | Phase accumulator; sine, triangle, saw, pulse +-5 V; two summed FREQ IN (1 V/oct), RANGE (LO, 32' .. 2'), FREQUENCY +-1 octave, WIDTH 5-95 % with PW IN (9 %/V), hard SYNC IN. polyBLEP / polyBLAMP band limiting. |
-| galena.904a | 904A | filters | fig. 11 | 4-stage transistor ladder, 24 dB/oct, tanh stages (limit 10 V), regeneration feedback; see below |
-| galena.904b | 904B | filters | fig. 12 | the same ladder as a 4-pole high-pass (approximation: the schematic's high-pass is not the mirror of the low-pass) |
-| galena.902 | 902 | amplifiers | fig. 9 | 2 signal in, 3 control in + fixed voltage (0..+6 V), linear or exponential response |
-| galena.911 | 911 | envelopes | fig. 17 | T1 attack, T2 decay, E SUS, T3 release; 2 ms .. 10 s; output 0..+6 V |
-| galena.984 | 984 | utilities | fig. 36 | 4 inputs with level pots (audio taper), master, output and inverted output |
-| galena.903a | 903A | modulators | fig. 10 | white noise; pink noise through the schematic's RC ladder, solved node by node |
-| galena.907 | 907 | filters, effects | fig. 15 | fixed filter bank: low-pass, 8 band-passes (250, 350, 500, 700, 1k, 1.4k, 2k, 2.8k Hz), high-pass, a level each |
-| galena.995 | 995 | utilities | fig. 38 | three attenuators (25 k linear pots) |
-| galena.midi-cv | MIDI-CV | utilities | (ours) | the core's MIDI-CV: CV 1 V/oct (0 V = C2), GATE, TRIG, VEL, MOD, BEND |
+| sys55.921 | 921 | oscillators | 921 driver + 921B oscillator | Phase accumulator; sine, triangle, saw, pulse +-5 V; two summed FREQ IN (1 V/oct), RANGE (LO, 32' .. 2'), FREQUENCY +-1 octave, WIDTH 5-95 % with PW IN (9 %/V), hard SYNC IN. polyBLEP / polyBLAMP band limiting. |
+| sys55.904a | 904A | filters | fig. 11 | 4-stage transistor ladder, 24 dB/oct, tanh stages (limit 10 V), regeneration feedback; see below |
+| sys55.904b | 904B | filters | fig. 12 | the same ladder as a 4-pole high-pass (approximation: the schematic's high-pass is not the mirror of the low-pass) |
+| sys55.902 | 902 | amplifiers | fig. 9 | 2 signal in, 3 control in + fixed voltage (0..+6 V), linear or exponential response |
+| sys55.911 | 911 | envelopes | fig. 17 | T1 attack, T2 decay, E SUS, T3 release; 2 ms .. 10 s; output 0..+6 V |
+| sys55.984 | 984 | utilities | fig. 36 | 4 inputs with level pots (audio taper), master, output and inverted output |
+| sys55.903a | 903A | modulators | fig. 10 | white noise; pink noise through the schematic's RC ladder, solved node by node |
+| sys55.907 | 907 | filters, effects | fig. 15 | fixed filter bank: low-pass, 8 band-passes (250, 350, 500, 700, 1k, 1.4k, 2k, 2.8k Hz), high-pass, a level each |
+| sys55.995 | 995 | utilities | fig. 38 | three attenuators (25 k linear pots) |
+| sys55.midi-cv | MIDI-CV | utilities | (ours) | the core's MIDI-CV: CV 1 V/oct (0 V = C2), GATE, TRIG, VEL, MOD, BEND |
 
 ### 904A, the numbers from the manual's test procedure (fig. 11)
 - Four matched transistor pairs (2N3392 / 2N4058) as integrators; RANGE switch picks the capacitors: **1.2, 0.3, 0.075 uF**.

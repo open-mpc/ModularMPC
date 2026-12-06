@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""GALENA-900's cards: our own layouts (mm from a card's top left; core/tools/items.py), not the panels of the modules they model.
+"""SYS-55's cards: our own layouts (mm from a card's top left; core/tools/items.py), not the panels of the modules they model.
     python3 tools/cards.py --check build/modules.txt"""
 import sys
 from items import J, S, K, W_, B, T, R

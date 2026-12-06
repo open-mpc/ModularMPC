@@ -1,5 +1,5 @@
-// GALENA-900 in a fake host: the first patch plays MIDI, state round trip, every factory preset loads and sounds, unload.
-//   (build.sh test)  ./build/plugin_test build/galena_asan.so [build/rack.txt]
+// SYS-55 in a fake host: the first patch plays MIDI, state round trip, every factory preset loads and sounds, unload.
+//   (build.sh test)  ./build/plugin_test build/sys55_asan.so [build/rack.txt]
 #include <algorithm>
 #include <dirent.h>
 #include <dlfcn.h>
@@ -71,7 +71,7 @@ static std::string chunkExtra()
 	void *p = nullptr;
 	const VstIntPtr n = e->dispatcher(e, effGetChunk, 0, 0, &p, 0);
 	const std::string s(static_cast<const char *>(p), size_t(n));
-	const size_t at = s.find("galena1;");
+	const size_t at = s.find("sys55a;");
 	return at == std::string::npos ? "?" : s.substr(at);
 }
 
@@ -90,7 +90,7 @@ int main(int argc, char **argv)
 		sleepMs(800);
 		FILE *f = std::fopen(argv[2], "w");
 		for (int i = 0; i < prm::kNum; ++i) std::fprintf(f, "%d %.6f\n", i, double(e->getParameter(e, i)));
-		std::fprintf(f, "status GALENA-900\n");
+		std::fprintf(f, "status SYS-55\n");
 		std::fclose(f);
 	}
 	check("silent with no note", render(0.3), 0, 1e-3);
@@ -104,7 +104,7 @@ int main(int argc, char **argv)
 	render(2.5);
 	check("released: silent", render(0.4), 0, 0.01);
 	const std::string saved = chunkExtra();
-	check("saved by id", saved.find("m1=galena.921:") != std::string::npos && saved.find("m2=galena.904a:") != std::string::npos, 1, 1);
+	check("saved by id", saved.find("m1=sys55.921:") != std::string::npos && saved.find("m2=sys55.904a:") != std::string::npos, 1, 1);
 	void *p = nullptr;
 	const VstIntPtr n = e->dispatcher(e, effGetChunk, 0, 0, &p, 0);
 	const std::string state(static_cast<const char *>(p), size_t(n));

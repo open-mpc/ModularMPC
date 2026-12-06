@@ -1,4 +1,4 @@
-// What makes this plugin GALENA-900: identity, its modules and the patch a new instance holds.
+// What makes this plugin SYS-55: identity, its modules and the patch a new instance holds.
 #pragma once
 #include <vector>
 
@@ -7,9 +7,9 @@
 
 namespace pack {
 
-constexpr const char *kName = "GALENA-900", *kVendor = "sd88me", *kUid = "GlN9";
-constexpr const char *kLog = "galena.log";
-constexpr const char *kState = "galena1;"; // the extra state's first bytes
+constexpr const char *kName = "SYS-55", *kVendor = "sd88me", *kUid = "Sy55";
+constexpr const char *kLog = "sys-55.log";
+constexpr const char *kState = "sys55a;"; // the extra state's first bytes
 constexpr const char *kLegacy[] = {""};    // (no saves from before module ids)
 
 // The classic voice, patched as on the originals (nothing is wired inside): MIDI-CV, the 921, the 904A low-pass, an envelope

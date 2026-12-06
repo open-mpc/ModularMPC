@@ -16,6 +16,7 @@ Shared by every family: [`core/`](core/README.md).
 | Folder | Plugin | Modelled on | State |
 | --- | --- | --- | --- |
 | [`sysm-100/`](sysm-100/README.md) | SYSM-100 | the Roland System 100M | 21 module types; in development, partly tried on an MPC Live III; manual and screenshots in its README |
+| [`sys-55/`](sys-55/README.md) | SYS-55 | a 1970s studio modular system (the Moog 900 series) | 10 module types; engine and host tests on the PC; panels flat for now |
 | [`basics/`](basics/README.md) | BASICS | open-source modules (VCV Fundamental code), polyphonic | 6 module types; PC-tested, an earlier build is on an MPC Live III awaiting a verdict |
 
 ## Plan
