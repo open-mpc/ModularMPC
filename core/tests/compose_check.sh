@@ -11,9 +11,9 @@ run() { # name ids...
 	n="$1"; shift
 	mkdir -p "$W/py_$n/skin" "$W/cc_$n/skin"
 	python3 "$HERE/../tools/compose_skin.py" "$STORE" "$W/py_$n/skin" "$@" > /dev/null
-	"$W/compose_test" "$STORE" "$W/cc_$n" "$@" > /dev/null
+	"$W/compose_test" "$STORE" "$W/cc_$n/skin" "$@" > /dev/null
 	cmp "$W/py_$n/skin/TUI.json" "$W/cc_$n/skin/TUI.json"
-	cmp "$W/py_$n/rackset.txt" "$W/cc_$n/rackset.txt"
+	cmp "$W/py_$n/skin/../rackset.txt" "$W/cc_$n/skin/../rackset.txt"
 	python3 - "$W/py_$n/skin/cells.png" "$W/cc_$n/skin/cells.png" <<'P'
 import sys
 from PIL import Image

@@ -31,7 +31,12 @@ if [ "$1" = "test" ]; then
 	./build/plugin_test $SO "$OUT/Presets" build/dumps
 	# a smaller set: its skin put together from the store, then the plugin with it
 	I=build/itest; rm -rf $I && mkdir -p "$I/Plugin Skins" && cp -r skins/. "$I/Plugin Skins/"
-	python3 $CORE/tools/compose_skin.py store "$I/Plugin Skins" basics.keys basics.vco basics.vcf sysm100.110 sysm100.140s | tail -1
+	# (by the plugin's own composer, core/src/skin_compose.h, which core/tests/compose_check.sh holds to the Python one)
+	sh $CORE/tests/compose_check.sh store | tail -3
+	g++ -std=c++17 -O2 -I $CORE/src $CORE/tests/compose_test.cpp -o build/compose_test
+	./build/compose_test store "$I/Plugin Skins" basics.keys basics.vco basics.vcf sysm100.110 sysm100.140s | tail -1
+	g++ -std=c++17 -O1 -I $CORE/src $CORE/tests/manager_test.cpp -o build/manager_test && ./build/manager_test "$PWD/store" > build/manager_test.log || { grep -v ^PASS build/manager_test.log; exit 1; }
+	tail -1 build/manager_test.log
 	g++ -std=c++17 -O1 -I "$SDK/framework" -I src tests/install_test.cpp -o build/install_test -ldl
 	./build/install_test $SO $I build/dumps/installed.txt > build/install_test.log || { grep -v ^PASS build/install_test.log; exit 1; }
 	tail -1 build/install_test.log
