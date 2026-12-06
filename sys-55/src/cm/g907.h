@@ -2,7 +2,9 @@
 // Ten parallel sections on one input: a low-pass, eight band-pass filters tuned to 250, 350, 500, 700, 1000, 1400, 2000 and
 // 2800 Hz (the inductor values on the schematic), and a high-pass, each with a level control, summed to one output.
 // The sections are LC filters in the original; here second-order band-passes of the same centres with a width of half an octave
-// (Q 2.9), a low-pass at 200 Hz and a high-pass at 3.5 kHz. The widths and corners are estimates.
+// (Q 2.9). A measured 907 (modularsynthesis.com): a band's gain at its centre is 1.35, inverted; the low-pass section peaks at
+// 175 Hz and is 3 dB down at 36 Hz, the high-pass peaks at 6.6 kHz and reaches past 100 kHz. So: the low-pass a resonant
+// second-order low-pass at 230 Hz (Q 1.1) after a first-order high-pass at 36 Hz, the high-pass a resonant one at 4.7 kHz.
 #pragma once
 
 #include <algorithm>
@@ -31,8 +33,9 @@ public:
 	void prepare(double fs) override
 	{
 		m_k = 1 - std::exp(-1 / (0.004 * fs));
-		m_lp = Bq::lowpass(200, 0.707, fs);
-		m_hp = Bq::highpass(3500, 0.707, fs);
+		m_lp = Bq::lowpass(230, 1.1, fs);
+		m_lpLow = Bq::highpass1(36, fs);
+		m_hp = Bq::highpass(4700, 1.1, fs);
 		for (int i = 0; i < kBands; ++i) m_bp[i] = Bq::bandpass(kCentre[i], 2.9, fs);
 		for (double &s : m_s) s = -1;
 	}
@@ -45,11 +48,11 @@ public:
 			if (m_s[i] < 0) m_s[i] = c(i);
 			m_s[i] += m_k * (c(i) - m_s[i]);
 		}
-		y += audioTaper(m_s[0]) * m_lp.run(x, 0);
+		y += audioTaper(m_s[0]) * m_lp.run(m_lpLow.run(x, 0), 0);
 		for (int i = 0; i < kBands; ++i)
 			y += audioTaper(m_s[1 + i]) * m_bp[i].run(x, 0);
 		y += audioTaper(m_s[9]) * m_hp.run(x, 0);
-		jacks[kOut].out = y;
+		jacks[kOut].out = -kGain * y; // (the bank inverts)
 	}
 
 private:
@@ -69,6 +72,11 @@ private:
 			const double w = 2 * M_PI * f / fs, al = std::sin(w) / (2 * Q), co = std::cos(w);
 			return make((1 + co) / 2, -(1 + co), (1 + co) / 2, 1 + al, -2 * co, 1 - al);
 		}
+		static Bq highpass1(double f, double fs) // first order (bilinear)
+		{
+			const double k = std::tan(M_PI * f / fs);
+			return make(1, -1, 0, 1 + k, k - 1, 0);
+		}
 		static Bq bandpass(double f, double Q, double fs) // constant 0 dB peak
 		{
 			const double w = 2 * M_PI * f / fs, al = std::sin(w) / (2 * Q), co = std::cos(w);
@@ -82,7 +90,8 @@ private:
 			return y;
 		}
 	};
-	Bq m_lp, m_hp, m_bp[kBands];
+	static constexpr double kGain = 1.35;
+	Bq m_lp, m_lpLow, m_hp, m_bp[kBands];
 	std::string m_name[kBands];
 	double m_k = 0.05, m_s[10] = {};
 };
