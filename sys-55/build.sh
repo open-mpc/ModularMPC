@@ -10,7 +10,7 @@ g++ -std=c++17 -O1 -I src $CORE/tools/dump_modules.cpp -o build/dump_modules && 
 PYTHONPATH=$CORE/tools python3 tools/cards.py --check build/modules.txt
 python3 $CORE/tools/make_skin.py
 if [ "$1" = "test" ]; then
-	g++ -std=c++17 -O2 -I src -I $CORE/src tests/engine_test.cpp -o build/engine_test && ./build/engine_test | tail -1
+	g++ -std=c++17 -O2 -I src -I $CORE/src tests/engine_test.cpp -o build/engine_test && { ./build/engine_test > build/engine_test.log || { grep -v "^PASS" build/engine_test.log; exit 1; }; tail -1 build/engine_test.log; }
 fi
 python3 "$SDK/tools/build.py" . | tail -4
 # the factory presets (with their cables, which the SDK's presets.json cannot carry), into the built folder

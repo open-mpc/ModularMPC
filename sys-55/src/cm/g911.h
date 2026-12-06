@@ -1,6 +1,6 @@
 // 911: the envelope generator (fig. 17). docs/circuit.md.
 // A trigger (a gate over 2 V) starts T1, the attack; T2, the decay, falls to ESUS; the end of the gate starts T3, the release.
-// Times run 2 ms to 10 s (the alignment sets T1 and T3 to 10 s, T2 to 2 ms at their ends). Output 0 .. +6 V.
+// Times run 2 ms to 10 s (the alignment sets T1 and T3 to 10 s, T2 to 2 ms at their ends). Output 0 .. +5.5 V (Emax, the peak where T2 begins: 5.5 V +-10 %, as quoted from the manual).
 // The attack is the charge of a capacitor towards a level above the peak, cut off at the peak (as the circuit does), so it rises
 // fast and rounds off; decay and release are exponentials.
 #pragma once
@@ -16,7 +16,7 @@ class G911 : public Module {
 public:
 	enum { kTrig, kOut };
 	enum { cAttack, cDecay, cSustain, cRelease };
-	static constexpr double kPeak = 6.0, kMin = 0.002, kMax = 10.0, kOver = 1.2;
+	static constexpr double kPeak = 5.5, kMin = 0.002, kMax = 10.0, kOver = 1.2;
 	enum Stage { kIdle, kAttack, kDecay, kRelease };
 
 	G911()

@@ -71,12 +71,13 @@ In each entry below, **sourced** means a source above gives it; **assumed** mean
 - Sourced: differential (the lower input subtracted, two outputs in antiphase); gain 2 (6 dB) at 6 V, from the pot or an input; about 3
   at the sum's top, 7.5 V; at 6 V a 0 dB input gives +5 .. +7 dB; at 0 V at least 60 dB down; -6 V on an input cuts it off; linear and
   exponential response agree at 6 V (the alignment sets them equal there).
-- Assumed: the exponential slope below 6 V (6 dB per volt), and that it follows the linear law above 6 V (to meet the 7.5 V figure).
+- Secondary source: 12 dB per volt below 6 V in exponential mode (UC Santa Cruz EMS equipment notes, quoted on the maker's forum;
+  not a maker's document). Assumed: that it follows the linear law above 6 V (to meet the 7.5 V figure).
 
 ### 911 (fig. 17; functional description)
 - Sourced: T1, T2, E SUS, T3; 2 ms .. 10 s (alignment); a trigger starts it and its end sends it to T3 from any stage; zero output at
   rest. The original wants an S-trigger (switch to ground): here a gate over 2 V.
-- Assumed: peak +6 V; the attack's shape (towards 1.2 x the peak, cut at the peak); decay and release exponentials (3 time constants).
+- Secondary source: peak (Emax, where T2 begins) 5.5 V +-10 %, quoted from the manual on a restorer's blog. Assumed: the attack's shape (towards 1.2 x the peak, cut at the peak); decay and release exponentials (3 time constants).
 
 ### CP3A
 - Sourced (functional description of the console panel CP3A): a 4 x 1 mixer, AC and DC, with positive and negative outputs, gain up
@@ -138,5 +139,5 @@ In each entry below, **sourced** means a source above gives it; **assumed** mean
 5. **1630 Bode frequency shifter** (figs. 39-42).
 
 ## Open
-- The 911's output swing and the 902's exponential slope are still assumed; the 921 / 921A / 921B schematic pages (figs. 21-23) of the
+- The 911's output swing and the 902's exponential slope come from secondary sources only; the 921 / 921A / 921B schematic pages (figs. 21-23) of the
   scan were located but their alignment texts not read in full.

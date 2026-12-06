@@ -257,7 +257,8 @@ int main()
 		check("linear, CONTROL IN 1 at 3 V: the same", vca(0, false, 3.0), 0.99, 1.01);
 		check("linear, 7.5 V (the sum's top): about 3", vca(1.0, false, 1.5), 2.4, 3.1);
 		check("exponential, 6 V: gain 2 too", vca(1.0, true, 0), 1.99, 2.01);
-		check("exponential, 5 V: 6 dB down from that", 20 * std::log10(vca(5.0 / 6.0, true, 0) / 2.0), -6.2, -5.8);
+		check("exponential, 5 V: 12 dB down from that", 20 * std::log10(vca(5.0 / 6.0, true, 0) / 2.0), -12.2, -11.8);
+		check("exponential, 4 V: 24 dB down", 20 * std::log10(vca(4.0 / 6.0, true, 0) / 2.0), -24.2, -23.8);
 		check("exponential, 0 V: at least 60 dB down", vca(0, true, 0), 0.0, 1e-3);
 		check("-6 V on an input cuts it off", vca(1.0, false, -6.0), 0.0, 1e-6);
 		G902 two;
@@ -281,17 +282,17 @@ int main()
 		const auto y = r.run("OUTPUT", 2.5);
 		auto at = [&](double t) { return y[size_t(t * kFs)]; };
 		check("idle: 0 V", at(-0.0), 0, 0.01);
-		check("attack: not yet at the top after half T1", at(0.07), 1.0, 5.9);
-		check("attack: at the top after T1 (+6 V)", maxOf(y), 5.99, 6.0);
-		check("the decay reaches E SUS (3 V)", at(0.95), 2.9, 3.15);
-		check("released: after T3 it is at about 5 % of where it was (3 V)", at(1.0 + G911::seconds(0.5)), 0.08, 0.4);
+		check("attack: not yet at the top after half T1", at(0.07), 1.0, 5.4);
+		check("attack: at the top after T1 (Emax, +5.5 V)", maxOf(y), 5.49, 5.5);
+		check("the decay reaches E SUS (half of Emax: 2.75 V)", at(0.95), 2.65, 2.9);
+		check("released: after T3 it is at about 5 % of where it was (2.75 V)", at(1.0 + G911::seconds(0.5)), 0.07, 0.37);
 		check("and gone", at(2.4), 0, 0.01);
 		check("T1 range: 2 ms .. 10 s", G911::seconds(0) * 1000 + G911::seconds(1) / 10, 3.0, 3.1);
 		G911 f; Rig rf(f);
 		f.controls[G911::cAttack].value = 0.0;
 		rf.drive("TRIGGER IN", [](long i) { return i < 2000 ? 13.6 : 0.0; });
 		const auto z = rf.run("OUTPUT", 0.05);
-		check("T1 at its minimum: the peak within 5 ms", maxOf(std::vector<double>(z.begin(), z.begin() + 480)), 5.9, 6.0);
+		check("T1 at its minimum: the peak within 5 ms", maxOf(std::vector<double>(z.begin(), z.begin() + 480)), 5.4, 5.5);
 	}
 
 	std::printf("-- CP3A\n");
