@@ -747,7 +747,7 @@ def paged_picker(types, P, files, subs, plates, mods):
          "geom": dict(pw=pw, ph=ph, px0=px0, py0=py0, sw=sw, sh=sh, tw=UI_TILE[1], th=UI_TILE[2], cols=PG_COLS, rows=PG_ROWS, top=PG_TOP, gap=PICK_GAP),
          "images": {"panel": pfile, "clear": clear, "chip": chips, "prev": arrows["prev"], "next": arrows["next"], "x": (xon, xoff),
                     "tile": files, "plate": plates, "sub": subs},
-         "modules": {t: {"family": brand(t), "categories": info[t]["categories"], "shown": shown_name(t), "id": info[t]["id"]} for t in info}}
+         "modules": {t: dict(family=brand(t), categories=info[t]["categories"], shown=shown_name(t), id=info[t]["id"], **page_info(t, info[t])) for t in info}}
     PICKER_STORE.clear()
     PICKER_STORE.update(S)
     return compose_skin.picker(types, S)
@@ -1054,6 +1054,13 @@ def settings_tab(P, lamp, n_opts):
     return out
 
 # ---- the store: what the plugin needs to put its skin together for another set of modules (compose_skin.py) -----------------------
+def page_info(t, m):
+    """What the Modules page shows of a module: its full name and sentence, width, and the names of its controls, inputs and outputs."""
+    import fullnames
+    name, sentence = fullnames.FULL.get(m["id"], (m.get("descr", t).capitalize(), ""))
+    return dict(name=name, sentence=sentence, units=CARDS[t][0], controls=[c[0] for c in m["controls"]],
+                inputs=[j[0] for j in m["jacks"] if not j[1]], outputs=[j[0] for j in m["jacks"] if j[1]])
+
 def write_store(tui, txt, kids, layers, frags, picker, params, P, types, mine, view_menu, cell_frames, focus_lost):
     """Writes store/ (store.json, cells/) beside skins/, composes TUI.json for the full set from it, checks it equals the one
     built directly (txt), and returns the composed text."""
