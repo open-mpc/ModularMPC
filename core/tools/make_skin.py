@@ -527,35 +527,8 @@ def button_img(text, w, h, on):
     return im
 
 # ---- TUI.json helpers (as spike/tools/make_spike.py; key order matters) --------------------------------------------------------
-def B_(x, y, w, h):
-    return "%d %d %d %d" % (round(x), round(y), round(w), round(h))
-def entry(name, typ, data, b, ind=None, focus="No"):
-    bd = {"version": 2 if ind else 1, "acceptsHWFocus": focus, "showWhenDataModelInvalid": "Show", "whenVisible": "Always",
-          "boundsType": "Absolute", "bounds": b}
-    if ind:
-        bd["additionalInvalidatingHandles"] = ind
-    return {"version": 2, "componentData": {"version": 1, "name": name, "type": typ, "data": data},
-            "handle remapping": {"version": 1, "map": []}, "bounds": bd}
-def bg(colour="0"):
-    return {"version": 1, "focussed": {"version": 1, "colour": colour, "image": ""}, "unfocussed": {"version": 1, "colour": colour, "image": ""}}
-def component(children, actions=None, background=None):
-    return {"version": 2, "actions": actions or [], "backgroundData": background or bg(), "ignoreMousePresses": False,
-            "disableCoarseDataWheel": False, "componentsData": children}
-def act(on, handler, handle="Data", extra=""):
-    return {"version": 1, "onAction": on, "handler": handler, "handleName": handle, "additionalData": extra}
-def image(name, file, b, handle=None, frames=None, ind=None):
-    data = ({"version": 2, "imageType": "FilmStrip", "colour": "0", "image": file, "numFrames": frames, "handleName": handle} if handle
-            else {"version": 2, "imageType": "Regular", "colour": "0", "image": file})
-    return entry(name, "Image", data, b, ind)
-def xypad(name, hx, hy, puck, b, ind=None):
-    return entry(name, "XYPad", {"version": 1, "xPositionHandle": hx, "yPositionHandle": hy, "image": puck}, b, ind)
-def button(name, on, off, handle, b, bid=1, n=1, gesture="Instant", ind=None):
-    return entry(name, "Button", {"version": 2, "onImage": on, "offImage": off, "buttonId": bid, "numButtonsInGroup": n,
-                                  "handleName": handle, "gestureBehaviour": gesture}, b, ind)
-def label(handle, b, h=13.0, colour="ffffd84a", ind=None):
-    style = {"version": 1, "font": {"version": 1, "name": "Titillium Web", "style": "SemiBold", "height": h}, "colour": colour,
-             "justification": "horizontallyLeft verticallyCentred", "case": "Original"}
-    return entry("status", "Label", {"version": 1, "textStyle": style, "type": "Value", "handleName": handle}, b, ind)
+from compose_skin import B_, entry, bg, component, act, image, xypad, button, label
+import compose_skin
 
 DEFS = {}
 def strip_def(strip, w, h, frames, orient="Vertical"):
@@ -694,63 +667,41 @@ def picker_menu(types):
     """The picker's tiles: Empty, then a tile per module; a single version shares its dual's tile if both are there."""
     return ["Empty"] + [t for t in types if shown_name(t) == t or shown_name(t) not in types]
 
-def paged_picker(types, P, units, tile_of, mods):
+PICKER_STORE = {}
+
+def slug(t):
+    return "".join(c if c.isalnum() else "_" for c in t.lower())
+
+def paged_picker(types, P, files, subs, plates, mods):
     """The combined rack's picker: filters (all, a family, a type) and pages, all static: pk_view is the page shown (0: closed;
-    the plugin opens it with ui_open), set by the filter, arrow and close buttons; a module's button sets pk_pick."""
-    opts = ["Empty"] + types
-    menu = picker_menu([t for t in types if t])
+    the plugin opens it with ui_open), set by the filter, arrow and close buttons; a module's button sets pk_pick. Its widgets
+    come from compose_skin.picker (as on the device); here its images, for every module and filter, and the store's part."""
     info = {m["type"]: m for m in mods}
-    fam = lambda t: brand(t)
-    families = list(dict.fromkeys(fam(m["type"]) for m in mods))
-    row1 = [("ALL", menu)] + [(f, [t for t in menu if t != "Empty" and fam(t) == f]) for f in families]
-    row2 = [(c.upper(), [t for t in menu if t != "Empty" and c in info[t]["categories"]]) for c in CATEGORIES]
-    row2 = [f for f in row2 if f[1]]
-    per = PG_COLS * PG_ROWS
-    pages, first = [], {}                     # (filter, tiles, page number, pages)
-    for name, items in row1 + row2:
-        n = (len(items) + per - 1) // per
-        first[name] = len(pages)
-        pages += [(name, items[i * per:(i + 1) * per], i, n) for i in range(n)]
-    assert len(pages) < PK_VIEWS, "too many picker pages"
+    families = list(dict.fromkeys(brand(m["type"]) for m in mods))
+    labels = ["ALL"] + families + [c.upper() for c in CATEGORIES]
     pw, ph, px0, py0 = paged_geom()
     panel = ui_panel("ui_picker", 0).convert("RGBA")
     ImageDraw.Draw(panel).rectangle((0, 0, pw - 1, ph - 1), outline=(6, 6, 7, 255), width=4)
     pfile = save(panel.convert("RGB"), "picker.png")
     clear = save(Image.new("RGBA", (8, 8), (255, 255, 255, 3)), "clear.png")
     sw, sh = next((w, h) for n, w, h in UI_CAPS if n == "sub")
-    chips = {name: (save(cap_image("sub", name, True, True, 13), "ui_chip_%d_on.png" % n),       # (the filter shown: red)
-                    save(cap_image("sub", name, False, False, 13), "ui_chip_%d_off.png" % n)) for n, (name, _) in enumerate(row1 + row2)}
-    if THEME:
-        def chip(name, on, n):
-            im = cap_image("sub", name, on, False, 13)
-            if name.lower() in studio.TYPE:
-                ImageDraw.Draw(im).rectangle((14, sh - 9, sw - 15, sh - 7), fill=studio.TYPE[name.lower()] + (255,))
-            return save(im, "ui_chip_%d_%s.png" % (n, "on" if on else "off"))
-        chips = {name: (chip(name, True, n), chip(name, False, n)) for n, (name, _) in enumerate(row1 + row2)}
-    arrows = {t: cap_files("pk_" + k, "sub", t, size=18) for k, t in (("prev", "< PREV"), ("next", "NEXT >"))}
+    def chip(name, on):
+        im = cap_image("sub", name, on, not THEME and on, 13)
+        if THEME and name.lower() in studio.TYPE:
+            ImageDraw.Draw(im).rectangle((14, sh - 9, sw - 15, sh - 7), fill=studio.TYPE[name.lower()] + (255,))
+        return save(im, "ui_chip_%s_%s.png" % (slug(name), "on" if on else "off"))
+    chips = {name: (chip(name, True), chip(name, False)) for name in labels}
+    arrows = {k: cap_files("pk_" + k, "sub", t, size=18) for k, t in (("prev", "< PREV"), ("next", "NEXT >"))}
     xon, xoff = cap_files("pick_x", "x", "X", red=True)
-    out = []
-    for v, (name, items, i, n) in enumerate(pages):
-        ind = ["IndexedEnabling/%d/%d/%s" % (v + 1, PK_VIEWS, P["pk_view"])]      # page v is value v + 1
-        out.append(image("picker page %d" % v, pfile, B_(px0, py0, pw, ph), ind=ind))
-        for r, row in enumerate((row1, row2)):
-            x = px0 + 20
-            for other, _ in row:
-                box = B_(x, py0 + 58 + r * (sh + 6), sw, sh)
-                out.append(image("chip %d %s" % (v, other), chips[other][0 if other == name else 1], box, ind=ind))
-                out.append(button("filter %d %s" % (v, other), clear, clear, P["pk_view"], box, first[other] + 1, PK_VIEWS, ind=ind))
-                x += sw + 4
-        for m, t in enumerate(items):
-            x = px0 + 12 + PICK_GAP + (m % PG_COLS) * (UI_TILE[1] + PICK_GAP)
-            y = py0 + PG_TOP + (m // PG_COLS) * (UI_TILE[2] + PICK_GAP)
-            out += tile_of(t, x, y, ind, opts, "page %d" % v, P["pk_pick"], len(types) + 2, 1)
-        yb = py0 + ph - 54
-        if i:
-            out.append(button("pk prev %d" % v, arrows["< PREV"][0], arrows["< PREV"][1], P["pk_view"], B_(px0 + 20, yb, sw, sh), v, PK_VIEWS, ind=ind))
-        if i < n - 1:
-            out.append(button("pk next %d" % v, arrows["NEXT >"][0], arrows["NEXT >"][1], P["pk_view"], B_(px0 + pw - 20 - sw, yb, sw, sh), v + 2, PK_VIEWS, ind=ind))
-        out.append(button("pick close %d" % v, xon, xoff, P["pk_view"], B_(px0 + pw - 104, py0 + 9, 60, 40), 0, PK_VIEWS, ind=ind))
-    return out
+    S = {"views": PK_VIEWS, "categories": list(CATEGORIES), "singles": list(SINGLES),
+         "handles": {"pk_view": P["pk_view"], "pk_pick": P["pk_pick"]},
+         "geom": dict(pw=pw, ph=ph, px0=px0, py0=py0, sw=sw, sh=sh, tw=UI_TILE[1], th=UI_TILE[2], cols=PG_COLS, rows=PG_ROWS, top=PG_TOP, gap=PICK_GAP),
+         "images": {"panel": pfile, "clear": clear, "chip": chips, "prev": arrows["prev"], "next": arrows["next"], "x": (xon, xoff),
+                    "tile": files, "plate": plates, "sub": subs},
+         "modules": {t: {"family": brand(t), "categories": info[t]["categories"], "shown": shown_name(t), "id": info[t]["id"]} for t in info}}
+    PICKER_STORE.clear()
+    PICKER_STORE.update(S)
+    return compose_skin.picker(types, S)
 
 def picker_layer(types, P, units, lamp, mods=()):
     opts = ["Empty"] + types                          # a button's id is its place among the view parameter's choices
@@ -809,7 +760,16 @@ def picker_layer(types, P, units, lamp, mods=()):
                 draw.led(big, 48, 48, 22, studio.TYPE[kinds[name]], on=True)
                 im.alpha_composite(big.resize((28, 28), Image.LANCZOS), (im.width - 31, 0))
         return im
-    files, subs = {}, {}
+    files, subs, plates = {}, {}, {}
+    if PAGED:                  # every module's own tile, and a plate for each pair (any set may hold either or both)
+        for name in ["Empty"] + [t for t in types if t]:
+            files[name] = (save(tile(name, True, False), "pick_%s_on.png" % slug(name)), save(tile(name, False, False), "pick_%s_off.png" % slug(name)))
+            if name in SINGLES and name + "S" in opts:
+                plates[name] = save(tile(name, False, True), "pick_%s_plate.png" % slug(name))
+                for kind, t in (("DUAL", name), ("SINGLE", name + "S")):
+                    label_ = "%s  %s" % (kind, "%gU" % units[t] if units[t] != 1.5 else "1.5U")
+                    subs[t] = cap_files("sub_%s" % t, "sub", label_, size=15, classic=style(name) == "100m")
+        return paged_picker(types, P, files, subs, plates, mods)
     for n, name in enumerate(menu):
         if name in SINGLES and name + "S" in opts:
             files[name] = save(tile(name, False, True), "pick_%d_plate.png" % n)
@@ -832,8 +792,6 @@ def picker_layer(types, P, units, lamp, mods=()):
             on, off = files[name]
             out.append(button("pick %s %s" % (key, name), on, off, handle, B_(x, y, tw, th), opts.index(name) + offset, group, ind=ind))
         return out
-    if PAGED:
-        return paged_picker(types, P, units, tiles, mods)
     out = []
     for k in range(COLS):
         ind = ["IndexedEnabling/%d/%d/%s" % (k + 1, COLS + 1, P["ui_open"])]
@@ -1041,6 +999,99 @@ def settings_tab(P, lamp, n_opts):
         w, h = next((w, h) for nm, w, h in UI_CAPS if nm == kind)
         out.append(button("key %d" % k, on, off, "ResetOnGestureEnd/" + P["kb_k%02d" % k], B_(x, y, w, h), 1, 1, "Hold", ind=show))
     return out
+
+# ---- the store: what the plugin needs to put its skin together for another set of modules (compose_skin.py) -----------------------
+def write_store(tui, txt, kids, layers, frags, picker, params, P, types, mine, view_menu, cell_frames, focus_lost):
+    """Writes store/ (store.json, cells/) beside skins/, composes TUI.json for the full set from it, checks it equals the one
+    built directly (txt), and returns the composed text."""
+    d = os.path.join(GEN, "store")
+    os.makedirs(os.path.join(d, "cells"), exist_ok=True)
+    picker_w = {id(w) for w in picker}
+    out, seen = [], set()
+    for w in kids:                       # the module layers' widgets give way to a marker per layer and column
+        if id(w) in picker_w:
+            if "picker" not in seen:
+                seen.add("picker")
+                out.append(compose_skin.marker("picker"))
+            continue
+        out.append(w)
+    # markers go where each layer's column k had its modules: after that column's fixed widgets (blank, missing, gap)
+    final = []
+    pos = {}                             # id(widget) -> (layer, column)
+    for t, per_layer in frags.items():
+        for n, per in per_layer.items():
+            for k, (_, ws) in per.items():
+                for w in ws:
+                    pos[id(w)] = (n, k)
+    placed = set()
+    for w in out:
+        if id(w) in pos:
+            key = "%s%d" % pos[id(w)]
+            if key not in placed:
+                placed.add(key)
+                final.append(compose_skin.marker(key))
+            continue
+        final.append(w)
+    # a layer and column with no module widgets (a column past a wide card's reach) still needs its marker: after the last of
+    # that layer's column's fixed widgets, or at the layer's start
+    for n, l in layers.items():
+        for k in range(COLS):
+            key = "%s%d" % (n, k)
+            if key in placed:
+                continue
+            before = None
+            for kk in range(k - 1, -1, -1):
+                if "%s%d" % (n, kk) in placed:
+                    before = compose_skin.marker("%s%d" % (n, kk))
+                    break
+            ids = {id(x) for x in l}
+            if before:
+                at = final.index(before) + 1
+            else:
+                at = next((i for i, w in enumerate(final) if id(w) in ids), None)
+            assert at is not None, ("no place for marker", key)
+            final.insert(at, compose_skin.marker(key))
+            placed.add(key)
+    template = json.loads(json.dumps(tui))
+    template["pageData"]["tabs"][0]["componentDefinition"]["componentsData"] = final
+    for r in template["pageData"]["replacementStrings"]:
+        if r["value"] == menus(types)[0]: r["value"] = "@@SLOTMENU"
+        elif r["value"] == view_menu: r["value"] = "@@VIEWMENU"
+    ttxt = compose_skin.dumps(template)
+    ttxt = ttxt.replace('"__KNOB__"', '{"version":2,"version":1,%s,"overlayType":"Knob With Header","scaleType":"Linear",'
+                        '"polarityType":"Unipolar","showMinusSign":true,"handleName":"Data"}' % focus_lost.replace(": ", ":").replace(", ", ","))
+    ttxt = ttxt.replace('"__MENU__"', '{"version":1,"version":1,%s,"withNumbers":false,"handleName":"Data"}' % focus_lost.replace(": ", ":").replace(", ", ","))
+    nview = len(view_menu)
+    store_frags = {}
+    for t, per_layer in frags.items():
+        store_frags[t] = {}
+        for n in compose_skin.LAYERS:
+            col = []
+            for k in range(COLS):
+                ti, ws = per_layer.get(n, {}).get(k, (0, []))
+                text = ",".join(compose_skin.dumps(w) for w in ws)
+                tag = '"IndexedEnabling/%d/%d/' % (ti + 1, nview)
+                text = text.replace(tag, '"IndexedEnabling/%s/%d/' % (compose_skin.TI, nview))
+                col.append(text)
+            store_frags[t][n] = col
+    cells = {}
+    for name, im in cell_frames.items():
+        key = slug(name) if name not in ("", "?") else {"": "_empty", "?": "_missing"}[name]
+        open(os.path.join(d, "cells", key + ".rgba"), "wb").write(im.tobytes())
+        cells[name] = key
+    S = {"version": 1, "places": len(types), "cols": COLS, "whole_wide": WHOLE_WIDE, "order": [m["type"] for m in mine],
+         "modules": {m["type"]: {"id": m["id"]} for m in mine}, "template": ttxt, "frags": store_frags, "picker": PICKER_STORE,
+         "cell": [CELL_PNG, BAR_H], "cells": cells}
+    json.dump(S, open(os.path.join(d, "store.json"), "w"), separators=(",", ":"))
+    S["dir"] = d
+    composed = compose_skin.compose(S, types)
+    a, b = json.loads(composed), json.loads(txt)
+    if a != b:
+        open(os.path.join(d, "composed.json"), "w").write(composed)
+        open(os.path.join(d, "built.json"), "w").write(txt)
+        raise SystemExit("the composed skin differs from the built one (store/composed.json, store/built.json)")
+    print("store: %d modules, composed skin equals the built one" % len(mine))
+    return composed
 
 # ---- build ----------------------------------------------------------------------------------------------------------------------
 def main():
@@ -1261,6 +1312,8 @@ def main():
     menu_ind = lambda k, t: ["IndexedEnabling/%d/%d/%s" % (t, len(view_menu), P["v%d_module" % k])]
     clear_img = save(Image.new("RGBA", (8, 8), (255, 255, 255, 3)), "clear.png")
     art_layer, jack_layer, ctl_layer, plates, focus_layer, lamp_layer = [], [], [], [], [], []
+    layers = dict(art=art_layer, lamp=lamp_layer, jack=jack_layer, ctl=ctl_layer, focus=focus_layer)   # (compose_skin.LAYERS)
+    frags = {}                    # module type -> layer -> column -> (its place, its widgets)
     lamps = {}
     def lamp(colour):
         key = tuple(colour)
@@ -1290,6 +1343,7 @@ def main():
             if m is None or (WHOLE_WIDE and halves(m["type"]) >= 6 and k % 2):
                 continue
             t = m["type"]
+            starts = {n: len(l) for n, l in layers.items()}
             units = CARDS[t][0]
             ind = menu_ind(k, ti + 1)
             art_layer.append(image("card %d %s" % (k, t), arts[t], B_(x0, 0, units * UNIT, CARD_H), ind=ind))
@@ -1340,6 +1394,8 @@ def main():
                     focus_layer.append(button("focus %d %s %d" % (k, t, b), clear_img, clear_img, P["focus_req"],
                                               B_(xa + 6, ya, min(xb, PAGE_W) - xa - 12, yb - ya), k * NBANK + b + 1, COLS * NBANK + 1, ind=ind))
             layout[t] = {"jacks": jl, "controls": cl, "halves": halves(t), "banks": bk}
+            for n, l in layers.items():
+                frags.setdefault(t, {}).setdefault(n, {})[k] = (ti, l[starts[n]:])
         # the number plate: a clear button that opens the module picker for this column
         plates.append(button("plate %d" % k, clear_img, clear_img, P["ui_open"], B_(x0 + 4, 1, COLW - 8, 9.5 * PX), k + 1, COLS + 1))
 
@@ -1375,6 +1431,7 @@ def main():
     bottom.append(control(strip_def(kf, kw, kh, kn), P["out_level"], B_(lv["x"] * PX - kw / 2, STRIP_Y + lv["y"] * PX - kh / 2, kw, kh), []))
     # the rack bar: a cell per slot (frame = 2 * module + on screen); tap one to bring it to the left edge
     cells = Image.new("RGBA", (CELL_PNG, BAR_H * (len(types) + 2) * 2), (0, 0, 0, 0))
+    cell_frames = {}
     short = PACK.SHORT
     for ti, name in enumerate([""] + types + ["?"]):
         for on in (0, 1):
@@ -1396,6 +1453,7 @@ def main():
                 kind = next((m["categories"][0] for m in mine if m["type"] == name), None)
                 c = studio.cell(CELL_PNG, BAR_H, BAR_W, short.get(name, name), on, kind)
             cells.paste(c, (0, BAR_H * (ti * 2 + on)))
+            cell_frames.setdefault(name, Image.new("RGBA", (CELL_PNG, BAR_H * 2), (0, 0, 0, 0))).paste(c, (0, BAR_H * on))
     save(cells, "cells.png")
     for sl in range(SLOTS):
         x = BAR_X + sl * BAR_W
@@ -1484,6 +1542,8 @@ def main():
     txt = txt.replace('"__KNOB__"', '{"version": 2, "version": 1, %s, "overlayType": "Knob With Header", "scaleType": "Linear", '
                       '"polarityType": "Unipolar", "showMinusSign": true, "handleName": "Data"}' % focus_lost)
     txt = txt.replace('"__MENU__"', '{"version": 1, "version": 1, %s, "withNumbers": false, "handleName": "Data"}' % focus_lost)
+    if PAGED:      # the combined rack: its TUI.json is put together from the store, as the plugin does on the device
+        txt = write_store(tui, txt, kids, layers, frags, picker, params, P, types, mine, view_menu, cell_frames, focus_lost)
     open(os.path.join(OUT, "TUI.json"), "w").write(txt)
     # Q-Links: the sixteen on both tabs; the plugin points them at the section in focus
     qmap = [{"Tab": n + 1, "SubTab": 1, "Bank Direction": "RowTopDown",
@@ -1508,7 +1568,7 @@ def main():
           "constexpr int kViewJackOffset = %d, kViewLampOffset = %d, kViewLamps = %d;" % (pid["v0_j01"] - pid["v0_module"], pid["v0_l1"] - pid["v0_module"], NLAMP), "} // namespace prm", ""]
     open(os.path.join(GEN, "src", "params.h"), "w").write("\n".join(h))
     L = ["// generated by tools/make_skin.py: each card's width, where its jacks are (px from its top left), what its controls are and its",
-         "// Q-Link banks. The last entry is the bottom row (jacks from its own top left).", "#pragma once", "namespace lay {",
+         "// Q-Link banks. The last entry is the bottom row (jacks from its own top left).", "#pragma once", "#include <cstring>", "namespace lay {",
          "constexpr int kSlots = %d, kCols = %d, kControls = %d, kJacks = %d, kTypes = %d, kStrip = %d, kBanks = %d, kQ = %d;"
          % (SLOTS, COLS, NCTL, NJACK, len(types), len(types), NBANK, NQ),
          "constexpr int kMissing = %d, kGap = %d, kCovered = %d;       // choices of a view's module parameter" % (V_MISSING, V_GAP, len(view_menu) - 1),
@@ -1522,13 +1582,12 @@ def main():
          "struct Ctl { CtlKind kind; Pt badge; const char *name, *steps; };",
          "struct Bank { const char *title; float x0, x1; int n; int ctl[kQ]; };",
          "struct Type { const char *name, *id; int halves; int numJacks; Pt jacks[kJacks]; int numControls; Ctl controls[kControls]; int numBanks; Bank banks[kBanks]; };",
-         "constexpr Type kType[kTypes + 1] = {"]
+         "// every module this plugin has (the store's order); the places are filled from these by install()",
+         "constexpr int kCatalogSize = %d;" % len(mine),
+         "constexpr Type kCatalog[kCatalogSize + 1] = {"]
     kmap = {"slider": "kSlider", "knob": "kKnob", "switch": "kSwitch", "button": "kButton"}
     cstr = lambda v: '"%s"' % v.replace("\\", "\\\\").replace('"', '\\"').replace("\n", " ")
-    for m in places:
-        if m is None:                # an empty place of the combined rack
-            L.append('  {"", "", 2, 0, {}, 0, {}, 0, {}},')
-            continue
+    for m in mine:
         t = m["type"]
         l = layout[t]
         ctls = ", ".join("{%s, {%.1ff, %.1ff}, %s, %s}" % (kmap[c[0]], c[2][0] * PX, c[2][1] * PX, cstr(c[4]), cstr(c[3])) for c in l["controls"])
@@ -1536,7 +1595,32 @@ def main():
         L.append('  {%s, %s, %d, %d, {%s}, %d, {%s}, %d, {%s}},' % (cstr(t), cstr(m["id"]), l["halves"], len(l["jacks"]), ", ".join("{%.1ff, %.1ff}" % p for p in l["jacks"]),
                                                           len(l["controls"]), ctls, len(l["banks"]), bk))
     L.append('  {"STRIP", "strip", 0, %d, {%s}, 0, {}, 0, {}},' % (len(strip_layout), ", ".join("{%.1ff, %.1ff}" % p for p in strip_layout)))
-    L += ["};", "} // namespace lay", ""]
+    L += ["};", "",
+          "// The places, then (kStrip) the bottom row: which module is in each place. By default every module in the catalog's",
+          "// order; install() puts a set (by id, in order) in them, as the plugin's rackset.txt names it. Changes nothing on screen",
+          "// by itself: the skin (TUI.json) must hold the same set in the same order (core/src/skin_compose.h).",
+          "inline Type kType[kTypes + 1] = {};",
+          "inline int kInstalled = 0, kGeneration = 0;      // modules in places; bumped by every install()",
+          "inline int install(const char *const *ids, int n)  // ids not in the catalog, and more than kTypes, are left out",
+          "{",
+          "\tint p = 0;",
+          "\tfor (int i = 0; i < n && p < kTypes; ++i)",
+          "\t\tfor (int c = 0; c < kCatalogSize; ++c)",
+          "\t\t\tif (std::strcmp(ids[i], kCatalog[c].id) == 0) { kType[p++] = kCatalog[c]; break; }",
+          "\tkInstalled = p;",
+          "\tfor (int q = p; q < kTypes; ++q) kType[q] = Type{\"\", \"\", 2, 0, {}, 0, {}, 0, {}};",
+          "\tkType[kTypes] = kCatalog[kCatalogSize];",
+          "\t++kGeneration;",
+          "\treturn p;",
+          "}",
+          "inline int installAll()",
+          "{",
+          "\tconst char *ids[kCatalogSize > 0 ? kCatalogSize : 1];",
+          "\tfor (int c = 0; c < kCatalogSize; ++c) ids[c] = kCatalog[c].id;",
+          "\treturn install(ids, kCatalogSize);",
+          "}",
+          "inline const int kDefaultInstalled = installAll();",
+          "} // namespace lay", ""]
     open(os.path.join(GEN, "src", "layout.h"), "w").write("\n".join(L))
     bad = [(t, n, v[2]) for t, p in badges.items() for n, v in p.items() if v[2] > 40]
     print("Q-Link numbers without clear room:", bad if bad else "none")

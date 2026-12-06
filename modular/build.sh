@@ -24,8 +24,15 @@ OUT="$S/build/sd88me - VST - ModularMPC"
 g++ -std=c++17 -O1 -I "$SDK/framework" -I src -I $CORE/src -I tools $CORE/tools/gen_presets.cpp build/librk.a -ffunction-sections -Wl,--gc-sections -o build/gen_presets -ldl
 SO=$(ls $S/build/native/*.so)
 rm -rf "$OUT/Presets" && ./build/gen_presets $SO "$OUT/Presets" | tail -1
+rm -rf "$OUT/Store" && cp -r store "$OUT/Store"     # what the plugin puts its skin together from, for another set of modules
 if [ "$1" = "test" ]; then
 	g++ -std=c++17 -O1 -I "$SDK/framework" -I src -I $CORE/src tests/plugin_test.cpp -o build/plugin_test -ldl
 	mkdir -p build/dumps
 	./build/plugin_test $SO "$OUT/Presets" build/dumps
+	# a smaller set: its skin put together from the store, then the plugin with it
+	I=build/itest; rm -rf $I && mkdir -p "$I/Plugin Skins" && cp -r skins/. "$I/Plugin Skins/"
+	python3 $CORE/tools/compose_skin.py store "$I/Plugin Skins" basics.keys basics.vco basics.vcf sysm100.110 sysm100.140s | tail -1
+	g++ -std=c++17 -O1 -I "$SDK/framework" -I src tests/install_test.cpp -o build/install_test -ldl
+	./build/install_test $SO $I build/dumps/installed.txt > build/install_test.log || { grep -v ^PASS build/install_test.log; exit 1; }
+	tail -1 build/install_test.log
 fi

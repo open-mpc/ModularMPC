@@ -66,9 +66,13 @@ struct TypeInfo {
 	std::vector<int> steps;
 	std::vector<double> defaults;
 };
-const std::vector<TypeInfo> &typeInfo()
+const std::vector<TypeInfo> &typeInfo() // (made again after an install: lay::kGeneration)
 {
-	static const std::vector<TypeInfo> &t = *new std::vector<TypeInfo>([] { // never destroyed (see cm/all.h)
+	static std::vector<TypeInfo> &t = *new std::vector<TypeInfo>(); // never destroyed (see cm/all.h)
+	static int gen = -1;
+	if (gen == lay::kGeneration) return t;
+	gen = lay::kGeneration;
+	t = [] {
 		std::vector<TypeInfo> v;
 		for (int p = 0; p <= lay::kTypes; ++p) { // the places, then (index kStrip) the bottom row
 			TypeInfo ti;
@@ -86,14 +90,34 @@ const std::vector<TypeInfo> &typeInfo()
 			v.push_back(ti);
 		}
 		return v;
-	}());
+	}();
 	return t;
+}
+
+// The set of modules this copy of the plugin carries: rackset.txt in its folder (one id a line, in the skin's order; written with
+// the skin when modules are installed or removed). Without it, every module in the catalog.
+inline void loadRackset(const std::string &folder)
+{
+	FILE *f = std::fopen((folder + "/rackset.txt").c_str(), "r");
+	if (!f) { if (lay::kInstalled != lay::kCatalogSize) lay::installAll(); return; }
+	std::vector<std::string> ids;
+	char line[128];
+	while (std::fgets(line, sizeof line, f)) {
+		std::string s(line);
+		while (!s.empty() && (s.back() == '\n' || s.back() == '\r' || s.back() == ' ')) s.pop_back();
+		if (!s.empty() && s[0] != '#') ids.push_back(s);
+	}
+	std::fclose(f);
+	std::vector<const char *> p;
+	for (const std::string &s : ids) p.push_back(s.c_str());
+	lay::install(p.data(), int(p.size()));
 }
 
 class RackPlugin : public mpc::Plugin {
 public:
 	RackPlugin() : mpc::Plugin(makeInfo())
 	{
+		loadRackset(mpc::detail::computePluginFolder());
 		for (int i = 0; i < prm::kNum; ++i) {
 			const prm::Def &d = prm::kDefs[i];
 			mpc::Param p;
@@ -547,7 +571,16 @@ private:
 			int t = 0;
 			for (size_t i = 0; i < typeInfo().size(); ++i)
 				if (typeInfo()[i].name == name) t = int(i) + 1;
-			if (!t) return; // not installed
+			if (!t) { // not installed: a Missing card that keeps the module's id (if this plugin has it at all)
+				for (int c = 0; s != kStripSlot && c < lay::kCatalogSize; ++c)
+					if (!std::strcmp(lay::kCatalog[c].name, name)) {
+						setQuiet(slotModuleParam(s), float(lay::kMissing));
+						types_[size_t(s)] = lay::kMissing;
+						slotId_[size_t(s)] = lay::kCatalog[c].id;
+						missingHalves_[size_t(s)] = lay::kCatalog[c].halves;
+					}
+				return;
+			}
 			auto m = cm::makeById(lay::kType[t - 1].id);
 			m->prepare(rack_.rate());
 			const TypeInfo &ti = typeInfo()[size_t(t - 1)];
