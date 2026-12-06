@@ -1,6 +1,7 @@
 # The shared rack core
 
-Everything a module family's plugin needs apart from its modules. A **pack** is a folder (the first is [`../sysm-100`](../sysm-100)):
+Everything a module family's plugin needs apart from its modules. How families' cables agree (volts, pitch, gates, where
+0 V is): [`SIGNALS.md`](SIGNALS.md). A **pack** is a folder (the first is [`../sysm-100`](../sysm-100)):
 
 | In the pack | What |
 | --- | --- |

@@ -1,47 +1,55 @@
-# ModularMPC: plan and handoff (updated 2026-12-06)
+# ModularMPC: plan and handoff (updated 2026-12-06, late)
 
 Start here to resume ModularMPC work. SYS-M100's own state and history: [`sysm-100/docs/HANDOFF.md`](../sysm-100/docs/HANDOFF.md).
 
-## Where it stands (2026-12-06, head `e245979` + this file)
+## Where it stands (2026-12-06, late; head `adcf59f` + BASICS-without-mark, tile squares, `core/SIGNALS.md`)
 
-Three plugins build from one core, and all pass their PC tests:
+Four plugins build from one core and pass their PC tests (`./build.sh test` in each; engine-test failures now stop the build):
 
 | Plugin | Folder (uid) | What | On the Live III |
 | --- | --- | --- | --- |
-| SYS-M100 | `sysm-100/` (CnM1) | the 100M family | build of 2026-12-06 (Q-Link numbers switch, picker lamps); **no CV code change visible** |
-| BASICS | `basics/` (MMBs) | KEYS, VCO, VCF, ADSR, VCA, CV OUT | build of 2026-12-06 **without CV OUT** (studio look, half-width cards) |
-| ModularMPC | `modular/` (MMPC) | both families, paged filtered picker, 36 presets | first install 2026-12-06, **without CV OUT** |
+| SYS-M100 | `sysm-100/` (CnM1) | the 100M family, 21 types. **Renamed from SYSM-100 on 2026-12-06**: folder, uid and module ids `sysm100.*` unchanged | `adcf59f` build installed as `sd88me - VST - SYS-M100`; the old `SYSM-100` folder moved to `/nvme/sysm100-old/SYSM-100-before-rename` (user said delete); **MPC restart approved by the user, not yet done** |
+| BASICS | `basics/` (MMBs) | KEYS, VCO, VCF, ADSR, VCA, CV OUT (Fundamental DSP, own panels) | `adcf59f` build; the build without the SD88ME mark (user: no logo or mark on BASICS) is to install |
+| SYS-55 | `sys-55/` (Sy55) | the 900-series family, 17 types, 13 presets, Moog look | `adcf59f` build; the build with tile colour squares is to install |
+| ModularMPC | `modular/` (MMPC) | all three families, paged picker, module-install groundwork | `adcf59f` build; rebuild being tested |
 
-The 2026-12-06 install was verified file by file, with no MPC restart. **The user has accepted these builds** ("build already on device are ok"). The old SYS-M100
-(before module ids) is at `/nvme/sysm100-old/SYS-M100-before-step2` on the device.
+Old builds on the device: `/nvme/sysm100-old/` (SYS-M100 before module ids, and before the rename).
 
 ## Next, in order
 
-1. **Built 2026-12-06 (later), PC-tested, not on a device:** the user's list after accepting the device builds:
-   - BASICS cards rendered in Blender like the 100M's (charcoal, small black screws, 3D jacks, knobs, caps, levers; type colour kept);
-     SYS-M100's screws smaller; bottom row redone (small LEVEL knob, L / MONO and R, no LIMIT lamp, CABLES button with room);
-     L feeds both sides while R is free (the old MONO jack sits under L; its cables move to L on load).
-   - Cables: flat overlapping links (a solid cord, not beads); a number on both plugs of each cable (24 numbered); the cable
-     views (CABLES, MAP) show a bar saying the controls are locked and a tap on bare panel leaves them; a drag along bare panel
-     scrolls the rack (needs a finger test: report fast swipes and whether it fights the knobs).
-   - Q-Link numbers are placed against the real pixels of the moving parts.
-   - **To do with the user:** install on the Live III (no restart), then check the swipe, the tags, the cord look and the output knob.
-2. **CV OUT: testing postponed by the user ("mark cv out testing for later").** It is built and in the code, not yet on a device.
-   When asked: deploy, then the first measurement below.
-3. **Plan step 3 part 3:** install / remove modules, the skin rebuilt on the device (`layout.h` must become data). Then step 4.
-4. **Module install / remove (started 2026-12-06, design only so far):** the DSP of every module stays compiled in; install only
-   changes which modules the skin carries. Plan: (a) make_skin writes each module's widgets as stored pieces (per column, with a
-   `{TI}` token for its place) and a template TUI with markers where those layers go; (b) a C++ composer in the plugin joins the
-   pieces for the installed set (also the picker pages and the choice names) and writes `Plugin Skins/TUI.json` (tmp + rename),
-   with a `rackset.txt` naming the installed ids in place order; (c) `lay::kType` becomes a runtime table filled from `rackset.txt`
-   out of a generated all-modules catalog; (d) a store page (rows with INSTALLED lamps, INSTALL / REMOVE, then "re-add the
-   plugin"). Proof first: the composer's full-set output equals the Python build's TUI.json; subsets load in the host test.
-5. **SYS-55** (`sys-55/`, uid Sy55; the user's name for now, after the Moog modular; was GALENA-900 on branch `family-moog`, merged):
-   10 modules, PC-tested; init patch fully cabled (user: yes). A second session works on it from `~/ModularMPC-moog`: spec pages
-   from the web, the unread 921 / 902 / 984 pages, 3D cards, the next modules. Not in ModularMPC yet. Name close to Moog's
-   "System 55": revisit before publishing.
-6. Open design question for the user: CABLES and MAP both draw full cables and lock the controls (MAP only dims the panels):
-   merge them into one three-way setting (TAILS / FULL / DIMMED)?
+1. **Finish the install round:** install the rebuilt BASICS, SYS-55 and ModularMPC (mpc_remote `update`), then the one approved
+   MPC restart (it makes SYS-M100 appear under its new name). Projects using the old SYSM-100 may need the plugin picked again.
+   Then the user's device check of everything below.
+2. **To check on the device (built 2026-12-06, PC-tested and previewed only):**
+   - Patch Mode: the CABLES switch is now PATCH (MAP folded in; a saved MAP opens as Patch Mode): full cables, controls locked,
+     the panels dimmed but for each jack and its label (`dim_<type>.png` per card, `core/tools/make_skin.py dim_mask`).
+   - Picking a jack (tap or drag) rings every free jack of the other direction (dashed, frame `kFrCan`); cable numbers sit on the
+     plug's centre (a second cable on a jack: beside it).
+   - Bottom row: LEVEL is a long horizontal fader again (882-1066 px), L / MONO and R moved right, the PATCH section narrow.
+   - The SD88ME sand mark (four rings, `core/tools/brand/mark-large-cream.svg`) and a family sigil on the cards
+     (`core/tools/brandmark.py`): SYS-M100 at the right end of the heading, SYS-55 bottom left by its number, BASICS none
+     (user's choice). Sigils: SYS-M100 1:7, SYS-55 2:7, ModularMPC 3:7, added to the asset pack (`sd88me-assets` `d5987db`).
+   - SYS-55 in the 900-series look (next section). Earlier, still unchecked: swipe to scroll, the solid cords and tags.
+3. **SYS-55 look, follow-ups:** the user approved the mock-up; all 17 cards are drawn by `sys-55/tools/moog_look.py` from
+   `sys-55/tools/cards.py` (re-laid out; widths after the originals: 911, 902, 911A, 912, 903A, 905, 995 half units; 907 one;
+   914 one and a half). Standalone SYS-55 also has its own bottom row (walnut ends, aluminium rail), blank panels with "+ ADD",
+   picker tiles (black, aluminium edge, a small type-colour square top right: user's request) and palette (black, orange,
+   Roboto Condensed: `THEME_PALETTE`). Photos the cards follow: `sys-55/docs/ref/photos` (ignored; from the user's Downloads).
+   Knob caps: the Maze knob (`~/mpc-vst-maze/vst/images/moog_knob_voice.png`, the user's OK; the origin of its 5-frame source
+   is not recorded: check before publishing). Ideas: more 1:1 panel details per module (the 921's AUX outs and clamp level need
+   engine work too), the 902's slide switch moving part on the device.
+4. **Signals between families** (user agreed the plan; [`core/SIGNALS.md`](../core/SIGNALS.md)): volts everywhere, each family
+   true to its original. To build: a REFERENCE choice (C2 / C4) on MIDI-CV and KEYS (BASICS' 0 V is C4, the hardware families'
+   C2: two octaves apart today); jack kinds and tinted rings in Patch Mode; a converter module if a 1.2 V/oct family comes.
+5. **Module install / remove** (groundwork `7517051`): store of per-module skin pieces (`modular/store/`), `compose_skin.py`
+   (reference composer; its layers now include `dim`), runtime place table from `rackset.txt`, install test (now checks real
+   sound). Next: the C++ composer (`core/src/skin_compose.h`) matching the Python one, writing TUI.json by tmp + rename with
+   `rackset.txt` and `cells.png`; then the store page (rows, INSTALLED lamps, INSTALL / REMOVE, re-add prompt).
+6. **SYS-55 engine:** sourced values in `sys-55/docs/circuit.md` (911 Emax 5.5 V and 902 exponential 12 dB/V from secondary
+   sources only). Open: the 921 / 921A / 921B schematic pages (figs. 21-23) not read in full; the 921's AUX outputs and clamp level
+   (sourced on modularsynthesis.com) not modelled; the 905 tank, the filter banks' Q assumed.
+7. **CV OUT: testing postponed by the user ("mark cv out testing for later").** Built, on the device in BASICS / ModularMPC,
+   never written to the port. When asked: the first measurement below.
 
 ## CV OUT (built 2026-12-06, PC-tested only)
 
@@ -64,12 +72,13 @@ and a closing plugin send 0 V. Tests catch the bytes with `MMPC_CV_SINK=<file>`.
 
 ## Looks
 
-- ModularMPC and BASICS: the "studio" theme (`core/tools/studio.py`): near-black, crimson, Titillium Web, a colour per module
-  type; realistic rails and cables in empty slots (inside slightly out of focus) and a case-part bottom row. BASICS' cards are
-  drawn by it too (`CARD_STYLE = "studio"`).
-- SYS-M100 keeps its rendered 100M look. In ModularMPC's picker each family's tiles wear its own look; 100M tiles have a lamp in
-  the type colour.
-- SETTINGS in all three: Q-LINKS NUMBERS shows or hides the badges on the controls (on by default).
+- ModularMPC: the "studio" theme (`core/tools/studio.py`): near-black, crimson, Titillium Web, a colour per module type; each
+  family's cards and picker tiles keep their family's look.
+- BASICS: studio cards rendered in Blender (charcoal, small black screws), no SD88ME mark.
+- SYS-M100: its rendered 100M look; the heading carries the sand mark and its sigil.
+- SYS-55: the 900-series look drawn in 2D (`sys-55/tools/moog_look.py`; pack hooks `card_art`, `moving_frames`, `strip_art`,
+  `blank_art`, `PICKER_TILE`, `THEME_PALETTE`, `PICK_TILE_H` in `core/tools/make_skin.py`).
+- All: bottom row with the long LEVEL fader and PATCH; SETTINGS has PATCH MODE, PATCHING, CASE (clear), Q-LINKS NUMBERS.
 
 ## What it is
 
@@ -96,6 +105,8 @@ Note: "MPC" is Akai's trademark; revisit before publishing.
   III's address; the user has not yet decided on a history rewrite and force-push.)
 - Ask before every MPC restart (each approval is one-off). Updating a plugin and re-adding it on its track needs no restart.
 - Device screenshots sparingly. Don't touch the user's projects.
+- Every SD88ME plugin family gets its own sigil in `~/sd88me-assets` (that repo's standing rule; it is the public website, so
+  names pushed there are public). BASICS carries no SD88ME mark or sigil (user, 2026-12-06).
 - Commit trailers as the session instructs.
 
 ## Device results that shape the design (MPC Live III, 2026-12-05)
@@ -188,7 +199,8 @@ an old device address from one old commit; the name ("MPC" is Akai's mark). Comm
 
 | Path | What |
 | --- | --- |
-| `core/`, `sysm-100/`, `basics/`, `modular/` | core and the three plugins; each plugin has `build.sh test`, `render.sh` and a README |
+| `core/`, `sysm-100/`, `basics/`, `sys-55/`, `modular/` | core and the four plugins; each plugin has `build.sh test`, `render.sh` (SYS-55's cards need none) and a README |
+| `core/SIGNALS.md` | how families' cables agree (volts, pitch, gates, where 0 V is) |
 | `tests/rack-shim/` | VCV Fundamental modules in SYS-M100's rack: CPU benchmark |
 | `tests/widget-scale/` | the scale and install tests (targets commit `262e32a`; test plugin uid `S1Lb`, safe to overwrite) |
 | `docs/HANDOFF.md` | this file |

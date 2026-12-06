@@ -297,15 +297,15 @@ def picker_tile(size, name, descr, units, colour, on):
     im = panel(w, h, sum(map(ord, name)))
     d = ImageDraw.Draw(im)
     d.rectangle((0, 0, w - 1, h - 1), outline=(ORANGE if on else RAIL) + (255,), width=3 if on else 2)
-    if colour:                                      # the module type's colour along the top, as on the other families' tiles
-        d.rectangle((10, 4, w - 11, 8), fill=tuple(colour) + (255,))
+    if colour:                                      # the module type's colour: a small square in the top right corner
+        d.rectangle((w - 22, 8, w - 10, 20), fill=tuple(colour) + (255,), outline=(0, 0, 0, 255))
     text(im, name, 18, h * 0.40, 34, "Bold", "lm")
     size_ = 15
     while size_ > 10 and font(size_, "Medium").getlength(descr) > w - 36:
         size_ -= 1
     text(im, descr, 18, h * 0.76, size_, "Medium", "lm")
     if units:
-        text(im, units, w - 16, h * 0.40, 12, "Medium", "rm", fill=(170, 170, 166))
+        text(im, units, w - 16, h * 0.76, 12, "Medium", "rm", fill=(170, 170, 166))
     return im
 
 if __name__ == "__main__":
