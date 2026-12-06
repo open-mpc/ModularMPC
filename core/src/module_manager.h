@@ -25,6 +25,9 @@ struct Module {
 	std::string id;        // the stable id ("sysm100.110")
 	std::string family;
 	std::vector<std::string> categories;
+	std::string name, sentence;                          // the full name ("Voltage controlled oscillator") and one sentence
+	double units = 1;                                    // width in units
+	std::vector<std::string> controls, inputs, outputs;  // as the card names them
 	bool installed = false;
 	bool queued = false;   // a change is waiting: an install if not installed, a removal if installed
 };
@@ -47,6 +50,15 @@ public:
 				m.id = st_.s.at("modules").at(t.s).at("id").s;
 				m.family = pm.at(t.s).at("family").s;
 				m.categories = skin::strList(pm.at(t.s).at("categories"));
+				const skin::J &pj = pm.at(t.s);
+				if (pj.has("name")) {
+					m.name = pj.at("name").s;
+					m.sentence = pj.at("sentence").s;
+					m.units = pj.at("units").t == skin::J::Real ? pj.at("units").d : double(pj.at("units").i);
+					m.controls = skin::strList(pj.at("controls"));
+					m.inputs = skin::strList(pj.at("inputs"));
+					m.outputs = skin::strList(pj.at("outputs"));
+				}
 				mods_.push_back(std::move(m));
 			}
 			std::vector<std::string> ids;

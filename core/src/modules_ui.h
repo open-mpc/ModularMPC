@@ -1,0 +1,338 @@
+// The MODULES tab's logic (the skin side is core/tools/modules_page.py): filters, pages, the selected module, the queue and its apply,
+// and the texts the page's labels show. A model: it knows nothing of the plugin's parameters; the plugin feeds it taps and reads
+// text() and the small integers (frames, selection, bar) after takeChanged().
+//   Owned by the plugin's worker thread; text() and the getters are safe from any thread.
+#pragma once
+
+#include <algorithm>
+#include <atomic>
+#include <cctype>
+#include <cstring>
+#include <functional>
+#include <memory>
+#include <mutex>
+#include <string>
+#include <vector>
+
+#include <sys/stat.h>
+
+#include "module_manager.h"
+
+namespace cm {
+
+class ModulesUi {
+public:
+	static constexpr int kRows = 8, kFam = 6, kType = 9, kShow = 5;
+	enum Text { kAllow, kNote, kApplyTxt, kActTxt, kPage, kTitle, kTitle2, kSub, kText0, kText1, kText2, kText3, kCtl, kIn, kOut, kRack, kCost, kState, kTexts };
+	static constexpr size_t kMaxText = 31;   // the SDK passes the host at most 31 characters of a parameter's display string
+	enum Button { kPrev, kNext, kAct, kApply, kClear, kButtons };
+	enum Show { kAll, kInstalled, kAvailable, kInRack, kQueued };
+
+	std::function<int(const std::string &id)> inRack;   // how many of this module the rack holds
+
+	void init(const std::string &folder)
+	{
+		m_folder = folder;
+		m_mgr = std::make_unique<mm::Manager>(folder);
+		m_mgr->load();
+		m_loaded = m_mgr->loaded();
+		if (!m_loaded) m_note = "Module store not found";
+		refresh();
+	}
+
+	// ---- the page's inputs (worker thread) ------------------------------------------------------------------------------------
+	void pickRow(int row) // 1..kRows on this page; 0: nothing
+	{
+		if (row >= 1 && row <= int(m_page_ids.size())) m_selected = m_page_ids[size_t(row - 1)];
+		refresh();
+	}
+	void setShow(int v) { m_show = std::clamp(v, 0, kShow - 1); m_pageNo = 0; refresh(); }
+	void setFamily(int v) { m_fam = std::clamp(v, 0, kFam - 1); m_pageNo = 0; refresh(); }
+	void setType(int v) { m_type = std::clamp(v, 0, kType - 1); m_pageNo = 0; refresh(); }
+	void button(int b)
+	{
+		if (!m_loaded) return;
+		switch (b) {
+		case kPrev: if (m_pageNo > 0) --m_pageNo; break;
+		case kNext: ++m_pageNo; break;
+		case kAct: act(); break;
+		case kApply: apply(); break;
+		case kClear: m_mgr->clearQueue(); m_note.clear(); break;
+		}
+		refresh();
+	}
+
+	// ---- the page's outputs ------------------------------------------------------------------------------------------------------
+	std::string text(int kind, int index = 0) const
+	{
+		std::lock_guard<std::mutex> l(m_mu);
+		switch (kind) {
+		case 0: return m_t[size_t(index)];
+		case 1: return m_name[size_t(index)];
+		case 2: return m_meta[size_t(index)];
+		case 3: return m_fname[size_t(index)];
+		case 4: return m_fcnt[size_t(index)];
+		default: return m_tcnt[size_t(index)];
+		}
+	}
+	bool takeChanged() { return m_changed.exchange(false); }
+	int selRow() const { return m_selRow; }
+	int state(int row) const { return m_state[size_t(row)]; }
+	int typeColour(int row) const { return m_tcol[size_t(row)]; }
+	int famColour(int i) const { return m_fcol[size_t(i)]; }
+	int bar() const { return m_bar; }
+	int thumb() const { return m_thumb; }
+	int pending() const { return m_pending; }
+	const mm::Manager *manager() const { return m_mgr.get(); }
+
+	// the rack changed (modules added or removed): the "in my rack" counts
+	void rackChanged() { refresh(); }
+
+private:
+	static constexpr const char *kTypes[8] = {"oscillators", "filters", "amplifiers", "envelopes", "modulators", "utilities", "sequencers", "effects"};
+	std::string m_folder;
+	std::unique_ptr<mm::Manager> m_mgr;
+	bool m_loaded = false;
+	int m_show = 0, m_fam = 0, m_type = 0, m_pageNo = 0, m_selRow = 0, m_bar = 0, m_thumb = 0, m_pending = 0;
+	std::string m_selected, m_note;
+	std::vector<std::string> m_page_ids;
+	std::vector<mm::Module> m_mods;
+	std::string m_t[kTexts], m_name[kRows], m_meta[kRows], m_fname[kFam], m_fcnt[kFam], m_tcnt[kType];
+	int m_state[kRows] = {}, m_tcol[kRows] = {}, m_fcol[kFam] = {};
+	mutable std::mutex m_mu;
+	std::atomic<bool> m_changed{false};
+
+	static std::string titleCase(const std::string &s)
+	{
+		static const char *small[] = {"a", "an", "and", "of", "to", "the", "or", "on", "in", "for"};
+		std::string out, word;
+		bool first = true;
+		auto flush = [&] {
+			if (word.empty()) return;
+			bool allCaps = true, anyLetter = false;
+			for (char c : word) if (std::isalpha(static_cast<unsigned char>(c))) { anyLetter = true; allCaps = allCaps && std::isupper(static_cast<unsigned char>(c)); }
+			std::string w = word;
+			bool keep = anyLetter && allCaps && w.size() > 1;
+			bool isSmall = false;
+			for (const char *sm : small) if (w == sm) isSmall = true;
+			if (!keep) {
+				for (char &c : w) c = char(std::tolower(static_cast<unsigned char>(c)));
+				if (first || !isSmall) w[0] = char(std::toupper(static_cast<unsigned char>(w[0])));
+			}
+			if (!out.empty() && out.back() != ' ') out += ' ';
+			out += w;
+			word.clear();
+			first = false;
+		};
+		for (char c : s) {
+			if (c == ' ') flush();
+			else word += c;
+		}
+		flush();
+		return out;
+	}
+	// The common abbreviations, where they match, so a name fits the page (the store keeps the full words for the manual and the website).
+	static std::string abbreviate(std::string s)
+	{
+		static const char *pairs[][2] = {
+		    {"voltage controlled oscillator, filter and amplifier", "VCO, VCF and VCA"},
+		    {"voltage controlled low pass filter", "low pass VCF"}, {"voltage controlled high pass filter", "high pass VCF"},
+		    {"voltage controlled oscillator", "VCO"}, {"voltage controlled filter", "VCF"}, {"voltage controlled amplifier", "VCA"},
+		    {"low frequency oscillator", "LFO"}, {"control voltage", "CV"}, {"sample and hold", "S&H"}, {"equalizer", "EQ"}, {"polyphonic", "poly"}};
+		std::string low = s;
+		for (char &c : low) c = char(std::tolower(static_cast<unsigned char>(c)));
+		for (const auto &p : pairs)
+			for (size_t at = low.find(p[0]); at != std::string::npos; at = low.find(p[0], at)) {
+				low.replace(at, std::strlen(p[0]), p[1]);
+				s.replace(at, std::strlen(p[0]), p[1]); // (the same place in the original, so MIDI stays MIDI)
+				at += std::strlen(p[1]);
+			}
+		return s;
+	}
+	static std::string capital(std::string s) { if (!s.empty()) s[0] = char(std::toupper(static_cast<unsigned char>(s[0]))); return s; }
+	static std::string fit(const std::string &s, size_t n = kMaxText) // cut at a word if there is one near the end
+	{
+		if (s.size() <= n) return s;
+		std::string cut = s.substr(0, n - 3);
+		const size_t sp = cut.rfind(' ');
+		if (sp != std::string::npos && sp > n / 2) cut.resize(sp);
+		return cut + "...";
+	}
+	static std::string units(double u, bool wide = false)
+	{
+		char b[32];
+		if (u == int(u)) std::snprintf(b, sizeof b, wide ? "%d unit%s wide" : "%d u", int(u), wide && u != 1 ? "s" : "");
+		else std::snprintf(b, sizeof b, wide ? "%.1f units wide" : "%.1f u", u);
+		return b;
+	}
+	static std::vector<std::string> wrap(const std::string &s, size_t width, size_t lines)
+	{
+		std::vector<std::string> out;
+		size_t at = 0;
+		while (at < s.size() && out.size() < lines) {
+			size_t end = std::min(s.size(), at + width);
+			if (end < s.size()) {
+				const size_t sp = s.rfind(' ', end);
+				if (sp != std::string::npos && sp > at) end = sp;
+			}
+			out.push_back(s.substr(at, end - at));
+			at = end;
+			while (at < s.size() && s[at] == ' ') ++at;
+		}
+		out.resize(lines);
+		return out;
+	}
+	static std::string list(const std::vector<std::string> &v, size_t width)
+	{
+		if (v.empty()) return "none";
+		std::string out = std::to_string(v.size()) + ": ";
+		for (size_t i = 0; i < v.size(); ++i) {
+			std::string n = v[i];
+			for (char &c : n) c = char(std::tolower(static_cast<unsigned char>(c)));
+			if (out.size() + n.size() + 5 > width) { out += "..."; break; }
+			out += (i ? ", " : "") + n;
+		}
+		return out;
+	}
+	int rackCount(const mm::Module &m) const { return inRack ? inRack(m.id) : 0; }
+	std::string typeName(const mm::Module &m) const { return m.categories.empty() ? "" : capital(m.categories[0]); }
+	static int typeIndex(const std::string &c) { for (int i = 0; i < 8; ++i) if (c == kTypes[i]) return i; return -1; }
+	std::string cardKb(const mm::Module &m) const
+	{
+		std::string slug;
+		for (char c : m.type) if (c != '-' && c != ' ') slug += char(std::tolower(static_cast<unsigned char>(c)));
+		struct stat st {};
+		if (::stat((m_folder + "/Plugin Skins/card_" + slug + ".png").c_str(), &st) != 0) return "-";
+		char b[32];
+		std::snprintf(b, sizeof b, "picture %d KB", int((st.st_size + 512) / 1024));
+		return b;
+	}
+
+	const mm::Module *find(const std::string &id) const { for (const mm::Module &m : m_mods) if (m.id == id) return &m; return nullptr; }
+
+	void act()
+	{
+		const mm::Module *m = find(m_selected);
+		if (!m) return;
+		if (m->installed) { if (m->queued) m_mgr->queueInstall(m->id); else m_mgr->queueRemove(m->id); }
+		else if (m->queued) m_mgr->queueRemove(m->id);
+		else if (!m_mgr->queueInstall(m->id)) { m_note = "No room: " + std::to_string(m_mgr->limit()) + " types installed"; return; }
+		m_note.clear();
+	}
+	void apply()
+	{
+		if (m_mgr->pending() == 0) return;
+		if (m_mgr->apply()) m_note = "Re-add the plugin on its track";
+		else m_note = "Could not apply the changes";
+	}
+
+	bool shown(const mm::Module &m, const std::vector<std::string> &fams) const
+	{
+		switch (m_show) {
+		case kInstalled: if (!m.installed) return false; break;
+		case kAvailable: if (m.installed) return false; break;
+		case kInRack: if (!m.installed || rackCount(m) == 0) return false; break;
+		case kQueued: if (!m.queued) return false; break;
+		}
+		if (m_fam > 0 && (m_fam - 1 >= int(fams.size()) || m.family != fams[size_t(m_fam - 1)])) return false;
+		if (m_type > 0 && std::find(m.categories.begin(), m.categories.end(), kTypes[m_type - 1]) == m.categories.end()) return false;
+		return true;
+	}
+
+	void refresh()
+	{
+		std::lock_guard<std::mutex> l(m_mu);
+		std::string t[kTexts];
+		if (!m_loaded) {
+			t[kNote] = m_note;
+			for (int i = 0; i < kTexts; ++i) m_t[i] = t[i];
+			signal();
+			return;
+		}
+		m_mods = m_mgr->modules();
+		std::vector<std::string> fams;
+		for (const mm::Module &m : m_mods) if (std::find(fams.begin(), fams.end(), m.family) == fams.end()) fams.push_back(m.family);
+		std::vector<const mm::Module *> view;
+		for (const mm::Module &m : m_mods) if (shown(m, fams)) view.push_back(&m);
+		const int pages = std::max(1, (int(view.size()) + kRows - 1) / kRows);
+		m_pageNo = std::clamp(m_pageNo, 0, pages - 1);
+		if (!find(m_selected) || std::none_of(view.begin(), view.end(), [&](const mm::Module *m) { return m->id == m_selected; }))
+			if (!view.empty()) m_selected = view[size_t(m_pageNo * kRows)]->id;
+		m_page_ids.clear();
+		m_selRow = 0;
+		for (int r = 0; r < kRows; ++r) {
+			const size_t k = size_t(m_pageNo * kRows + r);
+			if (k >= view.size()) { m_name[r].clear(); m_meta[r].clear(); m_state[r] = 0; m_tcol[r] = 0; continue; }
+			const mm::Module &m = *view[k];
+			m_page_ids.push_back(m.id);
+			if (m.id == m_selected) m_selRow = r + 1;
+			m_name[r] = fit(m.type + " - " + titleCase(abbreviate(m.name.empty() ? m.type : m.name)));
+			m_meta[r] = m.family + " / " + typeName(m) + " / " + units(m.units);
+			m_state[r] = m.installed ? (m.queued ? 3 : 1) : (m.queued ? 2 : 0);
+			const int ti = m.categories.empty() ? -1 : typeIndex(m.categories[0]);
+			m_tcol[r] = ti < 0 ? 0 : ti + 1;
+		}
+		// the filter panel's counts
+		for (int i = 0; i < kFam; ++i) { m_fname[i].clear(); m_fcnt[i].clear(); m_fcol[i] = 0; }
+		m_fname[0] = "All families";
+		m_fcnt[0] = std::to_string(m_mods.size());
+		for (size_t f = 0; f < fams.size() && f + 1 < size_t(kFam); ++f) {
+			m_fname[f + 1] = fams[f];
+			m_fcnt[f + 1] = std::to_string(std::count_if(m_mods.begin(), m_mods.end(), [&](const mm::Module &m) { return m.family == fams[f]; }));
+			m_fcol[f + 1] = int(f) + 1;
+		}
+		m_tcnt[0] = std::to_string(m_mods.size());
+		for (int i = 0; i < 8; ++i)
+			m_tcnt[i + 1] = std::to_string(std::count_if(m_mods.begin(), m_mods.end(), [&](const mm::Module &m) {
+				return std::find(m.categories.begin(), m.categories.end(), kTypes[i]) != m.categories.end(); }));
+		// the header
+		const int after = m_mgr->afterCount(), left = m_mgr->limit() - after, pend = m_mgr->pending();
+		t[kAllow] = std::to_string(after) + " of " + std::to_string(m_mgr->limit()) + " types - " + (left >= 0 ? std::to_string(left) + " free" : std::to_string(-left) + " over");
+		m_bar = std::clamp(after, 0, m_mgr->limit());
+		t[kNote] = !m_note.empty() ? m_note : pend ? std::to_string(pend) + (pend == 1 ? " change waiting" : " changes waiting") : "";
+		t[kApplyTxt] = pend ? "Apply and re-skin   (" + std::to_string(pend) + ")" : "Apply and re-skin";
+		m_pending = pend ? 1 : 0;
+		t[kPage] = std::to_string(m_pageNo + 1) + " / " + std::to_string(pages);
+		// the detail pane
+		const mm::Module *sel = find(m_selected);
+		m_thumb = 0;
+		if (sel) {
+			for (size_t i = 0; i < m_mods.size(); ++i) if (m_mods[i].id == sel->id) m_thumb = int(i) + 1;
+			const auto title = wrap(sel->type + " - " + titleCase(abbreviate(sel->name.empty() ? sel->type : sel->name)), 30, 2);
+			t[kTitle] = title[0];
+			t[kTitle2] = title[1];
+			t[kSub] = fit(sel->family + " / " + typeName(*sel));
+			const auto txt = wrap(sel->sentence, 31, 4);
+			t[kText0] = txt[0]; t[kText1] = txt[1]; t[kText2] = txt[2]; t[kText3] = txt[3];
+			t[kCtl] = list(sel->controls, kMaxText);
+			t[kIn] = list(sel->inputs, kMaxText);
+			t[kOut] = list(sel->outputs, kMaxText);
+			const int n = rackCount(*sel);
+			t[kRack] = n ? std::to_string(n) + " in the rack" : "none in the rack";
+			t[kCost] = fit(units(sel->units, true) + ", " + cardKb(*sel));
+			t[kState] = sel->installed ? (sel->queued ? "Installed, to be removed" : "Installed") : (sel->queued ? "To be installed" : "Not installed");
+			t[kActTxt] = sel->installed ? (sel->queued ? "Keep" : "Remove") : (sel->queued ? "Cancel" : "Install");
+		}
+		for (int i = 0; i < kTexts; ++i) m_t[i] = t[i];
+		signal();
+	}
+	void signal() // flags a change only if what the page shows is different from last time
+	{
+		std::string sig;
+		auto add = [&](const std::string &x) { sig += x; sig += '\x1f'; };
+		for (const auto &x : m_t) add(x);
+		for (const auto &x : m_name) add(x);
+		for (const auto &x : m_meta) add(x);
+		for (const auto &x : m_fname) add(x);
+		for (const auto &x : m_fcnt) add(x);
+		for (const auto &x : m_tcnt) add(x);
+		for (int v : m_state) add(std::to_string(v));
+		for (int v : m_tcol) add(std::to_string(v));
+		for (int v : m_fcol) add(std::to_string(v));
+		add(std::to_string(m_selRow) + "," + std::to_string(m_bar) + "," + std::to_string(m_thumb) + "," + std::to_string(m_pending));
+		if (sig != m_sig) { m_sig = sig; m_changed.store(true); }
+	}
+	std::string m_sig;
+};
+
+} // namespace cm

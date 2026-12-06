@@ -33,9 +33,9 @@ def xypad(name, hx, hy, puck, b, ind=None):
 def button(name, on, off, handle, b, bid=1, n=1, gesture="Instant", ind=None):
     return entry(name, "Button", {"version": 2, "onImage": on, "offImage": off, "buttonId": bid, "numButtonsInGroup": n,
                                   "handleName": handle, "gestureBehaviour": gesture}, b, ind)
-def label(handle, b, h=13.0, colour="ffffd84a", ind=None):
-    style = {"version": 1, "font": {"version": 1, "name": "Titillium Web", "style": "SemiBold", "height": h}, "colour": colour,
-             "justification": "horizontallyLeft verticallyCentred", "case": "Original"}
+def label(handle, b, h=13.0, colour="ffffd84a", ind=None, just="horizontallyLeft", weight="SemiBold"):
+    style = {"version": 1, "font": {"version": 1, "name": "Titillium Web", "style": weight, "height": h}, "colour": colour,
+             "justification": just + " verticallyCentred", "case": "Original"}
     return entry("status", "Label", {"version": 1, "textStyle": style, "type": "Value", "handleName": handle}, b, ind)
 
 def dumps(o):

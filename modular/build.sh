@@ -40,4 +40,9 @@ if [ "$1" = "test" ]; then
 	g++ -std=c++17 -O1 -I "$SDK/framework" -I src tests/install_test.cpp -o build/install_test -ldl
 	./build/install_test $SO $I build/dumps/installed.txt > build/install_test.log || { grep -v ^PASS build/install_test.log; exit 1; }
 	tail -1 build/install_test.log
+	# the MODULES page: its filters, queue and apply, on a copy of the folder (apply rewrites its skin and rackset.txt)
+	M=build/mtest; rm -rf $M && mkdir -p $M && cp -r store $M/Store && cp -r skins $M/"Plugin Skins"
+	g++ -std=c++17 -O1 -I "$SDK/framework" -I src tests/modules_page_test.cpp -o build/modules_page_test -ldl
+	./build/modules_page_test $SO $PWD/$M > build/modules_page_test.log || { grep -v ^PASS build/modules_page_test.log; exit 1; }
+	tail -1 build/modules_page_test.log
 fi

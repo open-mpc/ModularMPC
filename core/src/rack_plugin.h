@@ -18,6 +18,7 @@
 #include "layout.h"
 #include "params.h"
 #include "preset_ui.h"
+#include "modules_ui.h"
 
 #include <atomic>
 #include <chrono>
@@ -179,6 +180,10 @@ public:
 			if (getBool(index)) taps_[index - prm::k_pr_prev].fetch_add(1);
 			return;
 		}
+		if (prm::k_md_b_prev >= 0 && index >= prm::k_md_b_prev && index < prm::k_md_b_prev + cm::ModulesUi::kButtons) { // the MODULES page's buttons: counted
+			if (getBool(index)) mdTaps_[index - prm::k_md_b_prev].fetch_add(1);
+			return;
+		}
 		if (index == prm::k_clear) { // counted too: the button lets go the moment it is touched
 			if (getBool(index)) clearTaps_.fetch_add(1);
 			return;
@@ -215,6 +220,7 @@ public:
 			out = presets_.text(index == prm::k_kb_name ? cm::PresetUi::kName : index == prm::k_pr_info ? cm::PresetUi::kInfo : index - prm::k_pr_row0);
 			return true;
 		}
+		if (prm::k_md_sel >= 0 && formatModules(index, out)) return true;
 		if (index == prm::k_status) {
 			std::lock_guard<std::mutex> l(statusMu_);
 			out = status_;
@@ -1208,6 +1214,14 @@ private:
 				if (getInt(i) != first_) scrollTo(getInt(i));
 			} else if (i == prm::k_pr_sel) {
 				presets_.pickRow(getInt(i) - 1);
+			} else if (prm::k_md_sel >= 0 && i == prm::k_md_sel) {
+				modules_.pickRow(getInt(i));
+			} else if (prm::k_md_sel >= 0 && i == prm::k_md_show) {
+				modules_.setShow(getInt(i));
+			} else if (prm::k_md_sel >= 0 && i == prm::k_md_fam) {
+				modules_.setFamily(getInt(i));
+			} else if (prm::k_md_sel >= 0 && i == prm::k_md_type) {
+				modules_.setType(getInt(i));
 			} else if (i == prm::k_focus_req) {
 				const int v = getInt(i) - 1;
 				if (v >= 0 && v / lay::kBanks < NV && colSlot_[v / lay::kBanks] >= 0) setFocus(colSlot_[v / lay::kBanks], v % lay::kBanks);
@@ -1306,6 +1320,15 @@ private:
 		in.library = mpc::detail::libraryPath();
 		xplkit::retargetPresets(in.folder, in.library); // a folder copied by hand still has the SDK's placeholder
 		presets_.init(in);
+		if (prm::k_md_sel >= 0) { // the MODULES page (ModularMPC only)
+			modules_.inRack = [this](const std::string &id) {
+				int n = 0;
+				for (int s = 0; s < lay::kSlots; ++s)
+					if (const lay::Type *c = card(s)) n += id == c->id;
+				return n;
+			};
+			modules_.init(in.folder);
+		}
 		presets_.snapshot = [this] {
 			std::vector<xplkit::Value> v;
 			for (int i = 0; i < prm::kNum; ++i) {
@@ -1331,6 +1354,48 @@ private:
 			loadExtraState(reinterpret_cast<const uint8_t *>(extra.data()), extra.size());
 			return true;
 		};
+	}
+
+	// the formatted text of the MODULES page's labels (the display string of an int parameter)
+	bool formatModules(int index, std::string &out) const
+	{
+		const int t0 = prm::k_md_t_allow;
+		if (index >= t0 && index < t0 + cm::ModulesUi::kTexts) { out = modules_.text(0, index - t0); return true; }
+		struct G { int first, n, kind; };
+		for (const G &g : {G{prm::k_md_name0, cm::ModulesUi::kRows, 1}, G{prm::k_md_meta0, cm::ModulesUi::kRows, 2}, G{prm::k_md_fname0, cm::ModulesUi::kFam, 3},
+		                   G{prm::k_md_fcnt0, cm::ModulesUi::kFam, 4}, G{prm::k_md_tcnt0, cm::ModulesUi::kType, 5}})
+			if (index >= g.first && index < g.first + g.n) { out = modules_.text(g.kind, index - g.first); return true; }
+		return false;
+	}
+
+	void modulesTick(long long now)
+	{
+		for (int b = 0; b < cm::ModulesUi::kButtons; ++b) {
+			if (!mdTaps_[b].exchange(0) || now - mdLastTap_[b] < 150) continue; // (a touch can arrive twice)
+			mdLastTap_[b] = now;
+			modules_.button(b);
+		}
+		if (now - mdRefreshed_ > 1500) { mdRefreshed_ = now; modules_.rackChanged(); } // (the "in my rack" counts)
+		if (!modules_.takeChanged()) return;
+		mdCounter_ = (mdCounter_ + 1) % 1024;
+		for (int i = 0; i < cm::ModulesUi::kTexts; ++i) pushValue(prm::k_md_t_allow + i, float(mdCounter_));
+		for (int r = 0; r < cm::ModulesUi::kRows; ++r) {
+			pushValue(prm::k_md_name0 + r, float(mdCounter_));
+			pushValue(prm::k_md_meta0 + r, float(mdCounter_));
+			pushValue(prm::k_md_state0 + r, float(modules_.state(r)));
+			pushValue(prm::k_md_tcol0 + r, float(modules_.typeColour(r)));
+		}
+		for (int f = 0; f < cm::ModulesUi::kFam; ++f) {
+			pushValue(prm::k_md_fname0 + f, float(mdCounter_));
+			pushValue(prm::k_md_fcnt0 + f, float(mdCounter_));
+			pushValue(prm::k_md_fcol0 + f, float(modules_.famColour(f)));
+		}
+		for (int t = 0; t < cm::ModulesUi::kType; ++t) pushValue(prm::k_md_tcnt0 + t, float(mdCounter_));
+		pushValue(prm::k_md_sel, float(modules_.selRow()));
+		pushValue(prm::k_md_bar, float(modules_.bar()));
+		pushValue(prm::k_md_thumb, float(modules_.thumb()));
+		pushValue(prm::k_md_pending, float(modules_.pending()));
+		namesDirty_.store(true);
 	}
 
 	void presetTick(long long now)
@@ -1406,6 +1471,7 @@ private:
 			handleDirty();
 			sendCv();
 			presetTick(now);
+			if (prm::k_md_sel >= 0) modulesTick(now);
 			edgeTick();
 			if (now - lastLed >= 100) {
 				lastLed = now;
@@ -1478,6 +1544,10 @@ private:
 	static constexpr int kTaps = cm::PresetUi::kButtons + cm::PresetUi::kKeys;
 	cm::PresetUi presets_;
 	std::atomic<unsigned> taps_[kTaps] = {};
+	cm::ModulesUi modules_;                                  // the MODULES page (ModularMPC)
+	std::atomic<unsigned> mdTaps_[cm::ModulesUi::kButtons] = {};
+	long long mdLastTap_[cm::ModulesUi::kButtons] = {}, mdRefreshed_ = 0;
+	int mdCounter_ = 0;
 	long long lastTap_[kTaps] = {};
 	std::atomic<bool> closeKeyboard_{false}, tellHost_{false};
 	std::vector<Cable> pending_; // patchMu_: a loaded state's cables, until its modules are in

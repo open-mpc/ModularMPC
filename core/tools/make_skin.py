@@ -16,6 +16,7 @@ ROOT = os.path.abspath(os.environ.get("PACK", os.getcwd()))      # the pack's fo
 sys.path[:0] = [CORE, os.path.join(ROOT, "tools")]
 import draw
 import brandmark
+import modules_page
 import pack as PACK
 from cards import CARDS, STRIP, PX as CARD_PX, UNIT_PX, CARD_H_PX, STRIP_H_PX
 from pack import SINGLES, shown_name
@@ -177,6 +178,7 @@ def full_params(types):
     P += preset_params()
     if PAGED:                    # (after the preset page's: not saved in presets)
         P += [("pk_view", "int", (0, PK_VIEWS - 1, 0)), ("pk_pick", "int", (0, len(types) + 1, 0))]
+        P += modules_page.parameters()
     P.append(("locked", "bool", 0))              # set by the plugin: the cable views are on, the controls under them are not
     for n in range(NTAG):                        # the number tags on a cable's two ends: where, and whether shown
         for e in "ab":
@@ -1574,6 +1576,11 @@ def main():
 
     # the SETTINGS tab
     settings = settings_tab(P, lamp, len(picker_menu(installed)))
+    modules_tab = None
+    if PAGED:      # the combined rack's MODULES tab (core/tools/modules_page.py; the plugin side is core/src/modules_ui.h)
+        fams = [(f, modules_page.family_colour(f)) for f in dict.fromkeys(brand(m["type"]) for m in mine)]
+        assert len(fams) < modules_page.NFAM, "more families than the MODULES page has rows"
+        modules_tab = modules_page.tab(P, save, [m["type"] for m in mine], lambda t: os.path.join(OUT, arts[t]), fams)
 
     # cables
     cable_layer = []
@@ -1633,7 +1640,7 @@ def main():
     replacements += [{"key": P[p[0]], "value": ["Off", "On"]} for p in params if p[1] == "bool"]
     DEFS["knob overlay"] = component([entry("overlay", "KnobOverlay", "__KNOB__", "0 0 1280 800", focus="Yes")])
     tabs = [{"version": 1, "tabName": n, "fnKeyIndex": i, "fnKeySubIndex": 0,
-             "componentDefinition": component(w, background=bg("ff141414")), "qlinkBoundsData": []} for i, (n, w) in enumerate((("RACK", kids), ("SETTINGS", settings)))]
+             "componentDefinition": component(w, background=bg("ff141414")), "qlinkBoundsData": []} for i, (n, w) in enumerate((("RACK", kids), ("SETTINGS", settings)) + ((("MODULES", modules_tab),) if modules_tab else ()))]
     tui = {"pageData": {"version": 1, "componentDefinitions": {"version": 2, "importFiles": [],
                                                                  "localComponentDefinitions": [{"key": kk, "value": v} for kk, v in DEFS.items()]},
                         "replacementStrings": replacements, "info": {"version": 1, "type": "CompleteDescription"}, "tabs": tabs}}
@@ -1662,7 +1669,9 @@ def main():
     h.append("};")
     for name in ("status", "patching", "cables", "map", "scroll", "prev", "next", "tcx", "tcy", "drag_x", "drag_y", "drag_col", "clear", "quality",
                  "pv00", "hv0", "out_level", "limit", "focus_req", "bv00", "cnv", "bg00x", "cn0x", "q01", "w00", "s00_module", "v0_module", "x_j01",
-                 "p0_000x", "h0_00x", "ui_open", "pview", "kb_open", "kb_name", "pr_sel", "pr_info", "pr_row0", "pr_prev", "kb_k00", "qnums", "pk_view", "pk_pick", "locked", "tg00ax"):
+                 "p0_000x", "h0_00x", "ui_open", "pview", "kb_open", "kb_name", "pr_sel", "pr_info", "pr_row0", "pr_prev", "kb_k00", "qnums", "pk_view", "pk_pick", "locked", "tg00ax",
+                 "md_sel", "md_show", "md_fam", "md_type", "md_b_prev", "md_t_allow", "md_name0", "md_meta0", "md_state0", "md_tcol0", "md_fname0", "md_fcnt0",
+                 "md_fcol0", "md_tcnt0", "md_bar", "md_thumb", "md_pending"):
         h.append("constexpr int k_%s = %d;" % (name, pid.get(name, -1)))
     h += ["constexpr int kSlotStride = %d, kViewStride = %d;" % (pid["s01_module"] - pid["s00_module"], pid["v1_module"] - pid["v0_module"]),
           "constexpr int kViewJackOffset = %d, kViewLampOffset = %d, kViewLamps = %d;" % (pid["v0_j01"] - pid["v0_module"], pid["v0_l1"] - pid["v0_module"], NLAMP), "} // namespace prm", ""]
@@ -1675,6 +1684,8 @@ def main():
          "constexpr bool kWholeWide = %s;                          // cards of 3 units and up start on whole-unit columns" % ("true" if WHOLE_WIDE else "false"),
          "constexpr float kColW = %d.f, kCardH = %d.f, kStripY = %d.f, kPageW = %d.f, kPageH = %d.f, kHitR = %.1ff;" % (COLW, CARD_H, STRIP_Y, PAGE_W, PAGE_H, HIT_R),
          "constexpr int kColours = %d, kDirs = %d, kPool = %d, kHeld = %d, kStripJacks = %d, kChunks = %d, kTags = %d;" % (NC, NDIR, POOL, HELD, len(strip_layout), CHUNKS, NTAG),
+         "constexpr int kMdRows = %d, kMdFam = %d, kMdType = %d, kMdShow = %d;       // the MODULES page (ModularMPC): rows, family rows, type rows, quick filters" % (
+             modules_page.ROWS if PAGED else 0, modules_page.NFAM if PAGED else 0, modules_page.NTYPE if PAGED else 0, modules_page.NSHOW if PAGED else 0),
          "constexpr int kFrSingle = %d, kFrPlain = %d, kFrStack = %d, kFrStackPlain = %d, kFrHover = %d, kFrSel = %d, kFrCan = %d, kFrames = %d;"
          % (FR_SINGLE, FR_PLAIN, FR_STACK, FR_STACKP, FR_HOVER, FR_SEL, FR_CAN, NFR),
          "enum CtlKind { kSlider, kKnob, kSwitch, kButton };",

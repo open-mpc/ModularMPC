@@ -1,0 +1,108 @@
+// The MODULES page through the plugin: filters and pages, the selected module's detail, the queue and the allowance, and apply writing
+// the skin and rackset.txt. Drives the parameters the page's widgets drive and reads the texts its labels show.
+//   ./build/modules_page_test <plugin .so> <folder with Store/ and Plugin Skins/>
+#include <dlfcn.h>
+#include <chrono>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <string>
+#include <thread>
+#include <vector>
+
+#include "mpc_vst2_abi.h"
+#include "layout.h"
+#include "params.h"
+
+static int fails = 0;
+static void check(const char *what, bool ok, const std::string &got = "")
+{
+	std::printf("%s %-62s %s\n", ok ? "PASS" : "FAIL", what, got.c_str());
+	fails += !ok;
+}
+static void sleepMs(int ms) { std::this_thread::sleep_for(std::chrono::milliseconds(ms)); }
+static VstIntPtr host(AEffect *, VstInt32 op, VstInt32, VstIntPtr, void *, float) { return op == audioMasterVersion ? 2400 : 0; }
+static AEffect *e;
+static int idx(const char *id)
+{
+	for (int i = 0; i < prm::kNum; ++i)
+		if (!std::strcmp(prm::kDefs[i].id, id)) return i;
+	std::printf("no parameter %s\n", id);
+	std::exit(1);
+}
+static std::string text(const std::string &id)
+{
+	char b[256] = {};
+	e->dispatcher(e, effGetParamDisplay, idx(id.c_str()), 0, b, 0);
+	return b;
+}
+static int num(const char *id) { return int(std::lround(e->getParameter(e, idx(id)) * float(prm::kDefs[idx(id)].count - 1))); }
+static void setInt(const char *id, int v) { e->setParameter(e, idx(id), float(v) / float(prm::kDefs[idx(id)].count - 1)); sleepMs(150); }
+static void tap(const char *id) { e->setParameter(e, idx(id), 1.f); sleepMs(60); e->setParameter(e, idx(id), 0.f); sleepMs(400); }
+static bool has(const std::string &s, const char *x) { return s.find(x) != std::string::npos; }
+
+int main(int argc, char **argv)
+{
+	if (argc < 3) return 2;
+	setenv("MPC_PLUGIN_FOLDER", argv[2], 1);
+	void *h = dlopen(argv[1], RTLD_NOW);
+	if (!h) { std::printf("dlopen: %s\n", dlerror()); return 1; }
+	e = reinterpret_cast<AEffect *(*)(audioMasterCallback)>(dlsym(h, "VSTPluginMain"))(host);
+	e->dispatcher(e, effOpen, 0, 0, nullptr, 0);
+	e->dispatcher(e, effSetSampleRate, 0, 0, nullptr, 48000.f);
+	e->dispatcher(e, effMainsChanged, 0, 1, nullptr, 0);
+	sleepMs(600);
+
+	check("the page's parameters exist", prm::k_md_sel >= 0 && lay::kMdRows == 8);
+	check("the allowance: all 43 types installed", has(text("md_t_allow"), "43 of 64 types"), text("md_t_allow"));
+	check("the bar follows", num("md_bar") == 43);
+	check("rows use the common abbreviations; a long one is cut at 31", text("md_name0") == "110 - VCO, VCF and VCA" && text("md_t_title") == "110 - VCO, VCF and VCA" && text("md_name1") == "112 - Dual VCO" && text("md_name6") == "140 - Dual Envelope...", text("md_name0"));
+	check("its meta line: family, type, width", text("md_meta0") == "SYS-M100 / Oscillators / 3 u", text("md_meta0"));
+	check("the first module is selected and described", num("md_sel") == 1 && has(text("md_t_title"), "110 - VCO") && has(text("md_t_text0"), "complete voice"), text("md_t_title"));
+	check("its action is Remove", text("md_t_act_txt") == "Remove", text("md_t_act_txt"));
+	check("the family list: All, then each family with a count", text("md_fname0") == "All families" && text("md_fname1") == "SYS-M100" && text("md_fcnt1") == "21" && text("md_fname2") == "BASICS" && text("md_fname3") == "SYS-55", text("md_fname1") + " " + text("md_fcnt1"));
+	check("the type counts", text("md_tcnt0") == "43" && text("md_tcnt2") == "9", text("md_tcnt2"));
+
+	// filters: family, then type
+	setInt("md_fam", 2);
+	check("family BASICS: its first module", has(text("md_name0"), "KEYS - Poly MIDI to CV"), text("md_name0"));
+	check("and a page of six", text("md_t_page") == "1 / 1" && text("md_name5") != "" && text("md_name6") == "", text("md_t_page"));
+	setInt("md_fam", 0);
+	setInt("md_type", 2);
+	check("type Filters: nine modules, two pages", text("md_t_page") == "1 / 2", text("md_t_page"));
+	setInt("md_type", 0);
+	check("pages: 43 modules, 8 a page: 6 pages", text("md_t_page") == "1 / 6", text("md_t_page"));
+	tap("md_b_next");
+	check("next page", text("md_t_page") == "2 / 6", text("md_t_page"));
+	tap("md_b_prev");
+	check("previous page", text("md_t_page") == "1 / 6");
+
+	// the queue: remove one, install none (all are in), then the count and apply
+	setInt("md_sel", 2);
+	check("tapping a row selects it", has(text("md_t_title"), "112 - Dual VCO"), text("md_t_title"));
+	tap("md_b_act");
+	check("Remove queues it: the row shows it, one change waiting", num("md_state1") == 3 && has(text("md_t_note"), "1 change"), text("md_t_note"));
+	check("the allowance counts it", has(text("md_t_allow"), "42 of 64") && num("md_pending") == 1, text("md_t_allow"));
+	check("the action becomes Keep", text("md_t_act_txt") == "Keep");
+	tap("md_b_act");
+	check("Keep cancels", num("md_state1") == 1 && num("md_pending") == 0);
+	tap("md_b_act");
+	setInt("md_show", 4);
+	check("Show: Queued lists just that", has(text("md_name0"), "112 - Dual VCO") && text("md_name1") == "", text("md_name0"));
+	setInt("md_show", 0);
+	tap("md_b_clear");
+	check("Clear empties the queue", num("md_pending") == 0 && num("md_state1") == 1);
+	tap("md_b_act");
+	tap("md_b_apply");
+	sleepMs(300);
+	check("Apply: the page says to re-add", has(text("md_t_note"), "Re-add"), text("md_t_note"));
+	check("and 42 are installed", has(text("md_t_allow"), "42 of 64"), text("md_t_allow"));
+	setInt("md_show", 2);
+	check("Show: Available lists the removed one", has(text("md_name0"), "112 - Dual VCO") && text("md_t_act_txt") == "Install", text("md_name0"));
+	e->dispatcher(e, effMainsChanged, 0, 0, nullptr, 0);
+	e->dispatcher(e, effClose, 0, 0, nullptr, 0);
+	dlclose(h);
+	std::printf("%s\n", fails ? "FAILED" : "PASSED");
+	return fails ? 1 : 0;
+}

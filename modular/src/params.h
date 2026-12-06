@@ -3,7 +3,7 @@
 namespace prm {
 enum Kind { kInt, kChoice, kBool, kFloat, kFrame, kPuck };
 struct Def { const char *id; Kind kind; int count; };
-constexpr int kNum = 3151;
+constexpr int kNum = 3240;
 constexpr Def kDefs[kNum] = {
   {"status", kInt, 1024},
   {"patching", kChoice, 3},
@@ -3011,6 +3011,95 @@ constexpr Def kDefs[kNum] = {
   {"qnums", kBool, 0},
   {"pk_view", kInt, 64},
   {"pk_pick", kInt, 66},
+  {"md_sel", kInt, 9},
+  {"md_show", kInt, 5},
+  {"md_fam", kInt, 6},
+  {"md_type", kInt, 9},
+  {"md_b_prev", kBool, 0},
+  {"md_b_next", kBool, 0},
+  {"md_b_act", kBool, 0},
+  {"md_b_apply", kBool, 0},
+  {"md_b_clear", kBool, 0},
+  {"md_t_allow", kInt, 1024},
+  {"md_t_note", kInt, 1024},
+  {"md_t_apply_txt", kInt, 1024},
+  {"md_t_act_txt", kInt, 1024},
+  {"md_t_page", kInt, 1024},
+  {"md_t_title", kInt, 1024},
+  {"md_t_title2", kInt, 1024},
+  {"md_t_sub", kInt, 1024},
+  {"md_t_text0", kInt, 1024},
+  {"md_t_text1", kInt, 1024},
+  {"md_t_text2", kInt, 1024},
+  {"md_t_text3", kInt, 1024},
+  {"md_t_ctl", kInt, 1024},
+  {"md_t_in", kInt, 1024},
+  {"md_t_out", kInt, 1024},
+  {"md_t_rack", kInt, 1024},
+  {"md_t_cost", kInt, 1024},
+  {"md_t_state", kInt, 1024},
+  {"md_name0", kInt, 1024},
+  {"md_name1", kInt, 1024},
+  {"md_name2", kInt, 1024},
+  {"md_name3", kInt, 1024},
+  {"md_name4", kInt, 1024},
+  {"md_name5", kInt, 1024},
+  {"md_name6", kInt, 1024},
+  {"md_name7", kInt, 1024},
+  {"md_meta0", kInt, 1024},
+  {"md_meta1", kInt, 1024},
+  {"md_meta2", kInt, 1024},
+  {"md_meta3", kInt, 1024},
+  {"md_meta4", kInt, 1024},
+  {"md_meta5", kInt, 1024},
+  {"md_meta6", kInt, 1024},
+  {"md_meta7", kInt, 1024},
+  {"md_state0", kInt, 4},
+  {"md_state1", kInt, 4},
+  {"md_state2", kInt, 4},
+  {"md_state3", kInt, 4},
+  {"md_state4", kInt, 4},
+  {"md_state5", kInt, 4},
+  {"md_state6", kInt, 4},
+  {"md_state7", kInt, 4},
+  {"md_tcol0", kInt, 9},
+  {"md_tcol1", kInt, 9},
+  {"md_tcol2", kInt, 9},
+  {"md_tcol3", kInt, 9},
+  {"md_tcol4", kInt, 9},
+  {"md_tcol5", kInt, 9},
+  {"md_tcol6", kInt, 9},
+  {"md_tcol7", kInt, 9},
+  {"md_fname0", kInt, 1024},
+  {"md_fname1", kInt, 1024},
+  {"md_fname2", kInt, 1024},
+  {"md_fname3", kInt, 1024},
+  {"md_fname4", kInt, 1024},
+  {"md_fname5", kInt, 1024},
+  {"md_fcnt0", kInt, 1024},
+  {"md_fcnt1", kInt, 1024},
+  {"md_fcnt2", kInt, 1024},
+  {"md_fcnt3", kInt, 1024},
+  {"md_fcnt4", kInt, 1024},
+  {"md_fcnt5", kInt, 1024},
+  {"md_fcol0", kInt, 9},
+  {"md_fcol1", kInt, 9},
+  {"md_fcol2", kInt, 9},
+  {"md_fcol3", kInt, 9},
+  {"md_fcol4", kInt, 9},
+  {"md_fcol5", kInt, 9},
+  {"md_tcnt0", kInt, 1024},
+  {"md_tcnt1", kInt, 1024},
+  {"md_tcnt2", kInt, 1024},
+  {"md_tcnt3", kInt, 1024},
+  {"md_tcnt4", kInt, 1024},
+  {"md_tcnt5", kInt, 1024},
+  {"md_tcnt6", kInt, 1024},
+  {"md_tcnt7", kInt, 1024},
+  {"md_tcnt8", kInt, 1024},
+  {"md_bar", kInt, 65},
+  {"md_thumb", kInt, 65},
+  {"md_pending", kInt, 2},
   {"locked", kBool, 0},
   {"tg00ax", kPuck, 0},
   {"tg00ay", kPuck, 0},
@@ -3199,8 +3288,25 @@ constexpr int k_kb_k00 = 2962;
 constexpr int k_qnums = 3003;
 constexpr int k_pk_view = 3004;
 constexpr int k_pk_pick = 3005;
-constexpr int k_locked = 3006;
-constexpr int k_tg00ax = 3007;
+constexpr int k_locked = 3095;
+constexpr int k_tg00ax = 3096;
+constexpr int k_md_sel = 3006;
+constexpr int k_md_show = 3007;
+constexpr int k_md_fam = 3008;
+constexpr int k_md_type = 3009;
+constexpr int k_md_b_prev = 3010;
+constexpr int k_md_t_allow = 3015;
+constexpr int k_md_name0 = 3033;
+constexpr int k_md_meta0 = 3041;
+constexpr int k_md_state0 = 3049;
+constexpr int k_md_tcol0 = 3057;
+constexpr int k_md_fname0 = 3065;
+constexpr int k_md_fcnt0 = 3071;
+constexpr int k_md_fcol0 = 3077;
+constexpr int k_md_tcnt0 = 3083;
+constexpr int k_md_bar = 3092;
+constexpr int k_md_thumb = 3093;
+constexpr int k_md_pending = 3094;
 constexpr int kSlotStride = 33, kViewStride = 97;
 constexpr int kViewJackOffset = 33, kViewLampOffset = 81, kViewLamps = 16;
 } // namespace prm
