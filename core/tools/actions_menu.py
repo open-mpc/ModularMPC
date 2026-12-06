@@ -4,14 +4,15 @@ act_open is 1; Undo and Redo are greyed (a covering picture) while act_undo_ok /
 from PIL import Image, ImageDraw
 
 import studio
-from compose_skin import B_, image, button
-from uikit import SS, rr, tx, hair, fin, hexcol
+from compose_skin import B_, image, button, label
+from uikit import SS, rr, tx, hair, fin, hexcol, lh
 
 W, ROW_H, PAD = 300, 64, 10
 ROWS = ("Patch mode", "Undo", "Redo")
 
 def parameters():
-    return [("act_open", "bool", 0), ("act_b_undo", "bool", 0), ("act_b_redo", "bool", 0), ("act_undo_ok", "bool", 0), ("act_redo_ok", "bool", 0)]
+    return [("act_open", "bool", 0), ("act_b_undo", "bool", 0), ("act_b_redo", "bool", 0), ("act_undo_ok", "bool", 0), ("act_redo_ok", "bool", 0),
+            ("probe_open", "bool", 0), ("probe_t1", "int", (0, 1023, 0)), ("probe_t2", "int", (0, 1023, 0))]
 
 def _panel(h):
     im = Image.new("RGBA", (W * SS, h * SS), (0, 0, 0, 0))
@@ -64,3 +65,17 @@ def widgets(P, save, right, bottom_y):
             ok = P["act_undo_ok" if i == 1 else "act_redo_ok"]
             out.append(image("actions %s off" % name.lower(), save(_off(rw, ROW_H), "act_dim.png"), box, ind=show + ["IndexedEnabling/0/2/" + ok]))
     return out
+
+
+PROBE = (330, 8, 620, 72)
+
+def probe_widgets(P, save):
+    """The signal probe: a small panel at the top while a jack is picked, with its name and voltage (the plugin writes both lines)."""
+    x, y, w, h = PROBE
+    show = ["IndexedEnabling/1/2/" + P["probe_open"]]
+    im = Image.new("RGBA", (w * SS, h * SS), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    rr(d, (1, 1, w - 1, h - 1), 12, fill=studio.PANEL + (245,), line=studio.ACCENT)
+    return [image("probe panel", save(fin(im, w, h), "probe_panel.png"), B_(x, y, w, h), ind=show),
+            label(P["probe_t1"], B_(x + 20, y + 6, w - 40, 34), lh(19), hexcol(studio.TEXT), ind=show),
+            label(P["probe_t2"], B_(x + 20, y + 38, w - 40, 28), lh(16), hexcol((214, 214, 218)), ind=show, weight="Regular")]

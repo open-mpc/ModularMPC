@@ -226,6 +226,7 @@ public:
 			return true;
 		}
 		if (prm::k_md_sel >= 0 && formatModules(index, out)) return true;
+		if (prm::k_probe_open >= 0 && formatProbe(index, out)) return true;
 		if (index == prm::k_status) {
 			std::lock_guard<std::mutex> l(statusMu_);
 			out = status_;
@@ -306,6 +307,27 @@ public:
 		rack_.prepare(sampleRate);
 	}
 
+	// The signal probe (a picked jack's voltage): while one is picked, run in 16-sample steps and note the jack's voltage after each.
+	void runBlock(float *l, float *r, int n)
+	{
+		const int j = probe_.load(std::memory_order_relaxed);
+		if (j < 0) { rack_.process(l, r, n); return; }
+		if (probeReset_.exchange(false, std::memory_order_relaxed)) { probeMin_ = 1e9f; probeMax_ = -1e9f; }
+		const cm::Module *m = rack_.get(j / NJ);
+		const int idx = j % NJ;
+		for (int at = 0; at < n; at += 16) {
+			const int k = std::min(16, n - at);
+			rack_.process(l + at, r + at, k);
+			if (m && idx < int(m->jacks.size())) {
+				const cm::Jack &jk = m->jacks[size_t(idx)];
+				const float v = float(jk.isOutput ? jk.out : jk.readVoice(0));
+				probeLast_.store(v, std::memory_order_relaxed);
+				if (v < probeMin_.load(std::memory_order_relaxed)) probeMin_.store(v, std::memory_order_relaxed);
+				if (v > probeMax_.load(std::memory_order_relaxed)) probeMax_.store(v, std::memory_order_relaxed);
+			}
+		}
+	}
+
 	void process(mpc::ProcessContext &ctx) override
 	{
 		float *l = ctx.outputs[0], *r = ctx.numOutputs > 1 ? ctx.outputs[1] : ctx.outputs[0];
@@ -319,7 +341,7 @@ public:
 		for (int e = 0; e <= ctx.numMidiEvents; ++e) {
 			const int until = e < ctx.numMidiEvents ? std::clamp(ctx.midi[e].sampleOffset, at, ctx.numFrames) : ctx.numFrames;
 			if (until > at)
-				rack_.process(l + at, r + at, until - at);
+				runBlock(l + at, r + at, until - at);
 			at = until;
 			if (e < ctx.numMidiEvents)
 				midi(ctx.midi[e]);
@@ -1422,6 +1444,41 @@ private:
 		pushed_[size_t(i)] = -1.f;
 		pushValue(i, plain);
 	}
+	// the probe panel: the picked jack, its name, its voltage now and over the last tenth of a second
+	void probeTick(long long now)
+	{
+		const int j = sel_ >= 0 && jackExists(sel_) ? sel_ : -1;
+		if (j != probeShown_) { // picked or dropped: start a fresh reading
+			probeShown_ = j;
+			probe_.store(j);
+			probeReset_.store(true);
+			pushValue(prm::k_probe_open, j >= 0 ? 1.f : 0.f);
+			probeAt_ = 0;
+		}
+		if (j < 0 || now - probeAt_ < 100) return;
+		probeAt_ = now;
+		const float last = probeLast_.load(), lo = probeMin_.load(), hi = probeMax_.load();
+		probeReset_.store(true);
+		char b[96];
+		const bool any = hi >= lo;
+		std::snprintf(b, sizeof b, "%+.2f V   min %+.2f  max %+.2f", double(last), double(any ? lo : last), double(any ? hi : last));
+		{
+			std::lock_guard<std::mutex> l(probeMu_);
+			probeText_[0] = jackName(j) + (isOutput(j) ? "  (out)" : "  (in)");
+			probeText_[1] = b;
+		}
+		probeCounter_ = (probeCounter_ + 1) % 1024;
+		pushValue(prm::k_probe_t1, float(probeCounter_));
+		pushValue(prm::k_probe_t2, float(probeCounter_));
+		namesDirty_.store(true);
+	}
+	bool formatProbe(int index, std::string &out)
+	{
+		if (index != prm::k_probe_t1 && index != prm::k_probe_t2) return false;
+		std::lock_guard<std::mutex> l(probeMu_);
+		out = probeText_[index == prm::k_probe_t2 ? 1 : 0].substr(0, 31);
+		return true;
+	}
 	void closeActions() { if (prm::k_act_open >= 0) pushValue(prm::k_act_open, 0.f); }
 	void actionsTick() // the menu's Undo and Redo are greyed when there is nothing to step to
 	{
@@ -1545,7 +1602,7 @@ private:
 			sendCv();
 			presetTick(now);
 			if (prm::k_md_sel >= 0) modulesTick(now);
-			if (prm::k_act_open >= 0) actionsTick();
+			if (prm::k_act_open >= 0) { actionsTick(); probeTick(now); }
 			edgeTick();
 			if (now - lastLed >= 100) {
 				lastLed = now;
@@ -1613,6 +1670,13 @@ private:
 	std::atomic<bool> namesDirty_{false}, resync_{false};
 	std::atomic<unsigned> lamps_[NS] = {};
 	std::atomic<int> clearTaps_{0}, undoTaps_{0}, redoTaps_{0};
+	std::atomic<int> probe_{-1};                              // the jack being probed (a global jack number), or -1
+	std::atomic<float> probeLast_{0.f}, probeMin_{1e9f}, probeMax_{-1e9f};
+	std::atomic<bool> probeReset_{false};
+	std::mutex probeMu_;
+	std::string probeText_[2];
+	long long probeAt_ = 0;
+	int probeCounter_ = 0, probeShown_ = -2;
 	std::vector<Hist> undo_, redo_;                          // patchMu_
 	int undoOk_ = -1, redoOk_ = -1;                          // what the menu last showed
 	std::atomic<unsigned> blocks_{0};

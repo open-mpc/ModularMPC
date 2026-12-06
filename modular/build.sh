@@ -50,4 +50,9 @@ if [ "$1" = "test" ]; then
 	g++ -std=c++17 -O1 -I "$SDK/framework" -I src tests/undo_test.cpp -o build/undo_test -ldl
 	./build/undo_test $SO $PWD/$M > build/undo_test.log || { grep -v ^PASS build/undo_test.log; exit 1; }
 	tail -1 build/undo_test.log
+	# the signal probe
+	rm -rf $M && mkdir -p $M && cp -r store $M/Store && cp -r skins $M/"Plugin Skins"
+	g++ -std=c++17 -O1 -I "$SDK/framework" -I src tests/probe_test.cpp -o build/probe_test -ldl
+	./build/probe_test $SO $PWD/$M > build/probe_test.log || { grep -v ^PASS build/probe_test.log; exit 1; }
+	tail -1 build/probe_test.log
 fi
