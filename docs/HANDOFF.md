@@ -1,6 +1,57 @@
-# ModularMPC: plan and handoff (2026-12-05)
+# ModularMPC: plan and handoff (updated 2026-12-06)
 
 Start here to resume ModularMPC work. SYSM-100's own state and history: [`sysm-100/docs/HANDOFF.md`](../sysm-100/docs/HANDOFF.md).
+
+## Where it stands (2026-12-06, head `e245979` + this file)
+
+Three plugins build from one core, and all pass their PC tests:
+
+| Plugin | Folder (uid) | What | On the Live III |
+| --- | --- | --- | --- |
+| SYSM-100 | `sysm-100/` (CnM1) | the 100M family | build of 2026-12-06 (Q-Link numbers switch, picker lamps); **no CV code change visible** |
+| BASICS | `basics/` (MMBs) | KEYS, VCO, VCF, ADSR, VCA, CV OUT | build of 2026-12-06 **without CV OUT** (studio look, half-width cards) |
+| ModularMPC | `modular/` (MMPC) | both families, paged filtered picker, 36 presets | first install 2026-12-06, **without CV OUT** |
+
+The 2026-12-06 install was verified file by file, with no MPC restart. **The user has not yet reported on it.** The old SYSM-100
+(before module ids) is at `/nvme/sysm100-old/SYSM-100-before-step2` on the device.
+
+## Next, in order
+
+1. **Deploy CV OUT** (BASICS and ModularMPC) when the user says so, then the first measurement (below).
+2. **Collect the device verdict** on the 2026-12-06 builds:
+   - ModularMPC: load time, tab switch, picker filters and pages, a mixed rack, the theme and the empty slots' blur on screen.
+   - BASICS: the five cards on one screen; are the small CV amount knobs (and CV OUT's nine-position PORT switches, about 21 px
+     a position) easy enough to touch? Chords and CPU.
+   - SYSM-100: a project saved with the old build comes back; the Q-Link numbers switch.
+3. **Plan step 3 part 3:** install / remove modules, the skin rebuilt on the device (`layout.h` must become data). Then step 4.
+
+## CV OUT (built 2026-12-06, PC-tested only)
+
+`core/src/cm/cvout.h` (module), `core/src/cv_port.h` (sender), `core/tests/cv_test.cpp`, manual in
+[`basics/README.md`](../basics/README.md). Four inputs; per channel PORT (off, 1-8) and MODE (CV 0-5 V, GATE, BIP = +2.5 V).
+Sent from the plugin's worker thread (every 4 ms, on change) to MPC's `Private` rawmidi output as `BF 2n hi BF 2n+1 lo`
+(14 bit; format and slot 0 from mpc-vst-plugins `docs/CV_OUTPUTS.md`). Nothing is opened until a port is chosen; released ports
+and a closing plugin send 0 V. Tests catch the bytes with `MMPC_CV_SINK=<file>`.
+
+- **Read on the Live III (read only, 2026-12-06):** `Private` is on card 0 (`III`); MPC's two write handles on `midiC0D0` have
+  O_APPEND set (fdinfo flags `02406001`), so a second writer opening in append mode should be let in.
+- **Not verified:** that our open succeeds on the device; anything at a jack. We have never written to the port, and it also
+  carries MPC's panel traffic.
+- **First measurement:** project saved, monitors down, nothing sensitive on the CV jacks. Add CV OUT, PORT 1, MODE BIP, nothing
+  patched: expect about 2.5 V on one jack. Check the plugin's log (`cv: open: hw:...`), that pads, lights and screen behave, then
+  walk PORT 2-8 for the slot-to-jack map; CV mode with a KEYS or ADSR source for range and linearity; GATE for timing.
+  Never share a port with a CV track.
+- **Afterwards:** record results (and the O_APPEND finding) in mpc-vst-plugins `docs/CV_OUTPUTS.md` and `docs/NOTES.md` by PR;
+  not done yet. Then pitch calibration (1 V/oct into 0-5 V is about five octaves; the families' 0 V notes differ).
+
+## Looks
+
+- ModularMPC and BASICS: the "studio" theme (`core/tools/studio.py`): near-black, crimson, Titillium Web, a colour per module
+  type; realistic rails and cables in empty slots (inside slightly out of focus) and a case-part bottom row. BASICS' cards are
+  drawn by it too (`CARD_STYLE = "studio"`).
+- SYSM-100 keeps its rendered 100M look. In ModularMPC's picker each family's tiles wear its own look; 100M tiles have a lamp in
+  the type colour.
+- SETTINGS in all three: Q-LINKS NUMBERS shows or hides the badges on the controls (on by default).
 
 ## What it is
 
@@ -12,7 +63,7 @@ A repo of circuit-modelled modular synth families for MPC OS devices (local fold
 - **ModularMPC:** one plugin whose rack mixes modules from every family, with an in-plugin store (like VCV Rack's library) to install
   and remove modules.
 
-Name: the project and the combined plugin are **ModularMPC** (user's choice 2026-12-05; working title before: ModularMPC).
+Name: the project and the combined plugin are **ModularMPC** (user's choice 2026-12-05; working title before: MPC-Rack).
 Note: "MPC" is Akai's trademark; revisit before publishing.
 
 ## Rules (from the user; keep applying)
@@ -82,36 +133,14 @@ half, 1.5 and 2-unit cards anywhere. Grid-snapped panels and a focus view were d
    Manager's approach), install / remove, re-add prompt. A small test catalog first.
 5. **Second family** (a code-named pack after another maker's modular), so racks can mix.
 
-## State: steps 1 and 2 done (2026-12-05, offline only)
+## Done so far
 
-- Step 1: `core/` + `sysm-100/` as pack ([`core/README.md`](../core/README.md)). Verified: skin, `params.h`, `layout.h` and
-  factory presets identical to before; engine and plugin tests pass.
-- Step 2: module registry with ids, categories, descriptions; saves by id (older saves load); Missing module; the 64-place rack
-  profile with the whole-unit rule. Verified: `sysm-100/./build.sh test` (with new identity checks) and `core/tests/rack.sh`.
-  SYSM-100 keeps its own table (25 / 40 / 8); its only change on screen is the missing plate. Rack profile with all of SYSM-100:
-  3556 + 85 widgets.
-- Not on any device. Next test on hardware: install the new SYSM-100, reload a project saved with the old build.
-- Next: step 3. The VCV decision (polyphonic cables, per-module sample rate) is still open: it touches `core/src/cm`, and a
-  change of cable or jack numbering is cheapest before step 3's saves exist.
-- For step 3: the picker needs paging / filters beyond about 19 tiles; `layout.h` is still compiled in, so the on-device skin
-  rebuild must also load the layout at run time.
-
-## Step 3, parts 1 and 2 (2026-12-05, PC only)
-
-[`modular/`](../modular/README.md): the combined ModularMPC plugin (uid MMPC) with both packs compiled in, the rack profile, a
-paged picker with family and type filters, and both factory banks (36 presets, all load and sound in the host test). 4165 + 85
-widgets, TUI.json 3.3 MB, 25 MB installed. Next: part 3, install / remove modules (skin rebuilt on the device; `layout.h` must
-become data), then step 4 (catalog). Open: the families' pitch references differ (see modular/README.md); BASICS was installed
-on the Live III (no restart) and awaits the user's test, as does the updated SYSM-100.
-
-## VCV support (user's decision 2026-12-05: include it)
-
-Done, PC only: polyphonic cables, 1x rate for self-anti-aliasing modules, `MidiPoly`, `core/src/cm/hosted.h` +
-`core/rack-compat/`, and the pack [`basics/`](../basics/README.md) (KEYS, VCO, VCF, ADSR, VCA; own panels). `basics/build.sh
-test` passes (polyphony, save/load, unload); SYSM-100's tests still pass. The zig unload crash from Rack's static objects is
-fixed by a no-op hidden `__cxa_atexit` in the shim. `host_sim test` reports state round-trip failures for screen parameters, as
-for SYSM-100. Not yet: on a device (CPU in the plugin, the poly synth, the 1x rate), MPC-Rack mixing both packs (a mixed rack
-runs at 2x, and the packs' module classes and file names must not clash), lights.
+- Steps 1 and 2: `core/` + packs ([`core/README.md`](../core/README.md)); module registry with ids, saves by id (older SYSM-100
+  saves map over), Missing module, the 64-place rack profile.
+- VCV support (user's decision): polyphonic cables, 1x rate for self-anti-aliasing modules, `MidiPoly`, `cm/hosted.h` +
+  `core/rack-compat/`, the BASICS pack.
+- Step 3 parts 1 and 2: [`modular/`](../modular/README.md) with both packs compiled in, paged picker with family and type filters,
+  both factory banks. About 4,300 widgets, TUI.json 3.4 MB.
 
 ## VCV Rack modules as packs (tested 2026-12-05)
 
@@ -131,24 +160,33 @@ with a ~40-line shim and ran them in SYSM-100's rack on the Live III and the For
 Open questions for the user: catalog hosting; whether ModularMPC is also built for Gen1 (memory); which family comes second; the
 history rewrite for the old device address.
 
+## Open questions for the user
+
+Catalog hosting; whether ModularMPC is also built for Gen1 (memory); which family comes second; the history rewrite that removes
+an old device address from one old commit; the name ("MPC" is Akai's mark). Commit `053c9f2` carries a wrong co-author model name
+(left as is).
+
 ## Where things are
 
 | Path | What |
 | --- | --- |
-| `sysm-100/` | the SYSM-100 plugin: `./build.sh test`, `./render.sh`, `tools/screenshots.sh`; manual in its README |
-| `tests/rack-shim/` | VCV Fundamental modules in SYSM-100's rack: CPU benchmark (command line) |
-| `tests/widget-scale/` | the scale and install tests (installed on the Live III in the Patch Lab slot, uid `S1Lb`; it is a test plugin, safe to overwrite) |
+| `core/`, `sysm-100/`, `basics/`, `modular/` | core and the three plugins; each plugin has `build.sh test`, `render.sh` and a README |
+| `tests/rack-shim/` | VCV Fundamental modules in SYSM-100's rack: CPU benchmark |
+| `tests/widget-scale/` | the scale and install tests (targets commit `262e32a`; test plugin uid `S1Lb`, safe to overwrite) |
 | `docs/HANDOFF.md` | this file |
 
-SYSM-100 on the Live III: latest build installed (single modules, chunked cable redraw, shorter tails); the user confirmed held
-buttons, Q-Link banks and the new pages. Not yet confirmed: the scroll glitch fix with CABLES on, the DUAL / SINGLE picker caps.
+## Working notes
 
-Commands (from the repo root): SDK at `~/mpc-plugin-builder-sdk-next` (`$SDK`); install a built folder with
-`python3 $SDK/tools/mpc_remote.py <device> --drive <n> --yes update "<folder>"`; host check
-`$SDK/.sdk-tools/host_sim <plugin.so> test`. The device runs BusyBox (no `head -N`).
-
-## CV OUT (2026-12-06, PC-tested only)
-BASICS and ModularMPC have a CV OUT module (`core/src/cm/cvout.h`, `core/src/cv_port.h`; manual in `basics/README.md`) writing
-MPC's `Private` rawmidi port in append mode. Read on the Live III (read only): MPC holds both its writing handles on that card
-with O_APPEND, so a second writer can open it. Next: device test with a meter or CV input: slot-to-jack map, voltage range,
-that MPC's own panel traffic is unharmed, jitter. Then record the results in mpc-vst-plugins `docs/CV_OUTPUTS.md` + NOTES.md.
+- Build: `cd <plugin> && ./build.sh test` (BASICS and ModularMPC output under `build/stage/pack/build/`). Together they can pass
+  10 minutes: run one at a time or in the background. Run the VCV pack's source fetch first on a new checkout
+  (`core/rack-compat/fetch.sh`).
+- Preview without a device: `./build/plugin_test <so> build/rack.txt` writes screen dumps (`.2` the other end of the rack,
+  `.3` BASICS' CV OUT); then `PACK=$PWD python3 ../core/tools/preview_skin.py build/rack.txt build/rack.png 0`.
+- `render.sh` needs a first build (for `build/modules.txt`). `render.sh parts` needs 48 samples: a low count overwrites the good
+  parts. SYSM-100's skin should stay identical after theme work (`diff -rq` its `skins/`).
+- Install: SDK at `~/mpc-plugin-builder-sdk-next`;
+  `python3 $SDK/tools/mpc_remote.py <device> --drive 1 --yes update "<plugin folder>" ...`, then remove and re-add on the track.
+  The device's address is in the agent's local notes, not here. On 2026-12-06 the Live III refused the SSH key (publickey only,
+  no password login) until the user sorted it on the device; the cause is unknown.
+- Device shell is BusyBox (no `head -N`). `/tmp` on the PC is a small tmpfs: don't copy build trees there.
+- The SDK's `host_sim test` reports state round-trip failures for screen parameters (known, all three).
