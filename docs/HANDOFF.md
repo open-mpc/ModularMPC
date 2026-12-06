@@ -50,12 +50,66 @@ Device notes: the Live III's remote server is on port 6720 (`ssh -L 6721:127.0.0
    modelled; the 905 tank and the filter banks' Q assumed. Also 1:1 panel details per module (slide switch moving part on the 902).
 6. **CV OUT testing: postponed by the user.** First measurement below. Then pitch calibration (1 V/oct into 0-5 V is about five octaves).
 7. **Second family** (a code-named pack, so racks can mix; user to choose which). A Buchla-style one needs the converter (step 3).
-8. **ModularMPC website** (user's request 2026-12-07): a static site with a listing of every available module, a full manual with
+8. **UI refresh and rack features** (user, 2026-12-07; plan in "UI and rack features" below). Order: the shared UI kit, then
+   the Modules page, then the features. SYS-55's own theme design is **parked** (user: leave it for now).
+9. **ModularMPC website** (user's request 2026-12-07): a static site with a listing of every available module, a full manual with
    screenshots, and a features page with screenshots; design below. Built privately; published only with the rest (step 9).
-9. **Before any public step** (all waiting on Akai's 3.11 and SDK): catalog hosting (public); names and the "MPC" trademark
+10. **Before any public step** (all waiting on Akai's 3.11 and SDK): catalog hosting (public); names and the "MPC" trademark
    check; Gen1 devices (memory: not measured); the history rewrite for one old commit with a device address; knob-cap source
    (the Maze knob's 5-frame origin is unrecorded: check before publishing); a licence check per pack (Fundamental's panel art is
    CC BY-NC-ND: ours are our own drawings).
+
+## UI and rack features (user's request 2026-12-07; ideas mine, all wanted: "plan all of those ideas for ModularMPC and the system plugins")
+
+**Scope.** "Plugins" = ModularMPC and the family plugins (SYS-M100, SYS-55, BASICS). Each takes what fits; the family plugins keep their
+fixed module lists, so the MODULES tab is ModularMPC only. SYS-55's own palette and look for these pages is **parked**; until it
+is taken up SYS-55 keeps its present pages (the mock-up of a black / orange SYS-55 SETTINGS and picker is in the session notes only).
+
+**UI kit** (shared by all four plugins, each in its palette; mock-ups approved in outline 2026-12-07, "same across the whole
+plugin"): cards with hairline borders and rounded corners instead of the heavy rule; a header with a short accent tick, the title
+and the plugin's name; two text levels (SemiBold name, Regular grey detail, sentence case); toggles, segmented controls, outlined
+and primary buttons; the accent colour only for what is active; rows 48 px, tap targets at least 44 px, the whole row tappable.
+Applies to SETTINGS, the naming keyboard, the module picker and (ModularMPC) MODULES. Needs: Titillium Web Regular and SemiBold
+in `core/tools/fonts` (SIL OFL; fetched 2026-12-07 from the Google Fonts repository, licence file still to add), kit functions in
+`core/tools/studio.py` driven by `THEME_PALETTE`, preview with `preview_skin.py`. The skin's widget budget is the limit: rows and
+controls are reused, not added.
+
+**Modules page: layout options** (drawn 2026-12-07, none chosen yet; all share the header, the allowance strip and the queue):
+- **A. Three columns** (family and kind filters, list, allowance and queue panel): the densest; best for a catalog of 60+.
+- **B. Card grid with thumbnails and a basket bar:** a small drawing of each card (heading colour, knob and jack dots), search, family
+  and kind chips; browsing is visual; shows about 16 modules a page; no room for descriptions.
+- **C. List with a detail pane:** compact list on the left; the right shows the selected module's card preview, controls, inputs,
+  outputs, how many are in the rack, skin cost, a manual blurb and Install / Remove; the allowance sits in a strip on top.
+  Reads best for choosing; one tap more per module.
+- **D. Shelves** (store front): a starter-pack banner, then rows by use (Installed, Oscillators, New and updated) with "See all";
+  good for discovery and packs, weak for finding a known module (so it needs search).
+- Likely best: C's list and detail with B's thumbnail in the pane and a search box, and D's pack banner on top when packs exist.
+  The user decides.
+
+**Rack features** (each for ModularMPC and the family plugins unless noted):
+1. **Signal probe.** In Patch Mode, tapping a jack or a cable number shows, in the header, the cable's source and destination, its
+   live voltage and a small scope trace. Needs: a lock-free tap of the jack's last block (max/min and a decimated trace) in
+   `core`, read by the UI thread; header widgets (a handful, reused for every probe); test = a known oscillator output reads its
+   voltage and shape. Moderate work; the most useful of the set.
+2. **Undo and redo for patching.** Two buttons in the header or bottom row; a history of cable changes (add, remove, move) kept in
+   the plugin (not saved with the project); a limit of 50 steps. Cheap: the cable list is a plain list (`cables_`); every change
+   already goes through `connect` / `lift` / `release`, so history is recorded there. Test in `plugin_test`.
+3. **Preset list that scales:** search and family filter, a star for favourites (stored beside the presets, never in factory
+   files), a "recent" group, split Save (overwrite or save as new). Builds on the existing preset page (`core/src/preset_ui.h`).
+4. **Picker with context:** a Recent and Favourites row above the grid, a card thumbnail and jack / control counts for the selected
+   tile, a badge for how many of that module the rack holds, search (ModularMPC, 60+ modules). The thumbnails come from the card
+   images the build already writes; the same thumbnails serve the Modules page and the website.
+5. **CPU readout:** a rack CPU meter in the header and a flame on a module that costs a lot (a per-module timing in `core`,
+   averaged, never on the audio thread's critical path beyond two clock reads per module). Needs a calibration against the
+   host's own meter on the Live III and the Force.
+6. **Empty states with a first step:** an empty rack offers "Add a module" and three starter patches (a basic voice, FM, a sequenced
+   bass), built from presets; empty Modules lists say why and what to do.
+7. **Touch sizing:** part of the UI kit (above): 44 px minimum, 48 px rows, the whole row a target.
+8. **Cable tidy-up:** colour cables by signal type (audio, CV, gate) as an option, and fade the cables not touching the module being
+   handled. Needs the jack-kind tags from `core/SIGNALS.md` ("Showing what a jack is"); the cable colours today cycle by number.
+
+**Order:** UI kit and the Modules page first (they set the look and the manager's UI), then 2 (cheap), 1, 4, 3, 6, 8, 5. The family
+plugins get the kit and 1 to 6 once ModularMPC has them (same `core`); 8 waits for the jack tags.
 
 ## The MODULES tab (the user asked for it 2026-12-07: browse, download, how many left of the allowance; the layout below is my proposal, not yet agreed; not built)
 
