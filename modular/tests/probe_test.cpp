@@ -77,6 +77,8 @@ int main(int argc, char **argv)
 	tapJack(keys, 0, 0);                 // tap it again: dropped
 	for (int i = 0; i < 4; ++i) { render(0.05); sleepMs(120); }
 	check("dropping the jack closes it", val("probe_open") == 0.f);
+	for (int i = 0; i < 6; ++i) { render(0.1); sleepMs(150); }
+	check("the CPU readout shows a percentage", text("act_t_cpu").rfind("CPU ", 0) == 0 && text("act_t_cpu").find("%") != std::string::npos, text("act_t_cpu"));
 	midi(0x80, 72, 0);
 	e->dispatcher(e, effMainsChanged, 0, 0, nullptr, 0);
 	e->dispatcher(e, effClose, 0, 0, nullptr, 0);

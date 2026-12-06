@@ -330,6 +330,13 @@ public:
 
 	void process(mpc::ProcessContext &ctx) override
 	{
+		const auto t0 = std::chrono::steady_clock::now();
+		processBlock(ctx);
+		busyNs_.fetch_add(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - t0).count(), std::memory_order_relaxed);
+		frames_.fetch_add(ctx.numFrames, std::memory_order_relaxed);
+	}
+	void processBlock(mpc::ProcessContext &ctx)
+	{
 		float *l = ctx.outputs[0], *r = ctx.numOutputs > 1 ? ctx.outputs[1] : ctx.outputs[0];
 		std::unique_lock<std::mutex> lock(rackMu_, std::try_to_lock);
 		if (!lock.owns_lock()) { // the patch is being changed: a moment of silence
@@ -1474,10 +1481,30 @@ private:
 	}
 	bool formatProbe(int index, std::string &out)
 	{
+		if (index == prm::k_act_t_cpu) { std::lock_guard<std::mutex> l(probeMu_); out = cpuText_; return true; }
 		if (index != prm::k_probe_t1 && index != prm::k_probe_t2) return false;
 		std::lock_guard<std::mutex> l(probeMu_);
 		out = probeText_[index == prm::k_probe_t2 ? 1 : 0].substr(0, 31);
 		return true;
+	}
+	// the CPU readout (in the Actions menu): the share of the audio time process() takes, read twice a second
+	void cpuTick(long long now)
+	{
+		if (now - cpuAt_ < 500) return;
+		cpuAt_ = now;
+		const long long ns = busyNs_.exchange(0), fr = frames_.exchange(0);
+		if (fr <= 0 || sr_ <= 0) return;
+		const double pct = 100.0 * double(ns) / (1e9 * double(fr) / double(sr_));
+		char b[40];
+		std::snprintf(b, sizeof b, "CPU %.0f %%", pct);
+		{
+			std::lock_guard<std::mutex> l(probeMu_);
+			if (cpuText_ == b) return;
+			cpuText_ = b;
+		}
+		cpuCounter_ = (cpuCounter_ + 1) % 1024;
+		pushValue(prm::k_act_t_cpu, float(cpuCounter_));
+		namesDirty_.store(true);
 	}
 	void closeActions() { if (prm::k_act_open >= 0) pushValue(prm::k_act_open, 0.f); }
 	void actionsTick() // the menu's Undo and Redo are greyed when there is nothing to step to
@@ -1602,7 +1629,7 @@ private:
 			sendCv();
 			presetTick(now);
 			if (prm::k_md_sel >= 0) modulesTick(now);
-			if (prm::k_act_open >= 0) { actionsTick(); probeTick(now); }
+			if (prm::k_act_open >= 0) { actionsTick(); probeTick(now); cpuTick(now); }
 			edgeTick();
 			if (now - lastLed >= 100) {
 				lastLed = now;
@@ -1670,6 +1697,10 @@ private:
 	std::atomic<bool> namesDirty_{false}, resync_{false};
 	std::atomic<unsigned> lamps_[NS] = {};
 	std::atomic<int> clearTaps_{0}, undoTaps_{0}, redoTaps_{0};
+	std::atomic<long long> busyNs_{0}, frames_{0};            // the CPU readout: time spent in process() and frames rendered since last read
+	std::string cpuText_;
+	long long cpuAt_ = 0;
+	int cpuCounter_ = 0;
 	std::atomic<int> probe_{-1};                              // the jack being probed (a global jack number), or -1
 	std::atomic<float> probeLast_{0.f}, probeMin_{1e9f}, probeMax_{-1e9f};
 	std::atomic<bool> probeReset_{false};

@@ -1,7 +1,7 @@
 # Review checklist (2026-12-07)
 
 Everything built and installed that still needs your eyes, in the order that is quickest to go through. Builds on the Live III are at
-commit `33b9bd8` (SYS-M100, SYS-55, ModularMPC). **After any install, remove the plugin from its track and add it again.**
+commit `33b9bd8` plus the CPU line (SYS-M100, SYS-55, ModularMPC). **After any install, remove the plugin from its track and add it again.**
 For each item: fine, or say what is wrong (what you tapped, what you saw, what you expected). A screenshot helps most for layout.
 
 ## 1. ModularMPC: the bottom row and the Actions menu
@@ -16,6 +16,7 @@ For each item: fine, or say what is wrong (what you tapped, what you saw, what y
 - [ ] Pick a jack: free jacks of the other direction get a dashed ring in the **new cable's colour**; the picked jack's own ring is the same colour.
 - [ ] **Probe:** a panel appears at the top with the jack's name and "+x.xx V  min  max", live. Tap KEYS CV and play a note. Closes when you drop the jack.
 - [ ] Does the panel cover anything you need while patching?
+- [ ] **CPU:** the Actions menu has a line at the bottom, "CPU n %". Is it believable against MPC's own meter?
 
 ## 3. ModularMPC: SETTINGS tab
 - [ ] Text and controls are big enough: Patching (Drag / Tap / Both), Q-Link numbers switch, Clear.

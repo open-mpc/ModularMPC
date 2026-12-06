@@ -7,18 +7,18 @@ import studio
 from compose_skin import B_, image, button, label
 from uikit import SS, rr, tx, hair, fin, hexcol, lh
 
-W, ROW_H, PAD = 300, 64, 10
+W, ROW_H, PAD, FOOT = 300, 64, 10, 44
 ROWS = ("Patch mode", "Undo", "Redo")
 
 def parameters():
     return [("act_open", "bool", 0), ("act_b_undo", "bool", 0), ("act_b_redo", "bool", 0), ("act_undo_ok", "bool", 0), ("act_redo_ok", "bool", 0),
-            ("probe_open", "bool", 0), ("probe_t1", "int", (0, 1023, 0)), ("probe_t2", "int", (0, 1023, 0))]
+            ("probe_open", "bool", 0), ("probe_t1", "int", (0, 1023, 0)), ("probe_t2", "int", (0, 1023, 0)), ("act_t_cpu", "int", (0, 1023, 0))]
 
 def _panel(h):
     im = Image.new("RGBA", (W * SS, h * SS), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     rr(d, (1, 1, W - 1, h - 1), 10, fill=studio.PANEL + (255,), line=studio.LINE)
-    for i in range(1, len(ROWS)):
+    for i in range(1, len(ROWS) + 1):
         hair(d, 20, PAD + i * ROW_H, W - 20)
     for i, t in enumerate(ROWS):
         tx(d, 24, PAD + i * ROW_H + ROW_H / 2, t, "SemiBold", 22)
@@ -45,7 +45,7 @@ def _off(w, h):
 
 def widgets(P, save, right, bottom_y):
     """The menu's widgets, shown while act_open is 1: a see-through catcher over the page (a tap outside closes), the panel, the rows."""
-    h = PAD * 2 + len(ROWS) * ROW_H
+    h = PAD * 2 + len(ROWS) * ROW_H + FOOT
     x, y = right - W, bottom_y - 10 - h
     show = ["IndexedEnabling/1/2/" + P["act_open"]]
     out = [button("actions catcher", save(Image.new("RGBA", (8, 8), (255, 255, 255, 3)), "act_catch.png"), save(Image.new("RGBA", (8, 8), (255, 255, 255, 3)), "act_catch.png"),
@@ -64,6 +64,7 @@ def widgets(P, save, right, bottom_y):
                               save(_row(name, rw, ROW_H), "act_row.png"), "ResetOnGestureEnd/" + P[key], box, 1, 1, "Hold", ind=show))
             ok = P["act_undo_ok" if i == 1 else "act_redo_ok"]
             out.append(image("actions %s off" % name.lower(), save(_off(rw, ROW_H), "act_dim.png"), box, ind=show + ["IndexedEnabling/0/2/" + ok]))
+    out.append(label(P["act_t_cpu"], B_(x + 24, y + PAD + len(ROWS) * ROW_H, W - 48, FOOT), lh(16), hexcol(studio.MUTED), ind=show, weight="Regular"))
     return out
 
 
