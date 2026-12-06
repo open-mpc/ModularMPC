@@ -1,5 +1,5 @@
 #!/bin/sh
-# ModularMPC: every pack's modules in one rack (native + arm32 + arm64 into build/stage/pack/build/sd88me - VST - ModularMPC/).
+# ModularMPC: every pack's modules in one rack (native + arm32 + arm64 into build/stage/pack/build/OpenMPC - VST - ModularMPC/).
 # ./build.sh test also runs the host test. The panels are the packs' own renders (their ./render.sh), copied.
 set -e
 cd "$(dirname "$0")"
@@ -20,7 +20,7 @@ cp src/params.h src/layout.h $S/src/
 cp -r skins $S/skins
 python3 "$SDK/tools/build.py" $S --define _USE_MATH_DEFINES > build/sdk.log 2>&1 || { grep -m20 -E "error|Error" build/sdk.log; exit 1; }
 tail -4 build/sdk.log
-OUT="$S/build/sd88me - VST - ModularMPC"
+OUT="$S/build/OpenMPC - VST - ModularMPC"
 g++ -std=c++17 -O1 -I "$SDK/framework" -I src -I $CORE/src -I tools $CORE/tools/gen_presets.cpp build/librk.a -ffunction-sections -Wl,--gc-sections -o build/gen_presets -ldl
 SO=$(ls $S/build/native/*.so)
 rm -rf "$OUT/Presets" && ./build/gen_presets $SO "$OUT/Presets" | tail -1

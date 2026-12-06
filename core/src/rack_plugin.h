@@ -935,13 +935,13 @@ private:
 			for (int o : far_) frame[size_t(o)] = lay::kFrHover;
 			// patching from a jack: every free jack of the other direction shows where the cable can go
 			const int from = sel_ >= 0 ? sel_ : g_.lifted ? g_.fixedJack : -1;
+			const int ringColour = g_.lifted ? g_.colour : nextColour_; // the colour the new cable will have
 			if (from >= 0 && jackExists(from)) {
 				const bool out = isOutput(from);
-				const int ringColour = g_.lifted ? g_.colour : nextColour_; // the colour the new cable will have
 				for (int j = 0; j < kAll * NJ; ++j)
 					if (frame[size_t(j)] == 0 && jackExists(j) && isOutput(j) != out) frame[size_t(j)] = lay::kFrCan + ringColour;
 			}
-			if (sel_ >= 0) frame[size_t(sel_)] = lay::kFrSel;
+			if (sel_ >= 0) frame[size_t(sel_)] = lay::kFrSel + ringColour;
 		}
 		for (int k = 0; k < NV; ++k) {
 			if (colSlot_[k] == kColCovered) continue;

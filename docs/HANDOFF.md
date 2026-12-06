@@ -1,55 +1,140 @@
-# ModularMPC: plan and handoff (updated 2026-12-06, late)
+# ModularMPC: plan and handoff (updated 2026-12-07)
 
 Start here to resume ModularMPC work. SYS-M100's own state and history: [`sysm-100/docs/HANDOFF.md`](../sysm-100/docs/HANDOFF.md).
 
-## Where it stands (2026-12-06, late; head `adcf59f` + BASICS-without-mark, tile squares, `core/SIGNALS.md`)
+## Where it stands (2026-12-07, head `fb9f423` + the Patch Mode ring colours)
 
-Four plugins build from one core and pass their PC tests (`./build.sh test` in each; engine-test failures now stop the build):
+Four plugins build from one core and pass their PC tests (`./build.sh test` in each; engine-test failures stop the build). The UI
+is shared source: cards and `core/` feed every plugin's generated `layout.h` and skin, so **a UI change reaches a plugin only when
+it is rebuilt: rebuild and test all four, and commit the regenerated `*/src/layout.h`, `params.h` and `modular/store/store.json`
+together.** (A repo check that fails on a stale generated file is a small to-do.)
 
 | Plugin | Folder (uid) | What | On the Live III |
 | --- | --- | --- | --- |
-| SYS-M100 | `sysm-100/` (CnM1) | the 100M family, 21 types. **Renamed from SYSM-100 on 2026-12-06**: folder, uid and module ids `sysm100.*` unchanged | `adcf59f` build installed as `sd88me - VST - SYS-M100`; the old `SYSM-100` folder moved to `/nvme/sysm100-old/SYSM-100-before-rename` (user said delete); **MPC restart approved by the user, not yet done** |
-| BASICS | `basics/` (MMBs) | KEYS, VCO, VCF, ADSR, VCA, CV OUT (Fundamental DSP, own panels) | `adcf59f` build; the build without the SD88ME mark (user: no logo or mark on BASICS) is to install |
-| SYS-55 | `sys-55/` (Sy55) | the 900-series family, 17 types, 13 presets, Moog look | `adcf59f` build; the build with tile colour squares is to install |
-| ModularMPC | `modular/` (MMPC) | all three families, paged picker, module-install groundwork | `adcf59f` build; rebuild being tested |
+| SYS-M100 | `sysm-100/` (CnM1) | the 100M family, 21 types. Renamed from SYSM-100 on 2026-12-06 (folder, uid and module ids `sysm100.*` unchanged) | installed as `sd88me - VST - SYS-M100`; MPC restarted 2026-12-07, so the new name shows. Old builds: `/nvme/sysm100-old/` |
+| BASICS | `basics/` (MMBs) | KEYS, VCO, VCF, ADSR, VCA, CV OUT (Fundamental DSP, own panels), no SD88ME mark | installed |
+| SYS-55 | `sys-55/` (Sy55) | the 900-series family, 17 types, 13 presets, Moog look | installed |
+| ModularMPC | `modular/` (MMPC) | all three families, paged picker, module-install groundwork. **Manufacturer / author is now OpenMPC** (user, 2026-12-07: a community plugin system under OpenMPC; the family plugins stay sd88me). Folder `OpenMPC - VST - ModularMPC` | the old `sd88me - VST - ModularMPC` is installed; the renamed build is to install, remove the old folder (same uid), restart MPC (ask), re-add |
 
-Old builds on the device: `/nvme/sysm100-old/` (SYS-M100 before module ids, and before the rename).
+Done 2026-12-06 / 07 (all on the device, user: "looks ok"):
+- Patch Mode (was CABLES + MAP): controls locked, panels dimmed but for the jacks and their labels; cables are a plug and a numbered
+  tag only (**no tails**, user's request 2026-12-07); dashed rings on the free jacks a picked jack can go to, **ringed in the colour
+  the new cable will have** (the picked jack's own ring too: frames `kFrSel + colour`, `kFrCan + colour`).
+- Cable numbers sit on the plug's centre. The skin's XYPad keeps the whole 20 x 16 px tag inside the page (centre travels
+  10 / 8 px in from the edges): `updateTags` undoes it (measured on the Live III, 2026-12-07; the SYS-M100 plugin test does the same).
+- **SYS-55 readability floor** (user: SYS-55 was too small; SYS-M100 is the minimum): knobs at least 13 mm, text at least 2 mm
+  (renderer floors in `moog_look.py`). Re-laid out: 902, 911, 995, 911A and MIDI-CV are one unit, 907 one and a half, 914 two, 960
+  four and a half. SYS-M100's knobs average 17 mm, SYS-55's were 10 mm: same page scale (4.6 px/mm) in both.
+- **REFERENCE** switch (0 V = C2 or C4) on SYS-M100 and SYS-55 MIDI-CV (default C2) and BASICS KEYS (default C4); new last control
+  of each module, so saved projects keep loading. Plan: `core/SIGNALS.md`. Not yet done from that plan: tell the user which
+  reference a family uses on its picker tile and manual; presets that mix families set the reference.
+- Bottom row: long LEVEL fader, narrow PATCH; SD88ME sand mark and sigils on cards (BASICS none); colour squares on SYS-55 tiles.
 
-## Next, in order
+Known, not ours: tapping a knob can raise MPC's own large value overlay (`v1_c01 0.394`); it has no close control and tapping
+outside did not close it for the user. Find what triggers it before deciding anything.
 
-1. **Finish the install round:** install the rebuilt BASICS, SYS-55 and ModularMPC (mpc_remote `update`), then the one approved
-   MPC restart (it makes SYS-M100 appear under its new name). Projects using the old SYSM-100 may need the plugin picked again.
-   Then the user's device check of everything below.
-2. **To check on the device (built 2026-12-06, PC-tested and previewed only):**
-   - Patch Mode: the CABLES switch is now PATCH (MAP folded in; a saved MAP opens as Patch Mode): full cables, controls locked,
-     the panels dimmed but for each jack and its label (`dim_<type>.png` per card, `core/tools/make_skin.py dim_mask`).
-   - Picking a jack (tap or drag) rings every free jack of the other direction (dashed, frame `kFrCan`); cable numbers sit on the
-     plug's centre (a second cable on a jack: beside it).
-   - Bottom row: LEVEL is a long horizontal fader again (882-1066 px), L / MONO and R moved right, the PATCH section narrow.
-   - The SD88ME sand mark (four rings, `core/tools/brand/mark-large-cream.svg`) and a family sigil on the cards
-     (`core/tools/brandmark.py`): SYS-M100 at the right end of the heading, SYS-55 bottom left by its number, BASICS none
-     (user's choice). Sigils: SYS-M100 1:7, SYS-55 2:7, ModularMPC 3:7, added to the asset pack (`sd88me-assets` `d5987db`).
-   - SYS-55 in the 900-series look (next section). Earlier, still unchecked: swipe to scroll, the solid cords and tags.
-3. **SYS-55 look, follow-ups:** the user approved the mock-up; all 17 cards are drawn by `sys-55/tools/moog_look.py` from
-   `sys-55/tools/cards.py` (re-laid out; widths after the originals: 911, 902, 911A, 912, 903A, 905, 995 half units; 907 one;
-   914 one and a half). Standalone SYS-55 also has its own bottom row (walnut ends, aluminium rail), blank panels with "+ ADD",
-   picker tiles (black, aluminium edge, a small type-colour square top right: user's request) and palette (black, orange,
-   Roboto Condensed: `THEME_PALETTE`). Photos the cards follow: `sys-55/docs/ref/photos` (ignored; from the user's Downloads).
-   Knob caps: the Maze knob (`~/mpc-vst-maze/vst/images/moog_knob_voice.png`, the user's OK; the origin of its 5-frame source
-   is not recorded: check before publishing). Ideas: more 1:1 panel details per module (the 921's AUX outs and clamp level need
-   engine work too), the 902's slide switch moving part on the device.
-4. **Signals between families** (user agreed the plan; [`core/SIGNALS.md`](../core/SIGNALS.md)): volts everywhere, each family
-   true to its original. To build: a REFERENCE choice (C2 / C4) on MIDI-CV and KEYS (BASICS' 0 V is C4, the hardware families'
-   C2: two octaves apart today); jack kinds and tinted rings in Patch Mode; a converter module if a 1.2 V/oct family comes.
-5. **Module install / remove** (groundwork `7517051`): store of per-module skin pieces (`modular/store/`), `compose_skin.py`
-   (reference composer; its layers now include `dim`), runtime place table from `rackset.txt`, install test (now checks real
-   sound). Next: the C++ composer (`core/src/skin_compose.h`) matching the Python one, writing TUI.json by tmp + rename with
-   `rackset.txt` and `cells.png`; then the store page (rows, INSTALLED lamps, INSTALL / REMOVE, re-add prompt).
-6. **SYS-55 engine:** sourced values in `sys-55/docs/circuit.md` (911 Emax 5.5 V and 902 exponential 12 dB/V from secondary
-   sources only). Open: the 921 / 921A / 921B schematic pages (figs. 21-23) not read in full; the 921's AUX outputs and clamp level
-   (sourced on modularsynthesis.com) not modelled; the 905 tank, the filter banks' Q assumed.
-7. **CV OUT: testing postponed by the user ("mark cv out testing for later").** Built, on the device in BASICS / ModularMPC,
-   never written to the port. When asked: the first measurement below.
+Device notes: the Live III's remote server is on port 6720 (`ssh -L 6721:127.0.0.1:6720`, JSON-RPC `tools/call`; `screenshot`,
+`tap`, `press_button` with `name`); `tools/screenshot.sh` of mpc-vst-plugins fails on the aarch64 Live III (it builds an armv7 grabber).
+
+## Remaining plan, in order
+
+1. **MODULES tab (the module manager)** - the main thing left; design below. It needs the C++ skin composer first (step 2).
+2. **C++ skin composer** (`core/src/skin_compose.h`, matching `core/tools/compose_skin.py`): writes TUI.json by tmp + rename with
+   `rackset.txt` and `cells.png`, TUI.json last; install = rebuild skin, then the user re-adds the plugin. Test: the existing
+   `modular/tests/install_test.cpp` (real sound after install), plus a byte comparison with the Python composer.
+3. **Signals follow-ups** (`core/SIGNALS.md`): REFERENCE named on tiles and manuals; family presets set it; jack kinds and tinted
+   rings in Patch Mode (never refusing a cable); a converter module if a 1.2 V/oct family comes.
+4. **Repo check for stale generated files** (rebuild all four, fail if `git diff` shows layout/params/store changes).
+5. **SYS-55 engine**: sourced values in `sys-55/docs/circuit.md` (911 Emax 5.5 V and 902 exponential 12 dB/V from secondary sources
+   only). Open: the 921 / 921A / 921B schematic pages (figs. 21-23) not read in full; the 921's AUX outputs and clamp level not
+   modelled; the 905 tank and the filter banks' Q assumed. Also 1:1 panel details per module (slide switch moving part on the 902).
+6. **CV OUT testing: postponed by the user.** First measurement below. Then pitch calibration (1 V/oct into 0-5 V is about five octaves).
+7. **Second family** (a code-named pack, so racks can mix; user to choose which). A Buchla-style one needs the converter (step 3).
+8. **ModularMPC website** (user's request 2026-12-07): a static site with a listing of every available module, a full manual with
+   screenshots, and a features page with screenshots; design below. Built privately; published only with the rest (step 9).
+9. **Before any public step** (all waiting on Akai's 3.11 and SDK): catalog hosting (public); names and the "MPC" trademark
+   check; Gen1 devices (memory: not measured); the history rewrite for one old commit with a device address; knob-cap source
+   (the Maze knob's 5-frame origin is unrecorded: check before publishing); a licence check per pack (Fundamental's panel art is
+   CC BY-NC-ND: ours are our own drawings).
+
+## The MODULES tab (the user asked for it 2026-12-07: browse, download, how many left of the allowance; the layout below is my proposal, not yet agreed; not built)
+
+A third tab beside RACK and SETTINGS: browse, install, remove, and see what is left of the allowance.
+
+**Allowance.** At most 64 installed module types (device finding: load and tab-switch time grow with widget count). A meter
+across the top: `37 of 64 module types installed - 27 free`, a bar, and a second line for the skin's size in the RAM disk
+(`/var/volatile/tmp/filmstrips`; MPC's memory climbed 400 MB to 1 GB at 100 types) so the user sees both limits. Installing past 64
+is refused with the reason and a suggestion to remove one. Counted by type, not by instance: five VCOs in a rack cost one.
+
+**Layout** (1280 x 628, like the preset page):
+- Left (about 300 px): filters. FAMILY (All, SYS-M100, SYS-55, BASICS, ...), KIND (oscillators, filters, amplifiers, envelopes,
+  modulators, utilities, sequencers, effects, keyboard), STATE (All, Installed, Available, Update), and a search/keyboard button
+  (reuse the naming keyboard).
+- Centre: the list, rows of about 46 px with a family colour square (as the picker tiles), the name and one-line description, the
+  width in units, the size, a lamp (INSTALLED, UPDATE, IN USE), and one button: INSTALL / REMOVE / UPDATE. Paged with the arrow
+  buttons (as presets). A tap on a row opens its detail strip: a thumbnail of the card, jacks and controls, manual text, files.
+- Right (about 260 px): the allowance meter, then queue and status: what is downloading (bytes, progress), what will be applied,
+  and one APPLY button. Banner: "Re-add ModularMPC on its track to see the new modules" with the reason (MPC reads skins when the
+  plugin is added).
+- Packs: a row can be a pack (a family, or "Essentials: KEYS, VCO, VCF, ADSR, VCA, OUT"), with INSTALL ALL and a count that
+  says how many of its modules are free to add against the allowance.
+
+**Behaviour.**
+- Browse needs the network only for the catalog (a small JSON, cached; the last copy works offline). Install downloads art and
+  layout only (panel PNGs, card layout, metadata, sha256 per file); DSP of every released family is in the plugin, so installing is
+  a skin rebuild. A module of a new family needs a plugin update first: its row says so and offers no button.
+- A queue, then APPLY: several changes cost one skin rebuild and one re-add. APPLY is disabled while a download runs.
+- Removing a module that is in the current rack or a saved patch is allowed; the card becomes a "missing module" blank offering
+  to install it again (already built). IN USE shows on the row for the current rack.
+- Offline install from a zip on a drive (FROM DRIVE button), same files and hashes.
+- Failure rules: a download writes `x.new`, checks the hash, then renames; the old skin stays until the new one is complete;
+  TUI.json is renamed last; an interrupted apply leaves the old rack working.
+- Network: HTTPS through the system `libcurl.so.4` with `/etc/ssl/certs/ca-certificates.crt` (device-verified 2026-12-05, as the
+  OpenMPC Plugin Manager does); worker thread, never the audio thread; resume on failure.
+
+**Build order for the tab.**
+1. C++ composer + install/remove with a local folder as the "catalog" (no network), allowance counted and enforced. Test offline
+   (`install_test`), then on the device.
+2. The tab itself: filters, list, detail strip, meter, queue/APPLY, banner; same widget pattern as the preset page; watch the
+   widget budget (the tab adds rows, not types). Preview offline with `preview_skin.py`.
+3. Catalog JSON schema, test catalog on a local web server, download + hash + resume (reuse the Plugin Manager's approach).
+4. Public catalog hosting after 3.11; signed or hashed catalog; update checks.
+
+Open for the user: whether UPDATE should be automatic or manual; whether packs count against the allowance as their modules (yes
+in this design); whether the tab also lists family plugins' own modules (SYS-M100 and SYS-55 are fixed lists, so no).
+
+## The website (user's request 2026-12-07; the plan below is my proposal; not built)
+
+Three parts, one static site, generated from data the repo already has so it cannot drift from the plugins:
+- **Modules listing:** every module of every family: card picture, name, family, kind, width, one-line description, jacks and
+  controls, the sound examples where we have them, whether it is in a family plugin, in ModularMPC's store, or both. Filters like
+  the MODULES tab's. Generated from the module registry (ids, families, kinds, descriptions in one place, see `core/README.md`)
+  and the catalog JSON the store will use, so the site and the store list the same thing.
+- **Manual:** one page per family (SYS-M100, SYS-55, BASICS, ModularMPC itself) plus the shared parts: the rack and scrolling,
+  Patch Mode and cable numbers, the bottom row, Q-Links and their badges, presets, the SETTINGS and MODULES tabs, signal levels
+  (`core/SIGNALS.md`), CV OUT. Module pages come from each family's README / `docs/circuit.md` (what is modelled, sourced values,
+  what is not) so manual text is written once. Every control and jack gets a labelled picture.
+- **Features page:** the headline features with a screenshot each: mixed families in one rack, Patch Mode with numbered cables and
+  coloured rings, the module store and allowance, 64 types, polyphonic cables, presets, the family looks.
+
+**Screenshots without the device** (device screenshots stay sparing): the offline skin preview (`core/tools/preview_skin.py`,
+plugin test screen dumps) renders any rack to a PNG, and the cards are files already (`build/.../Plugin Skins/card_*.png`,
+`dim_*.png` for Patch Mode). A script builds a fixed set of named racks (one per manual page and feature) and writes the images,
+so they are regenerated with each release. A few real device photos or screenshots (the user's call) for the features page.
+
+**Build:** a small static generator in `docs/site/` (Python, templates, no framework) that reads the registry, READMEs and the
+catalog and writes plain HTML; the site's own look follows the plugins' (near-black, crimson, Titillium Web). Same rules as the
+plugins: no trademarks or logos in names (product names only to say what a family is modelled on, in text), no reference photos,
+no stock skins or fonts that are not OFL; each family has its own sigil from `~/sd88me-assets` (that repo is the public website, so
+names pushed there are public). Keep the repo device-generic: no addresses.
+
+**Hosting and timing:** private until Akai's 3.11 and its SDK are public, like the repo and the catalog. Then either a section of the
+existing SD88ME site (`~/sd88me-assets` is its asset repo) or a project page; decide with the user. The catalog JSON and the site
+can be served from the same place.
+
+Build order: (1) the registry export (one JSON of modules); (2) the generator with the modules listing; (3) the screenshot script;
+(4) the manual pages, family by family, starting with SYS-M100 (most documented); (5) the features page; (6) review with the user,
+then wait for 3.11.
 
 ## CV OUT (built 2026-12-06, PC-tested only)
 

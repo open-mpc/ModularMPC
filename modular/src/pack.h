@@ -7,7 +7,7 @@
 
 namespace pack {
 
-constexpr const char *kName = "ModularMPC", *kVendor = "sd88me", *kUid = "MMPC";
+constexpr const char *kName = "ModularMPC", *kVendor = "OpenMPC", *kUid = "MMPC";
 constexpr const char *kLog = "modularmpc.log";
 constexpr const char *kState = "modmpc1;"; // the extra state's first bytes
 constexpr const char *kLegacy[] = {""};    // (no saves from before module ids)

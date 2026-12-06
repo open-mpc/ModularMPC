@@ -82,7 +82,7 @@ FR_STACK = FR_PLAIN + NC
 FR_STACKP = FR_STACK + NC
 FR_HOVER = FR_STACKP + NC
 FR_SEL = FR_HOVER + 1
-FR_CAN = FR_SEL + 1                # a free jack the selected or held one can be patched to: a dashed ring
+FR_CAN = FR_SEL + NC                # a free jack the selected or held one can be patched to: a dashed ring
 NFR = FR_CAN + NC
 HIT_R = 22.0
 
@@ -521,7 +521,8 @@ def jack_strip(dia):
             d.ellipse((m - r, m - r, m + r, m + r), outline=colour, width=3 * ss)
         return fn
     put(FR_HOVER, ring((255, 220, 40, 255)))
-    put(FR_SEL, ring((60, 230, 255, 255)))
+    for c, col in enumerate(COLOURS):                      # the picked jack and the jacks it can go to wear the new cable's colour
+        put(FR_SEL + c, lambda d, m, col=col: ring(tuple(min(255, int(v * 1.1) + 20) for v in col[:3]) + (255,))(d, m))
     def dashed(d, m, colour=(255, 255, 255, 235), n=12):
         r = dia * 0.66 * ss
         for k in range(n):

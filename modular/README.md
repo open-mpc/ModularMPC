@@ -24,7 +24,7 @@ Live III, awaiting a verdict.** Private, like the rest of the repository.
     (cd ../sysm-100 && ./render.sh) && (cd ../basics && ./render.sh)   # the cards' renders, once
     ./build.sh test       # then ./render.sh (the picker and settings pages) and ./build.sh again
 
-The plugin is in `build/stage/pack/build/sd88me - VST - ModularMPC/`. Licences: AGPL-3.0; the BASICS modules' code is GPL-3.0
+The plugin is in `build/stage/pack/build/OpenMPC - VST - ModularMPC/`. Licences: AGPL-3.0; the BASICS modules' code is GPL-3.0
 (see [`../basics`](../basics/README.md)).
 
 Not yet: installing and removing modules (the plugin rebuilding its own skin), the download catalog.

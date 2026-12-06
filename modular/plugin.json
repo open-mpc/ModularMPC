@@ -1,6 +1,6 @@
 {
   "name": "ModularMPC",
-  "manufacturer": "sd88me",
+  "manufacturer": "OpenMPC",
   "version": "0.1.0",
   "format": "vst2",
   "kind": "instrument",
@@ -11,6 +11,6 @@
   "file32": "VST/modularmpc-arm32.so",
   "file64": "VST/modularmpc-arm64.so",
   "description": "Modular synthesizer: one rack for circuit-modelled and open-source modules.",
-  "author": "sd88me",
+  "author": "OpenMPC",
   "license": "AGPL-3.0-only"
 }
