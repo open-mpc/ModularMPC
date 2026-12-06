@@ -19,6 +19,7 @@ import brandmark
 import modules_page
 import settings_page
 import actions_menu
+import uikit
 import pack as PACK
 from cards import CARDS, STRIP, PX as CARD_PX, UNIT_PX, CARD_H_PX, STRIP_H_PX
 from pack import SINGLES, shown_name
@@ -679,6 +680,8 @@ def ui_job(job, d, n_opts):
 
 def ui_panel(name, n_opts):
     w, h, spec = ui_panels(n_opts)[name]
+    if getattr(PACK, "UI_KIT", False) and name in ("ui_keyboard", "ui_picker"):
+        return settings_page.panel(name, w, h, PACK.NAME)
     if THEME:
         return studio.page(w, h, spec, PACK.NAME)
     r = rendered("bg_%s.png" % name)
@@ -687,6 +690,8 @@ def ui_panel(name, n_opts):
 def cap_image(kind, text="", down=False, red=False, size=None, classic=False):
     """A push cap with its legend: the theme's, else (or classic) the Blender render (centum.py ui), else drawn."""
     w, h = next((w, h) for n, w, h in UI_CAPS + [UI_TILE] if n == kind)
+    if getattr(PACK, "UI_KIT", False) and not classic and kind in uikit.KEY_KINDS:
+        return uikit.cap(kind, w, h, text, down, red, size)
     if THEME and not classic:
         return studio.cap(kind, w, h, text, down, red, size)
     r = rendered("ui_%s_%s.png" % (kind, "down" if down else "up"))
@@ -742,7 +747,7 @@ def paged_picker(types, P, files, subs, plates, mods):
     sw, sh = next((w, h) for n, w, h in UI_CAPS if n == "sub")
     def chip(name, on):
         im = cap_image("sub", name, on, not THEME and on, 13)
-        if THEME and name.lower() in studio.TYPE:
+        if THEME and name.lower() in studio.TYPE and not getattr(PACK, "UI_KIT", False):
             ImageDraw.Draw(im).rectangle((14, sh - 9, sw - 15, sh - 7), fill=studio.TYPE[name.lower()] + (255,))
         return save(im, "ui_chip_%s_%s.png" % (slug(name), "on" if on else "off"))
     chips = {name: (chip(name, True), chip(name, False)) for name in labels}

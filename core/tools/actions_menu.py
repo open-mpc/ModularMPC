@@ -7,7 +7,7 @@ import studio
 from compose_skin import B_, image, button
 from uikit import SS, rr, tx, hair, fin, hexcol
 
-W, ROW_H, PAD = 210, 44, 8
+W, ROW_H, PAD = 300, 64, 10
 ROWS = ("Patch mode", "Undo", "Redo")
 
 def parameters():
@@ -18,9 +18,9 @@ def _panel(h):
     d = ImageDraw.Draw(im)
     rr(d, (1, 1, W - 1, h - 1), 10, fill=studio.PANEL + (255,), line=studio.LINE)
     for i in range(1, len(ROWS)):
-        hair(d, 16, PAD + i * ROW_H, W - 16)
+        hair(d, 20, PAD + i * ROW_H, W - 20)
     for i, t in enumerate(ROWS):
-        tx(d, 20, PAD + i * ROW_H + ROW_H / 2, t, "SemiBold", 16)
+        tx(d, 24, PAD + i * ROW_H + ROW_H / 2, t, "SemiBold", 22)
     return fin(im, W, h)
 
 def _row(kind, w, h, on=False, pressed=False):
@@ -28,13 +28,13 @@ def _row(kind, w, h, on=False, pressed=False):
     im = Image.new("RGBA", (w * SS, h * SS), (255, 255, 255, 3))
     d = ImageDraw.Draw(im)
     if pressed:
-        rr(d, (4, 2, w - 4, h - 2), 8, fill=studio.RAISED + (255,))
-        tx(d, 16, h / 2, kind, "SemiBold", 16)
+        rr(d, (4, 3, w - 4, h - 3), 10, fill=studio.RAISED + (255,))
+        tx(d, 20, h / 2, kind, "SemiBold", 22)
     if kind == "Patch mode":
-        cx, cy = w - 40, h / 2
-        rr(d, (cx - 23, cy - 12, cx + 23, cy + 12), 12, fill=studio.ACCENT if on else studio.RAISED)
-        kx = cx + 11 if on else cx - 11
-        d.ellipse(((kx - 9) * SS, (cy - 9) * SS, (kx + 9) * SS, (cy + 9) * SS), fill=(255, 255, 255) if on else (170, 169, 175))
+        cx, cy = w - 50, h / 2
+        rr(d, (cx - 32, cy - 17, cx + 32, cy + 17), 17, fill=studio.ACCENT if on else studio.RAISED)
+        kx = cx + 15 if on else cx - 15
+        d.ellipse(((kx - 12) * SS, (cy - 12) * SS, (kx + 12) * SS, (cy + 12) * SS), fill=(255, 255, 255) if on else (170, 169, 175))
     return fin(im, w, h)
 
 def _off(w, h):

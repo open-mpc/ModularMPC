@@ -1415,6 +1415,13 @@ private:
 		return false;
 	}
 
+	void assertValue(int i, float plain) // set it again if the host changed it from what we last pushed
+	{
+		const float n = param(i).toNormalised(plain);
+		if (std::fabs(values_[size_t(i)]->load() - n) < 1e-4f) return;
+		pushed_[size_t(i)] = -1.f;
+		pushValue(i, plain);
+	}
 	void closeActions() { if (prm::k_act_open >= 0) pushValue(prm::k_act_open, 0.f); }
 	void actionsTick() // the menu's Undo and Redo are greyed when there is nothing to step to
 	{
@@ -1432,6 +1439,16 @@ private:
 			modules_.button(b);
 		}
 		if (now - mdRefreshed_ > 1500) { mdRefreshed_ = now; modules_.rackChanged(); } // (the "in my rack" counts)
+		// the host writes its saved (or default) values back after the plugin loads, over what was pushed: keep the page's state as ours
+		assertValue(prm::k_md_sel, float(modules_.selRow()));
+		assertValue(prm::k_md_bar, float(modules_.bar()));
+		assertValue(prm::k_md_thumb, float(modules_.thumb()));
+		assertValue(prm::k_md_pending, float(modules_.pending()));
+		for (int r = 0; r < cm::ModulesUi::kRows; ++r) {
+			assertValue(prm::k_md_state0 + r, float(modules_.state(r)));
+			assertValue(prm::k_md_tcol0 + r, float(modules_.typeColour(r)));
+		}
+		for (int f = 0; f < cm::ModulesUi::kFam; ++f) assertValue(prm::k_md_fcol0 + f, float(modules_.famColour(f)));
 		if (!modules_.takeChanged()) return;
 		mdCounter_ = (mdCounter_ + 1) % 1024;
 		for (int i = 0; i < cm::ModulesUi::kTexts; ++i) pushValue(prm::k_md_t_allow + i, float(mdCounter_));

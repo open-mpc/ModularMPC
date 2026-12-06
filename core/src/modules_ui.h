@@ -22,7 +22,7 @@ namespace cm {
 
 class ModulesUi {
 public:
-	static constexpr int kRows = 8, kFam = 6, kType = 9, kShow = 5;
+	static constexpr int kRows = 8, kFam = 5, kType = 9, kShow = 5;
 	enum Text { kAllow, kNote, kApplyTxt, kActTxt, kPage, kTitle, kTitle2, kSub, kText0, kText1, kText2, kText3, kCtl, kIn, kOut, kRack, kCost, kState, kTexts };
 	static constexpr size_t kMaxText = 31;   // the SDK passes the host at most 31 characters of a parameter's display string
 	enum Button { kPrev, kNext, kAct, kApply, kClear, kButtons };

@@ -5,18 +5,18 @@ from PIL import Image, ImageDraw
 
 import studio
 from compose_skin import B_, image, button, label
-from uikit import (SS, rr, tx, hair, fin, dim, button_images, row_images, toggle_images, segment_images, hexcol)
+from uikit import (lh, SS, rr, tx, hair, fin, dim, button_images, row_images, toggle_images, segment_images, hexcol)
 
 LEFT = (32, 80, 568, 524)
 RIGHT = (624, 80, 624, 524)
 ROWS = 8
-ROW = dict(x=640, y=140, w=592, h=36, pitch=40)
+ROW = dict(x=640, y=140, w=592, h=42, pitch=46)
 ITEMS = [("Patching", "Drag a plug, tap two jacks, or both", "segment"),
          ("Q-Link numbers", "Numbers on the controls", "toggle"),
          ("Case", "Pulls every cable out", "ghost")]
-ITEM_Y, ITEM_H = 128, 88
+ITEM_Y, ITEM_H = 128, 110
 SEG = (("Drag", 1), ("Tap", 2), ("Both", 0))              # the patching choice's values: Both 0, Drag 1, Tap 2
-SEG_W, SEG_H = 70, 26
+SEG_W, SEG_H = 86, 40
 
 def background(name, w=1280, h=628):
     im = Image.new("RGB", (w * SS, h * SS), studio.BG)
@@ -33,13 +33,13 @@ def background(name, w=1280, h=628):
     hair(d, RIGHT[0] + 20, RIGHT[1] + 42, RIGHT[0] + RIGHT[2] - 20)
     for i, (title, cap, kind) in enumerate(ITEMS):
         y = ITEM_Y + i * ITEM_H
-        tx(d, 52, y + 16, title, "SemiBold", 17)
-        tx(d, 52, y + 40, cap, "Regular", 13, studio.MUTED)
+        tx(d, 52, y + 22, title, "SemiBold", 21)
+        tx(d, 52, y + 50, cap, "Regular", 15, studio.MUTED)
         if i < len(ITEMS) - 1:
             hair(d, 52, y + ITEM_H - 12, LEFT[0] + LEFT[2] - 20)
         if kind == "segment":
             x = LEFT[0] + LEFT[2] - 20 - 3 * SEG_W - 6
-            rr(d, (x, y + 28 - 16, x + 3 * SEG_W + 6, y + 28 + 16), 9, fill=studio.WELL, line=studio.LINE)
+            rr(d, (x, y + 36 - 24, x + 3 * SEG_W + 6, y + 36 + 24), 12, fill=studio.WELL, line=studio.LINE)
     return fin(im, w, h)
 
 def tab(P, save, name, hide, kb_name="settings"):
@@ -49,31 +49,49 @@ def tab(P, save, name, hide, kb_name="settings"):
     for i, (title, cap, kind) in enumerate(ITEMS):
         y = ITEM_Y + i * ITEM_H
         if kind == "toggle":
-            on, off = toggle_images(LEFT[2] - 40, ITEM_H - 12, LEFT[2] - 40 - 23, 28)
+            on, off = toggle_images(LEFT[2] - 40, ITEM_H - 14, LEFT[2] - 40 - 36, 36)
             key = "qnums"
-            out.append(button("set " + key, save(on, "st_toggle_on.png"), save(off, "st_toggle_off.png"), P[key], B_(52, y, LEFT[2] - 40, ITEM_H - 12), 1, 1, ind=hide))
+            out.append(button("set " + key, save(on, "st_toggle_on.png"), save(off, "st_toggle_off.png"), P[key], B_(52, y, LEFT[2] - 40, ITEM_H - 14), 1, 1, ind=hide))
         elif kind == "segment":
             x0 = right - 3 * SEG_W - 3
             for n, (text, value) in enumerate(SEG):
                 on, off = segment_images(SEG_W, SEG_H, text)
                 out.append(button("set patching %s" % text.lower(), save(on, "st_seg_%s_on.png" % text.lower()), save(off, "st_seg_%s_off.png" % text.lower()),
-                                  P["patching"], B_(x0 + n * SEG_W, y + 28 - SEG_H // 2, SEG_W, SEG_H), value, 3, ind=hide))
+                                  P["patching"], B_(x0 + n * SEG_W, y + 36 - SEG_H // 2, SEG_W, SEG_H), value, 3, ind=hide))
         else:
-            gon, goff, _ = button_images(96, 32, "ghost", "Clear")
+            gon, goff, _ = button_images(130, 46, "ghost", "Clear")
             out.append(button("set clear", save(gon, "st_clear_on.png"), save(goff, "st_clear.png"), "ResetOnGestureEnd/" + P["clear"],
-                              B_(right - 96, y + 12, 96, 32), 1, 1, "Hold", ind=hide))
+                              B_(right - 130, y + 14, 130, 46), 1, 1, "Hold", ind=hide))
     # presets
     rx = RIGHT[0] + RIGHT[2] - 20
-    out.append(label(P["pr_info"], B_(rx - 260, RIGHT[1] + 10, 260, 24), 12.0, hexcol(studio.MUTED), ind=hide, just="horizontallyRight", weight="Regular"))
+    out.append(label(P["pr_info"], B_(rx - 260, RIGHT[1] + 6, 260, 30), lh(14), hexcol(studio.MUTED), ind=hide, just="horizontallyRight", weight="Regular"))
     on, off = row_images(ROW["w"], ROW["h"])
     for r in range(ROWS):
         y = ROW["y"] + r * ROW["pitch"]
         out.append(button("pr row %d" % r, save(on, "pr_row_on.png"), save(off, "pr_row_off.png"), P["pr_sel"], B_(ROW["x"], y, ROW["w"], ROW["h"]), r + 1, ROWS + 1, ind=hide))
-        out.append(label(P["pr_row%d" % r], B_(ROW["x"] + 20, y, ROW["w"] - 40, ROW["h"]), 16.0, hexcol((236, 236, 240)), ind=hide, weight="Regular"))
-    by = RIGHT[1] + RIGHT[3] - 48
+        out.append(label(P["pr_row%d" % r], B_(ROW["x"] + 20, y, ROW["w"] - 40, ROW["h"]), lh(18), hexcol((236, 236, 240)), ind=hide, weight="Regular"))
+    by = RIGHT[1] + RIGHT[3] - 58
     for n, (text, key, kind) in enumerate((("Prev", "pr_prev", "ghost"), ("Next", "pr_next", "ghost"), ("Load", "pr_load", "ghost"), ("Delete", "pr_del", "ghost"), ("Save preset", "pr_save", "primary"))):
-        w = 136 if kind == "primary" else 76
-        x = rx - w if kind == "primary" else RIGHT[0] + 16 + n * 84
-        bon, boff, _ = button_images(w, 32, kind, text)
-        out.append(button(key, save(bon, "st_%s_on.png" % key), save(boff, "st_%s.png" % key), "ResetOnGestureEnd/" + P[key], B_(x, by, w, 32), 1, 1, "Hold", ind=hide))
+        w = 156 if kind == "primary" else 92
+        x = rx - w if kind == "primary" else RIGHT[0] + 16 + n * 100
+        bon, boff, _ = button_images(w, 46, kind, text)
+        out.append(button(key, save(bon, "st_%s_on.png" % key), save(boff, "st_%s.png" % key), "ResetOnGestureEnd/" + P[key], B_(x, by, w, 46), 1, 1, "Hold", ind=hide))
     return out
+
+
+def panel(name, w, h, brand):
+    """The naming keyboard's page (full size) and the module picker's panel, in the kit."""
+    im = Image.new("RGB", (w * SS, h * SS), studio.BG)
+    d = ImageDraw.Draw(im)
+    if name == "ui_keyboard":
+        d.rounded_rectangle((32 * SS, 22 * SS, 36 * SS, 46 * SS), 2 * SS, fill=studio.ACCENT)
+        tx(d, 48, 34, "Name the preset", "SemiBold", 26)
+        tx(d, w - 32, 34, brand, "SemiBold", 14, studio.MUTED, "r")
+        hair(d, 32, 66, w - 32)
+        rr(d, (40, 76, w - 40, 134), 10, fill=studio.WELL, line=studio.LINE)
+    else:
+        rr(d, (0, 0, w, h), 14, fill=studio.PANEL, line=studio.LINE, wd=2)
+        d.rounded_rectangle((24 * SS, 16 * SS, 28 * SS, 40 * SS), 2 * SS, fill=studio.ACCENT)
+        tx(d, 40, 28, "Choose a module", "SemiBold", 24)
+        hair(d, 24, 50, w - 24)
+    return fin(im, w, h)
