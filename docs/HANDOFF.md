@@ -112,7 +112,7 @@ controls are reused, not added.
 **Order:** UI kit and the Modules page first (they set the look and the manager's UI), then 2 (cheap), 1, 4, 3, 6, 8, 5. The family
 plugins get the kit and 1 to 6 once ModularMPC has them (same `core`); 8 waits for the jack tags.
 
-## The MODULES tab (the user asked for it 2026-12-07: browse, download, how many left of the allowance; the layout below is my proposal, not yet agreed; not built)
+## The MODULES tab (asked for 2026-12-07; layout C chosen and built, see "Where it stands"; the design below is the original proposal)
 
 A third tab beside RACK and SETTINGS: browse, install, remove, and see what is left of the allowance.
 
@@ -158,7 +158,7 @@ is refused with the reason and a suggestion to remove one. Counted by type, not 
 Open for the user: whether UPDATE should be automatic or manual; whether packs count against the allowance as their modules (yes
 in this design); whether the tab also lists family plugins' own modules (SYS-M100 and SYS-55 are fixed lists, so no).
 
-## The website (user's request 2026-12-07; the plan below is my proposal; not built)
+## The website (asked for 2026-12-07; first pass built, see the remaining plan; the plan below is the original proposal)
 
 Three parts, one static site, generated from data the repo already has so it cannot drift from the plugins:
 - **Modules listing:** every module of every family: card picture, name, family, kind, width, one-line description, jacks and

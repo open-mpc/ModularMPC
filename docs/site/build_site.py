@@ -151,7 +151,16 @@ def main():
     for m in mods:
         write(os.path.join(OUT, "modules", m["slug"] + ".html"), detail(m, "../"))
     write(os.path.join(OUT, "features.html"), static_page("features.html", "Features", "", "Features"))
-    write(os.path.join(OUT, "manual", "index.html"), static_page("manual.html", "Manual", "../", "Manual"))
+    chapters = []
+    for f in sorted(os.listdir(os.path.join(HERE, "pages"))):
+        if f.startswith("manual-"):
+            h = open(os.path.join(HERE, "pages", f)).read()
+            title = h[h.index("<h1>") + 4:h.index("</h1>")]
+            out = f[len("manual-"):].split("-", 1)[1]
+            chapters.append((title, out))
+            write(os.path.join(OUT, "manual", out), page(title + " - " + NAME, '<p><a href="./">&larr; Manual</a></p>' + h, "../", "Manual"))
+    toc = "<h2>Chapters</h2><ul>" + "".join('<li><a href="%s">%s</a></li>' % (o, esc(t)) for t, o in chapters) + "</ul>"
+    write(os.path.join(OUT, "manual", "index.html"), page("Manual - " + NAME, open(os.path.join(HERE, "pages", "manual.html")).read() + toc, "../", "Manual"))
     print("site: %d modules -> %s%s" % (len(mods), OUT, ("; no card picture for " + ", ".join(missing)) if missing else ""))
 
 main()

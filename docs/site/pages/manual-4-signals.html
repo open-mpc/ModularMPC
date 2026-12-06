@@ -1,0 +1,14 @@
+<h1>Signals between modules</h1>
+<p class="lead">A cable carries volts. A module puts out what its original did and reads its inputs the way its original did, so nothing is rescaled where families meet.</p>
+<table style="border-collapse:collapse;width:100%">
+<tr><th align="left">Signal</th><th align="left">Convention</th></tr>
+<tr><td>Audio</td><td>about plus or minus 5 V; 10 V peaks are fine</td></tr>
+<tr><td>Pitch</td><td>1 V per octave</td></tr>
+<tr><td>Gates</td><td>high above about 1 V; sources give 5 V or more</td></tr>
+<tr><td>Triggers</td><td>a short gate</td></tr>
+<tr><td>Modulation</td><td>0 to 5 V, or plus or minus 5 V, as each module documents</td></tr>
+</table>
+<h2>Where 0 V is</h2>
+<p>The families disagree about which note is 0 V. The older hardware-style families put it at C2; the open-source family puts it at C4. Within a family everything agrees, but a keyboard of one family playing the oscillators of the other would be two octaves out.</p>
+<p>Each MIDI keyboard module has a <b>Reference</b> switch, C2 or C4. It starts at its own family's value. Set it to match the oscillators you are playing.</p>
+<div class="shot">Picture: the Reference switch</div>
