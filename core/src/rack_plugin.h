@@ -20,6 +20,7 @@
 #include "preset_ui.h"
 #include "modules_ui.h"
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cmath>
@@ -182,6 +183,10 @@ public:
 		}
 		if (prm::k_md_b_prev >= 0 && index >= prm::k_md_b_prev && index < prm::k_md_b_prev + cm::ModulesUi::kButtons) { // the MODULES page's buttons: counted
 			if (getBool(index)) mdTaps_[index - prm::k_md_b_prev].fetch_add(1);
+			return;
+		}
+		if (prm::k_act_b_undo >= 0 && (index == prm::k_act_b_undo || index == prm::k_act_b_redo)) { // the ACTIONS menu's Undo and Redo: counted
+			if (getBool(index)) (index == prm::k_act_b_undo ? undoTaps_ : redoTaps_).fetch_add(1);
 			return;
 		}
 		if (index == prm::k_clear) { // counted too: the button lets go the moment it is touched
@@ -518,7 +523,7 @@ private:
 			int removed = 0;
 			for (size_t i = cables_.size(); i-- > 0;)
 				if (cables_[i].a / NJ == s || cables_[i].b / NJ == s) { cables_.erase(cables_.begin() + long(i)); ++removed; }
-			if (removed) logf("slot %d: %d cables pulled", s, removed);
+			if (removed) { logf("slot %d: %d cables pulled", s, removed); forgetHistory(); }
 			sel_ = -1;
 			far_.clear();
 		}
@@ -617,6 +622,7 @@ private:
 			return rack_.get(slot) ? slot * NJ + rack_.get(slot)->jack(name) : -1;
 		};
 		cables_.clear();
+		forgetHistory();
 		int colour = 0;
 		for (const pack::Wire &w : p.cables)
 			if (jack(w.a, w.ja) >= 0 && jack(w.b, w.jb) >= 0)
@@ -791,6 +797,7 @@ private:
 			if (cables_[size_t(c)].a == j || cables_[size_t(c)].b == j) { last = c; break; }
 		if (last >= 0) {
 			const Cable c = cables_[size_t(last)];
+			remember();
 			cables_.erase(cables_.begin() + last);
 			g_.fixedJack = c.a == j ? c.b : c.a;
 			g_.colour = c.colour;
@@ -855,8 +862,43 @@ private:
 		g_.swipeX = g_.x;
 		step(by);
 	}
-	void connect(int a, int b, int colour, int num = 0) // patchMu_ held
+	// ---- undo and redo of cable changes (the ACTIONS menu): the cable list as it was before each change, 50 deep, not saved ------------
+	struct Hist { std::vector<Cable> cables; int nextColour; };
+	static bool sameCables(std::vector<Cable> a, std::vector<Cable> b)
 	{
+		auto key = [](const Cable &x, const Cable &y) { return x.a != y.a ? x.a < y.a : x.b < y.b; };
+		std::sort(a.begin(), a.end(), key);
+		std::sort(b.begin(), b.end(), key);
+		if (a.size() != b.size()) return false;
+		for (size_t i = 0; i < a.size(); ++i)
+			if (a[i].a != b[i].a || a[i].b != b[i].b || a[i].colour != b[i].colour || a[i].num != b[i].num) return false;
+		return true;
+	}
+	void remember() // patchMu_ held: before a change to the cables
+	{
+		undo_.push_back({cables_, nextColour_});
+		if (undo_.size() > 50) undo_.erase(undo_.begin());
+		redo_.clear();
+	}
+	void forgetHistory() { undo_.clear(); redo_.clear(); } // patchMu_ held: the rack changed under the cables
+	void stepHistory(bool undo)
+	{
+		std::lock_guard<std::mutex> l(patchMu_);
+		auto &from = undo ? undo_ : redo_;
+		auto &to = undo ? redo_ : undo_;
+		if (from.empty()) return;
+		to.push_back({cables_, nextColour_});
+		cables_ = from.back().cables;
+		nextColour_ = from.back().nextColour;
+		from.pop_back();
+		sel_ = -1;
+		far_.clear();
+		cablesDirty_.store(true);
+		logf("%s", undo ? "undo" : "redo");
+	}
+	void connect(int a, int b, int colour, int num = 0, bool record = true) // patchMu_ held
+	{
+		if (record) remember();
 		cables_.push_back({a, b, colour, num});
 		numberCables();
 		cablesDirty_.store(true);
@@ -884,7 +926,8 @@ private:
 	{
 		if (g_.lifted) {
 			std::lock_guard<std::mutex> l(patchMu_);
-			if (g_.hover >= 0) connect(g_.fixedJack, g_.hover, g_.colour, g_.num);
+			if (g_.hover >= 0) connect(g_.fixedJack, g_.hover, g_.colour, g_.num, !g_.pickedUp); // (a cable moved: the lift already remembered)
+			if (g_.pickedUp && !undo_.empty() && sameCables(undo_.back().cables, cables_)) undo_.pop_back(); // put back where it was: no change
 			pushValue(prm::k_drag_col, 0.f);
 		} else {
 			const float dx = g_.x - g_.downX, dy = g_.y - g_.downY;
@@ -1169,8 +1212,11 @@ private:
 			lastStep_[d] = now;
 			step(d ? 1 : -1);
 		}
+		if (undoTaps_.exchange(0)) { stepHistory(true); closeActions(); }
+		if (redoTaps_.exchange(0)) { stepHistory(false); closeActions(); }
 		if (clearTaps_.exchange(0)) {
 			std::lock_guard<std::mutex> l(patchMu_);
+			if (!cables_.empty()) remember();
 			cables_.clear();
 			sel_ = -1;
 			far_.clear();
@@ -1229,6 +1275,7 @@ private:
 			} else if (i == prm::k_qnums) {
 				updateBadges();
 			} else if (i == prm::k_cables || i == prm::k_map) {
+				closeActions();
 				if (i == prm::k_map && getBool(prm::k_map)) { // the old MAP view (a save from before Patch Mode): Patch Mode now
 					pushValue(prm::k_map, 0.f);
 					pushValue(prm::k_cables, 1.f);
@@ -1263,7 +1310,7 @@ private:
 				ids = pendingIds_;
 				widths = pendingHalves_;
 				byId = havePending_ && haveIds_;
-				if (havePending_) cables_.clear(); // (the old ones must not hang on to the new modules)
+				if (havePending_) { cables_.clear(); forgetHistory(); } // (the old ones must not hang on to the new modules)
 			}
 			for (int s = 0; s < NS; ++s) {
 				std::string id = byId ? ids[size_t(s)] : std::string();
@@ -1366,6 +1413,15 @@ private:
 		                   G{prm::k_md_fcnt0, cm::ModulesUi::kFam, 4}, G{prm::k_md_tcnt0, cm::ModulesUi::kType, 5}})
 			if (index >= g.first && index < g.first + g.n) { out = modules_.text(g.kind, index - g.first); return true; }
 		return false;
+	}
+
+	void closeActions() { if (prm::k_act_open >= 0) pushValue(prm::k_act_open, 0.f); }
+	void actionsTick() // the menu's Undo and Redo are greyed when there is nothing to step to
+	{
+		bool u, r;
+		{ std::lock_guard<std::mutex> l(patchMu_); u = !undo_.empty(); r = !redo_.empty(); }
+		if (int(u) != undoOk_) { undoOk_ = int(u); pushValue(prm::k_act_undo_ok, u ? 1.f : 0.f); }
+		if (int(r) != redoOk_) { redoOk_ = int(r); pushValue(prm::k_act_redo_ok, r ? 1.f : 0.f); }
 	}
 
 	void modulesTick(long long now)
@@ -1472,6 +1528,7 @@ private:
 			sendCv();
 			presetTick(now);
 			if (prm::k_md_sel >= 0) modulesTick(now);
+			if (prm::k_act_open >= 0) actionsTick();
 			edgeTick();
 			if (now - lastLed >= 100) {
 				lastLed = now;
@@ -1538,7 +1595,9 @@ private:
 	std::atomic<int> qType_[lay::kQ] = {}, qCtl_[lay::kQ] = {}, prevTaps_{0}, nextTaps_{0};
 	std::atomic<bool> namesDirty_{false}, resync_{false};
 	std::atomic<unsigned> lamps_[NS] = {};
-	std::atomic<int> clearTaps_{0};
+	std::atomic<int> clearTaps_{0}, undoTaps_{0}, redoTaps_{0};
+	std::vector<Hist> undo_, redo_;                          // patchMu_
+	int undoOk_ = -1, redoOk_ = -1;                          // what the menu last showed
 	std::atomic<unsigned> blocks_{0};
 	unsigned releaseAt_ = 0;
 	static constexpr int kTaps = cm::PresetUi::kButtons + cm::PresetUi::kKeys;

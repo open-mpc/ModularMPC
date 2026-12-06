@@ -1,0 +1,96 @@
+// Undo and redo of cable changes, as the ACTIONS menu's buttons do them.
+//   ./build/undo_test <plugin .so> <plugin folder>
+#include <dlfcn.h>
+#include <chrono>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <string>
+#include <thread>
+
+#include "mpc_vst2_abi.h"
+#include "layout.h"
+#include "params.h"
+
+static int fails = 0;
+static void check(const char *what, bool ok) { std::printf("%s %s\n", ok ? "PASS" : "FAIL", what); fails += !ok; }
+static void sleepMs(int ms) { std::this_thread::sleep_for(std::chrono::milliseconds(ms)); }
+static VstIntPtr host(AEffect *, VstInt32 op, VstInt32, VstIntPtr, void *, float) { return op == audioMasterVersion ? 2400 : 0; }
+static AEffect *e;
+static int idx(const char *id)
+{
+	for (int i = 0; i < prm::kNum; ++i)
+		if (!std::strcmp(prm::kDefs[i].id, id)) return i;
+	std::printf("no parameter %s\n", id);
+	std::exit(1);
+}
+static void touch(float px, float py)
+{
+	e->setParameter(e, prm::k_tcx, px / lay::kPageW);
+	e->setParameter(e, prm::k_tcy, py == 0 ? 0.f : 1.f - py / lay::kPageH);
+	sleepMs(10);
+}
+static void lift() { touch(0, 0); sleepMs(10); }
+static std::string chunk()
+{
+	void *p = nullptr;
+	VstIntPtr n = e->dispatcher(e, effGetChunk, 0, 0, &p, 0);
+	std::string s(static_cast<const char *>(p), size_t(n));
+	const size_t at = s.find("modmpc1;");
+	return at == std::string::npos ? "?" : s.substr(at);
+}
+static int typeIndex(const char *n) { for (int t = 0; t < lay::kTypes; ++t) if (!std::strcmp(lay::kType[t].name, n)) return t; return -1; }
+static float val(const char *id) { return e->getParameter(e, idx(id)); }
+static void tapButton(const char *id) { e->setParameter(e, idx(id), 1.f); sleepMs(30); e->setParameter(e, idx(id), 0.f); sleepMs(400); }
+static void tapJack(int type, int col, int j) { touch(col * lay::kColW + lay::kType[type].jacks[j].x, lay::kType[type].jacks[j].y); lift(); }
+
+int main(int argc, char **argv)
+{
+	if (argc < 3) return 2;
+	setenv("MPC_PLUGIN_FOLDER", argv[2], 1);
+	void *h = dlopen(argv[1], RTLD_NOW);
+	if (!h) { std::printf("dlopen: %s\n", dlerror()); return 1; }
+	e = reinterpret_cast<AEffect *(*)(audioMasterCallback)>(dlsym(h, "VSTPluginMain"))(host);
+	e->dispatcher(e, effOpen, 0, 0, nullptr, 0);
+	e->dispatcher(e, effSetSampleRate, 0, 0, nullptr, 48000.f);
+	e->dispatcher(e, effMainsChanged, 0, 1, nullptr, 0);
+	sleepMs(500);
+	const int keys = typeIndex("KEYS"), vco = typeIndex("VCO");
+	e->setParameter(e, idx("s00_module"), float(keys + 1) / float(prm::kDefs[idx("s00_module")].count - 1));
+	e->setParameter(e, idx("s01_module"), float(vco + 1) / float(prm::kDefs[idx("s01_module")].count - 1));
+	sleepMs(500);
+	const std::string c0 = chunk();
+	check("nothing to undo or redo at first", val("act_undo_ok") == 0.f && val("act_redo_ok") == 0.f);
+	tapJack(keys, 0, 0);           // KEYS CV
+	tapJack(vco, 1, 1);            // VCO V/OCT
+	sleepMs(200);
+	const std::string c1 = chunk();
+	check("tap, tap: a cable", c1 != c0);
+	check("Undo is available, Redo is not", val("act_undo_ok") == 1.f && val("act_redo_ok") == 0.f);
+	e->setParameter(e, idx("act_open"), 1.f);
+	sleepMs(100);
+	tapButton("act_b_undo");
+	check("Undo takes the cable away", chunk() == c0);
+	check("Redo is available, Undo is not", val("act_redo_ok") == 1.f && val("act_undo_ok") == 0.f);
+	check("the menu closes", val("act_open") == 0.f);
+	tapButton("act_b_redo");
+	check("Redo puts it back, as it was", chunk() == c1);
+	// a new cable after an undo drops the redo history
+	tapButton("act_b_undo");
+	tapJack(keys, 0, 1);           // KEYS GATE
+	tapJack(vco, 1, 0);            // VCO FM IN
+	sleepMs(200);
+	check("a new cable clears Redo", val("act_redo_ok") == 0.f && val("act_undo_ok") == 1.f);
+	// the Clear button is one step too
+	const std::string c2 = chunk();
+	e->setParameter(e, idx("clear"), 1.f); sleepMs(30); e->setParameter(e, idx("clear"), 0.f); sleepMs(400);
+	check("Clear removed the cable", chunk() != c2);
+	tapButton("act_b_undo");
+	check("and Undo brings it back", chunk() == c2);
+	e->dispatcher(e, effMainsChanged, 0, 0, nullptr, 0);
+	e->dispatcher(e, effClose, 0, 0, nullptr, 0);
+	dlclose(h);
+	std::printf("%s\n", fails ? "FAILED" : "PASSED");
+	return fails ? 1 : 0;
+}

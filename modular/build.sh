@@ -45,4 +45,9 @@ if [ "$1" = "test" ]; then
 	g++ -std=c++17 -O1 -I "$SDK/framework" -I src tests/modules_page_test.cpp -o build/modules_page_test -ldl
 	./build/modules_page_test $SO $PWD/$M > build/modules_page_test.log || { grep -v ^PASS build/modules_page_test.log; exit 1; }
 	tail -1 build/modules_page_test.log
+	# undo and redo of cable changes (the ACTIONS menu's buttons)
+	rm -rf $M && mkdir -p $M && cp -r store $M/Store && cp -r skins $M/"Plugin Skins"
+	g++ -std=c++17 -O1 -I "$SDK/framework" -I src tests/undo_test.cpp -o build/undo_test -ldl
+	./build/undo_test $SO $PWD/$M > build/undo_test.log || { grep -v ^PASS build/undo_test.log; exit 1; }
+	tail -1 build/undo_test.log
 fi

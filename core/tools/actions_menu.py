@@ -1,0 +1,66 @@
+"""The ACTIONS button in the bottom row (it replaces PATCH, which needed a lamp) and the small menu it opens: Patch mode, Undo, Redo.
+A pack opts in with UI_KIT (the combined rack). The plugin side is rack_plugin.h (undoTaps_, redoTaps_, actionsTick): the menu is open while
+act_open is 1; Undo and Redo are greyed (a covering picture) while act_undo_ok / act_redo_ok are 0; Patch mode is the cables parameter."""
+from PIL import Image, ImageDraw
+
+import studio
+from compose_skin import B_, image, button
+from uikit import SS, rr, tx, hair, fin, hexcol
+
+W, ROW_H, PAD = 210, 44, 8
+ROWS = ("Patch mode", "Undo", "Redo")
+
+def parameters():
+    return [("act_open", "bool", 0), ("act_b_undo", "bool", 0), ("act_b_redo", "bool", 0), ("act_undo_ok", "bool", 0), ("act_redo_ok", "bool", 0)]
+
+def _panel(h):
+    im = Image.new("RGBA", (W * SS, h * SS), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    rr(d, (1, 1, W - 1, h - 1), 10, fill=studio.PANEL + (255,), line=studio.LINE)
+    for i in range(1, len(ROWS)):
+        hair(d, 16, PAD + i * ROW_H, W - 16)
+    for i, t in enumerate(ROWS):
+        tx(d, 20, PAD + i * ROW_H + ROW_H / 2, t, "SemiBold", 16)
+    return fin(im, W, h)
+
+def _row(kind, w, h, on=False, pressed=False):
+    """A row's picture: Patch mode shows its switch; Undo and Redo are plain (a pressed one is tinted); clear touch area elsewhere."""
+    im = Image.new("RGBA", (w * SS, h * SS), (255, 255, 255, 3))
+    d = ImageDraw.Draw(im)
+    if pressed:
+        rr(d, (4, 2, w - 4, h - 2), 8, fill=studio.RAISED + (255,))
+        tx(d, 16, h / 2, kind, "SemiBold", 16)
+    if kind == "Patch mode":
+        cx, cy = w - 40, h / 2
+        rr(d, (cx - 23, cy - 12, cx + 23, cy + 12), 12, fill=studio.ACCENT if on else studio.RAISED)
+        kx = cx + 11 if on else cx - 11
+        d.ellipse(((kx - 9) * SS, (cy - 9) * SS, (kx + 9) * SS, (cy + 9) * SS), fill=(255, 255, 255) if on else (170, 169, 175))
+    return fin(im, w, h)
+
+def _off(w, h):
+    im = Image.new("RGBA", (w * SS, h * SS), (0, 0, 0, 0))
+    rr(ImageDraw.Draw(im), (4, 2, w - 4, h - 2), 8, fill=studio.PANEL + (215,))
+    return fin(im, w, h)
+
+def widgets(P, save, right, bottom_y):
+    """The menu's widgets, shown while act_open is 1: a see-through catcher over the page (a tap outside closes), the panel, the rows."""
+    h = PAD * 2 + len(ROWS) * ROW_H
+    x, y = right - W, bottom_y - 10 - h
+    show = ["IndexedEnabling/1/2/" + P["act_open"]]
+    out = [button("actions catcher", save(Image.new("RGBA", (8, 8), (255, 255, 255, 3)), "act_catch.png"), save(Image.new("RGBA", (8, 8), (255, 255, 255, 3)), "act_catch.png"),
+                  P["act_open"], B_(0, 0, 1280, 628), 0, 2, ind=show),
+           image("actions panel", save(_panel(h), "act_panel.png"), B_(x, y, W, h), ind=show)]
+    rw = W - 16
+    for i, name in enumerate(ROWS):
+        ry = y + PAD + i * ROW_H
+        box = B_(x + 8, ry, rw, ROW_H)
+        if i == 0:
+            on, off = _row(name, rw, ROW_H, True), _row(name, rw, ROW_H, False)
+            out.append(button("actions patch mode", save(on, "act_patch_on.png"), save(off, "act_patch_off.png"), P["cables"], box, 1, 1, ind=show))
+        else:
+            key = "act_b_undo" if i == 1 else "act_b_redo"
+            out.append(button("actions " + name.lower(), save(_row(name, rw, ROW_H, pressed=True), "act_%s_on.png" % name.lower()),
+                              save(_row(name, rw, ROW_H), "act_row.png"), "ResetOnGestureEnd/" + P[key], box, 1, 1, "Hold", ind=show))
+            ok = P["act_undo_ok" if i == 1 else "act_redo_ok"]
+            out.append(image("actions %s off" % name.lower(), save(_off(rw, ROW_H), "act_dim.png"), box, ind=show + ["IndexedEnabling/0/2/" + ok]))
+    return out

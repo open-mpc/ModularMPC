@@ -2864,6 +2864,11 @@ constexpr int k_md_tcnt0 = -1;
 constexpr int k_md_bar = -1;
 constexpr int k_md_thumb = -1;
 constexpr int k_md_pending = -1;
+constexpr int k_act_open = -1;
+constexpr int k_act_b_undo = -1;
+constexpr int k_act_b_redo = -1;
+constexpr int k_act_undo_ok = -1;
+constexpr int k_act_redo_ok = -1;
 constexpr int kSlotStride = 26, kViewStride = 74;
 constexpr int kViewJackOffset = 26, kViewLampOffset = 66, kViewLamps = 8;
 } // namespace prm

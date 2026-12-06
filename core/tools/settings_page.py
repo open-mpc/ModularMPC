@@ -11,8 +11,7 @@ LEFT = (32, 80, 568, 524)
 RIGHT = (624, 80, 624, 524)
 ROWS = 8
 ROW = dict(x=640, y=140, w=592, h=36, pitch=40)
-ITEMS = [("Patch Mode", "Every cable in full, panels dimmed, jacks lit", "toggle"),
-         ("Patching", "Drag a plug, tap two jacks, or both", "segment"),
+ITEMS = [("Patching", "Drag a plug, tap two jacks, or both", "segment"),
          ("Q-Link numbers", "Numbers on the controls", "toggle"),
          ("Case", "Pulls every cable out", "ghost")]
 ITEM_Y, ITEM_H = 128, 88
@@ -51,7 +50,7 @@ def tab(P, save, name, hide, kb_name="settings"):
         y = ITEM_Y + i * ITEM_H
         if kind == "toggle":
             on, off = toggle_images(LEFT[2] - 40, ITEM_H - 12, LEFT[2] - 40 - 23, 28)
-            key = "cables" if i == 0 else "qnums"
+            key = "qnums"
             out.append(button("set " + key, save(on, "st_toggle_on.png"), save(off, "st_toggle_off.png"), P[key], B_(52, y, LEFT[2] - 40, ITEM_H - 12), 1, 1, ind=hide))
         elif kind == "segment":
             x0 = right - 3 * SEG_W - 3

@@ -18,6 +18,7 @@ import draw
 import brandmark
 import modules_page
 import settings_page
+import actions_menu
 import pack as PACK
 from cards import CARDS, STRIP, PX as CARD_PX, UNIT_PX, CARD_H_PX, STRIP_H_PX
 from pack import SINGLES, shown_name
@@ -180,6 +181,7 @@ def full_params(types):
     if PAGED:                    # (after the preset page's: not saved in presets)
         P += [("pk_view", "int", (0, PK_VIEWS - 1, 0)), ("pk_pick", "int", (0, len(types) + 1, 0))]
         P += modules_page.parameters()
+        P += actions_menu.parameters()
     P.append(("locked", "bool", 0))              # set by the plugin: the cable views are on, the controls under them are not
     for n in range(NTAG):                        # the number tags on a cable's two ends: where, and whether shown
         for e in "ab":
@@ -377,7 +379,8 @@ def blender_job(mods):
         elif i["kind"] == "led":
             p["leds"].append([i["x"] * PX * 2, i["y"] * PX * 2] + list(i["colour"]))
     p["switches"].append([(BAR_X + SLOTS * BAR_W / 2) * 2, (BAR_Y - STRIP_Y + BAR_H / 2) * 2, (SLOTS * BAR_W + 6) * 2, (BAR_H + 4) * 2])
-    p["leds"].append([CABLES_LAMP[0] * 2, CABLES_LAMP[1] * 2, 220, 30, 30])
+    if not getattr(PACK, "UI_KIT", False):
+        p["leds"].append([CABLES_LAMP[0] * 2, CABLES_LAMP[1] * 2, 220, 30, 30])
     job["panels"].append(p)
     ui_job(job, d, len(picker_menu([m["type"] for m in mods])))
     json.dump(job, open(os.path.join(d, "layout.json"), "w"), indent=1)
@@ -1573,10 +1576,16 @@ def main():
         on, off = cap_files("nav_" + key, "nav", text, size=24)
         bottom.append(image(key + " cap", off, B_(x, STRIP_Y + 7, 44, 52)))
         bottom_top.append(button(key, on, clear_img, "ResetOnGestureEnd/" + P[key], B_(x, STRIP_Y + 7, 44, 52), 1, 1, "Hold"))
-    on, off = cap_files("cables", "cables", "PATCH", size=14)
-    bottom.append(image("cables cap", off, B_(CABLES_X, STRIP_Y + 22, CABLES_W, 38)))
-    bottom.append(image("cables lamp", lamp(RED), B_(CABLES_LAMP[0] - CELL_PNG / 2, STRIP_Y + CABLES_LAMP[1] - CELL_PNG / 2, CELL_PNG, CELL_PNG), P["cables"], 2))
-    bottom_top.append(button("cables", on, clear_img, P["cables"], B_(CABLES_X, STRIP_Y + 22, CABLES_W, 38), 1, 1))
+    if getattr(PACK, "UI_KIT", False):       # ACTIONS: a menu with Patch mode, Undo and Redo (core/tools/actions_menu.py); no lamp
+        on, off = cap_files("actions", "cables", "ACTIONS", size=13)
+        bottom.append(image("actions cap", off, B_(CABLES_X, STRIP_Y + 22, CABLES_W, 38)))
+        bottom_top.append(button("actions", on, clear_img, P["act_open"], B_(CABLES_X, STRIP_Y + 22, CABLES_W, 38), 1, 1))
+        bottom_top += actions_menu.widgets(P, save, CABLES_X + CABLES_W, STRIP_Y)
+    else:
+        on, off = cap_files("cables", "cables", "PATCH", size=14)
+        bottom.append(image("cables cap", off, B_(CABLES_X, STRIP_Y + 22, CABLES_W, 38)))
+        bottom.append(image("cables lamp", lamp(RED), B_(CABLES_LAMP[0] - CELL_PNG / 2, STRIP_Y + CABLES_LAMP[1] - CELL_PNG / 2, CELL_PNG, CELL_PNG), P["cables"], 2))
+        bottom_top.append(button("cables", on, clear_img, P["cables"], B_(CABLES_X, STRIP_Y + 22, CABLES_W, 38), 1, 1))
 
     # the SETTINGS tab
     settings = settings_tab(P, lamp, len(picker_menu(installed)))
@@ -1675,7 +1684,8 @@ def main():
                  "pv00", "hv0", "out_level", "limit", "focus_req", "bv00", "cnv", "bg00x", "cn0x", "q01", "w00", "s00_module", "v0_module", "x_j01",
                  "p0_000x", "h0_00x", "ui_open", "pview", "kb_open", "kb_name", "pr_sel", "pr_info", "pr_row0", "pr_prev", "kb_k00", "qnums", "pk_view", "pk_pick", "locked", "tg00ax",
                  "md_sel", "md_show", "md_fam", "md_type", "md_b_prev", "md_t_allow", "md_name0", "md_meta0", "md_state0", "md_tcol0", "md_fname0", "md_fcnt0",
-                 "md_fcol0", "md_tcnt0", "md_bar", "md_thumb", "md_pending"):
+                 "md_fcol0", "md_tcnt0", "md_bar", "md_thumb", "md_pending",
+                 "act_open", "act_b_undo", "act_b_redo", "act_undo_ok", "act_redo_ok"):
         h.append("constexpr int k_%s = %d;" % (name, pid.get(name, -1)))
     h += ["constexpr int kSlotStride = %d, kViewStride = %d;" % (pid["s01_module"] - pid["s00_module"], pid["v1_module"] - pid["v0_module"]),
           "constexpr int kViewJackOffset = %d, kViewLampOffset = %d, kViewLamps = %d;" % (pid["v0_j01"] - pid["v0_module"], pid["v0_l1"] - pid["v0_module"], NLAMP), "} // namespace prm", ""]
