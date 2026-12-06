@@ -3,6 +3,7 @@ from cards import PX, UNIT_PX
 
 NAME = "BASICS"                         # printed on every panel
 UNIT = UNIT_PX
+UI_KIT = True                           # the plugins' own pages in the shared look (core/tools/uikit.py)
 THEME = "studio"                        # the rack's own parts (core/tools/studio.py)
 CARD_STYLE = "studio"                   # and the cards: drawn in the theme, a type colour each
 PROFILE = dict(places=None, nctl=12, njack=12, nlamp=8, whole_wide=False)

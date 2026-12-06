@@ -17,6 +17,7 @@ sys.path[:0] = [CORE, os.path.join(ROOT, "tools")]
 import draw
 import brandmark
 import modules_page
+import settings_page
 import pack as PACK
 from cards import CARDS, STRIP, PX as CARD_PX, UNIT_PX, CARD_H_PX, STRIP_H_PX
 from pack import SINGLES, shown_name
@@ -1017,35 +1018,38 @@ def settings_tab(P, lamp, n_opts):
     # the two states: settings usable, or the keyboard over everything
     hide = ["IndexedEnabling/0/2/" + P["kb_open"]]
     show = ["IndexedEnabling/1/2/" + P["kb_open"]]
-    out = [image("settings", save(ui_panel("ui_settings", n_opts), "settings.png"), B_(0, 0, PAGE_W, PAGE_H))]
-    def lit(x, y, colour, ind, handle=None):
-        b = B_(x - CELL_PNG / 2, y - CELL_PNG / 2, CELL_PNG, CELL_PNG)
-        if handle:
-            return image("lamp", lamp(colour), b, handle, 2, ind=ind)
-        return image("lamp", save(lamp_strip(colour).crop((0, CELL_PNG, CELL_PNG, 2 * CELL_PNG)), "lit_%02x%02x%02x.png" % colour), b, ind=ind)
-    on, off = cap_files("set_cables", "wide", "PATCH")         # (the old MAP view is Patch Mode now)
-    out.append(button("set cables", on, off, P["cables"], B_(308 - 100, 144, 200, 62), 1, 1, ind=hide))
-    out.append(lit(308, 128, RED, hide, P["cables"]))
-    for n, (text, x) in enumerate((("BOTH", 133), ("DRAG", 308), ("TAP", 483))):
-        on, off = cap_files("set_" + text.lower(), "third", text)
-        out.append(button("set patching %d" % n, on, off, P["patching"], B_(x - 75, 322, 150, 62), n, 3, ind=hide))
-        out.append(lit(x, 306, GREEN, hide + ["IndexedEnabling/%d/3/%s" % (n, P["patching"])]))
-    on, off = cap_files("set_clear", "wide", "CLEAR", red=True)
-    out.append(button("set clear", on, off, "ResetOnGestureEnd/" + P["clear"], B_(60, 490, 200, 62), 1, 1, "Hold", ind=hide))
-    on, off = cap_files("set_qnums", "wide", "NUMBERS")
-    out.append(button("set qnums", on, off, P["qnums"], B_(360, 490, 200, 62), 1, 1, ind=hide))
-    out.append(lit(460, 476, RED, hide, P["qnums"]))
-    out.append(label(P["pr_info"], B_(SET["rx"] + 14, 110, SET["rw"] - 28, 26), 17.0, ind=hide))
-    clear = save(Image.new("RGBA", (SET["rw"], 36), (255, 255, 255, 3)), "pr_row_off.png")
-    pick = save(Image.new("RGBA", (SET["rw"], 36), studio.ACCENT + (110,) if THEME else (240, 150, 40, 55)), "pr_row_on.png")
-    for r in range(SET["rows"]):
-        y = SET["ry"] + r * SET["rh"]
-        out.append(label(P["pr_row%d" % r], B_(SET["rx"] + 14, y + 4, SET["rw"] - 28, 28), 20.0, "ffecece6", ind=hide))
-        out.append(button("pr row %d" % r, pick, clear, P["pr_sel"], B_(SET["rx"], y, SET["rw"], 36), r + 1, SET["rows"] + 1, ind=hide))
-        out.append(lit(646, y + 18, AMBER, hide + ["IndexedEnabling/%d/%d/%s" % (r + 1, SET["rows"] + 1, P["pr_sel"])]))
-    for n, (text, key) in enumerate((("< PAGE", "pr_prev"), ("PAGE >", "pr_next"), ("LOAD", "pr_load"), ("SAVE", "pr_save"), ("DELETE", "pr_del"))):
-        on, off = cap_files(key, "small", text, red=key == "pr_del")
-        out.append(button(key, on, off, "ResetOnGestureEnd/" + P[key], B_(646 + n * 121, SET["by"], 112, 62), 1, 1, "Hold", ind=hide))
+    if getattr(PACK, "UI_KIT", False):               # the plugins' own look (core/tools/settings_page.py)
+        out = settings_page.tab(P, save, PACK.NAME, hide)
+    else:
+        out = [image("settings", save(ui_panel("ui_settings", n_opts), "settings.png"), B_(0, 0, PAGE_W, PAGE_H))]
+        def lit(x, y, colour, ind, handle=None):
+            b = B_(x - CELL_PNG / 2, y - CELL_PNG / 2, CELL_PNG, CELL_PNG)
+            if handle:
+                return image("lamp", lamp(colour), b, handle, 2, ind=ind)
+            return image("lamp", save(lamp_strip(colour).crop((0, CELL_PNG, CELL_PNG, 2 * CELL_PNG)), "lit_%02x%02x%02x.png" % colour), b, ind=ind)
+        on, off = cap_files("set_cables", "wide", "PATCH")         # (the old MAP view is Patch Mode now)
+        out.append(button("set cables", on, off, P["cables"], B_(308 - 100, 144, 200, 62), 1, 1, ind=hide))
+        out.append(lit(308, 128, RED, hide, P["cables"]))
+        for n, (text, x) in enumerate((("BOTH", 133), ("DRAG", 308), ("TAP", 483))):
+            on, off = cap_files("set_" + text.lower(), "third", text)
+            out.append(button("set patching %d" % n, on, off, P["patching"], B_(x - 75, 322, 150, 62), n, 3, ind=hide))
+            out.append(lit(x, 306, GREEN, hide + ["IndexedEnabling/%d/3/%s" % (n, P["patching"])]))
+        on, off = cap_files("set_clear", "wide", "CLEAR", red=True)
+        out.append(button("set clear", on, off, "ResetOnGestureEnd/" + P["clear"], B_(60, 490, 200, 62), 1, 1, "Hold", ind=hide))
+        on, off = cap_files("set_qnums", "wide", "NUMBERS")
+        out.append(button("set qnums", on, off, P["qnums"], B_(360, 490, 200, 62), 1, 1, ind=hide))
+        out.append(lit(460, 476, RED, hide, P["qnums"]))
+        out.append(label(P["pr_info"], B_(SET["rx"] + 14, 110, SET["rw"] - 28, 26), 17.0, ind=hide))
+        clear = save(Image.new("RGBA", (SET["rw"], 36), (255, 255, 255, 3)), "pr_row_off.png")
+        pick = save(Image.new("RGBA", (SET["rw"], 36), studio.ACCENT + (110,) if THEME else (240, 150, 40, 55)), "pr_row_on.png")
+        for r in range(SET["rows"]):
+            y = SET["ry"] + r * SET["rh"]
+            out.append(label(P["pr_row%d" % r], B_(SET["rx"] + 14, y + 4, SET["rw"] - 28, 28), 20.0, "ffecece6", ind=hide))
+            out.append(button("pr row %d" % r, pick, clear, P["pr_sel"], B_(SET["rx"], y, SET["rw"], 36), r + 1, SET["rows"] + 1, ind=hide))
+            out.append(lit(646, y + 18, AMBER, hide + ["IndexedEnabling/%d/%d/%s" % (r + 1, SET["rows"] + 1, P["pr_sel"])]))
+        for n, (text, key) in enumerate((("< PAGE", "pr_prev"), ("PAGE >", "pr_next"), ("LOAD", "pr_load"), ("SAVE", "pr_save"), ("DELETE", "pr_del"))):
+            on, off = cap_files(key, "small", text, red=key == "pr_del")
+            out.append(button(key, on, off, "ResetOnGestureEnd/" + P[key], B_(646 + n * 121, SET["by"], 112, 62), 1, 1, "Hold", ind=hide))
     # the keyboard
     out.append(image("keyboard", save(ui_panel("ui_keyboard", n_opts), "keyboard.png"), B_(0, 0, PAGE_W, PAGE_H), ind=show))
     out.append(label(P["kb_name"], B_(62, 80, PAGE_W - 124, 42), 30.0, ind=show))

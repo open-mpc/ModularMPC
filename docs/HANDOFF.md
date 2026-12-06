@@ -182,6 +182,13 @@ plugins: no trademarks or logos in names (product names only to say what a famil
 no stock skins or fonts that are not OFL; each family has its own sigil from `~/sd88me-assets` (that repo is the public website, so
 names pushed there are public). Keep the repo device-generic: no addresses.
 
+**Demo GIFs** (user: a hybrid, 2026-12-07). No `ffmpeg` on this machine; PIL writes the GIFs. (1) Scripted demos built offline for most
+features: a plugin test drives the real parameters step by step, `preview_skin.py` renders each state, PIL adds a tap highlight and
+assembles the GIF (regenerated each release). (2) Real captures for what needs the real feel (dragging a plug, the Modules page on
+the device): the Live III's remote server can tap and drag and return screenshots (saved to files straight from `curl`, about 1-2
+frames a second), or the user records the screen and the clip is cropped and converted. Device runs use a scratch project and need the
+user's OK each time.
+
 **Hosting and timing:** private until Akai's 3.11 and its SDK are public, like the repo and the catalog. Then either a section of the
 existing SD88ME site (`~/sd88me-assets` is its asset repo) or a project page; decide with the user. The catalog JSON and the site
 can be served from the same place.

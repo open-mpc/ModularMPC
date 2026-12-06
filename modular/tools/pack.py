@@ -6,6 +6,7 @@ from packs import cards_of, pack_of
 NAME = "ModularMPC"                     # on the plugin's own pages; a card carries its pack's name
 UNIT = UNIT_PX
 PROFILE = "rack"                        # core/tools/make_skin.py RACK
+UI_KIT = True                           # the plugins' own pages in the shared look (core/tools/uikit.py)
 THEME = "studio"                        # core/tools/studio.py; the cards keep their packs' styles
 _PACKS = pack_of()
 _OF = {}

@@ -12,6 +12,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 import studio
 from compose_skin import B_, image, button, label
+from uikit import font, rr as _rr, tx as _tx, hair as _hair, fin as _fin, dim as _dim, chip_images, row_images, button_images, strip, colour_strip, hexcol
 
 ROWS = 8                       # modules per page
 NFAM = 6                       # family rows (All + up to five)
@@ -24,7 +25,7 @@ MAXMODS = 64                   # the thumbnails' parameter range (module order i
 TYPES = ("oscillators", "filters", "amplifiers", "envelopes", "modulators", "utilities", "sequencers", "effects")
 BUTTONS = ("prev", "next", "act", "apply", "clear")          # momentary
 TEXTS = ("allow", "note", "apply_txt", "act_txt", "page", "title", "title2", "sub", "text0", "text1", "text2", "text3", "ctl", "in", "out", "rack", "cost", "state")
-SS = 2
+from uikit import SS
 
 # ---- geometry (px of the 1280 x 628 page) ------------------------------------------------------------------------------------------
 HEAD_H = 66
@@ -43,9 +44,6 @@ ACT = (1108, 534, 120, 38)
 FAMILY_COLOURS = {"SYS-M100": (214, 40, 40), "SYS-55": (236, 96, 40), "BASICS": (160, 160, 166)}
 def family_colour(name):
     return FAMILY_COLOURS.get(name, (150, 150, 156))
-
-def font(weight, px):
-    return ImageFont.truetype(os.path.join(studio.FONTS, studio.FACE % weight), int(px * SS))
 
 def parameters():
     P = [("md_sel", "int", (0, ROWS, 0)), ("md_show", "int", (0, NSHOW - 1, 0)), ("md_fam", "int", (0, NFAM - 1, 0)), ("md_type", "int", (0, NTYPE - 1, 0))]
@@ -89,22 +87,6 @@ def type_rows():
     return [(FILTER[0] + 10, y + r * 24 - 12, FILTER[2] - 20, 24) for r in range(NTYPE)]
 
 # ---- drawing --------------------------------------------------------------------------------------------------------------------------
-def _rr(d, box, r, fill=None, line=None, wd=1):
-    x0, y0, x1, y1 = [v * SS for v in box]
-    d.rounded_rectangle((x0, y0, x1, y1), r * SS, fill=fill, outline=line, width=wd * SS)
-
-def _tx(d, x, y, s, weight="Regular", px=14, colour=None, anchor="l"):
-    d.text((x * SS, y * SS), s, font=font(weight, px), fill=colour or studio.TEXT, anchor={"l": "lm", "r": "rm", "c": "mm"}[anchor])
-
-def _hair(d, x0, y, x1):
-    d.line((x0 * SS, y * SS, x1 * SS, y * SS), fill=studio.LINE, width=SS)
-
-def _fin(im, w, h, alpha=False):
-    return im.resize((w, h), Image.LANCZOS)
-
-def _dim(c, k):
-    return tuple(int(v * k) for v in c)
-
 def background(w=1280, h=628):
     """The page: title, hairlines, the three cards and the printed words that never change."""
     im = Image.new("RGB", (w * SS, h * SS), studio.BG)
@@ -134,47 +116,6 @@ def background(w=1280, h=628):
     _hair(d, dx, 524, DETAIL[0] + DETAIL[2] - 20)
     return _fin(im, w, h)
 
-def chip_images(w, h):
-    """(on, off): a quick-filter chip; off is the outline, on the accent-tinted one."""
-    out = []
-    for on in (True, False):
-        im = Image.new("RGBA", (w * SS, h * SS), (0, 0, 0, 0))
-        d = ImageDraw.Draw(im)
-        _rr(d, (1, 1, w - 1, h - 1), h / 2, fill=_dim(studio.ACCENT, 0.28) + (255,) if on else None, line=studio.ACCENT if on else (96, 95, 100))
-        out.append(_fin(im, w, h))
-    return out
-
-def row_images(w, h):
-    """(on, off) for a list or filter row: a tinted, outlined row when picked; a clear touch area otherwise."""
-    on = Image.new("RGBA", (w * SS, h * SS), (0, 0, 0, 0))
-    _rr(ImageDraw.Draw(on), (1, 1, w - 1, h - 1), 8, fill=_dim(studio.ACCENT, 0.25) + (255,), line=studio.ACCENT)
-    return _fin(on, w, h), Image.new("RGBA", (w, h), (255, 255, 255, 3))
-
-def button_images(w, h, kind):
-    """(on, off, (disabled)): ghost (outline) or primary (accent); pressed is lighter."""
-    out = []
-    for pressed in (True, False):
-        im = Image.new("RGBA", (w * SS, h * SS), (0, 0, 0, 0))
-        d = ImageDraw.Draw(im)
-        if kind == "primary":
-            c = studio.ACCENT
-            _rr(d, (1, 1, w - 1, h - 1), 8, fill=tuple(min(255, int(v * (1.18 if pressed else 1.0))) for v in c) + (255,))
-        else:
-            _rr(d, (1, 1, w - 1, h - 1), 8, fill=studio.RAISED + (255,) if pressed else None, line=(96, 95, 100))
-        out.append(_fin(im, w, h))
-    dis = Image.new("RGBA", (w * SS, h * SS), (0, 0, 0, 0))
-    _rr(ImageDraw.Draw(dis), (1, 1, w - 1, h - 1), 8, fill=_dim(studio.PANEL, 1.0) + (225,), line=studio.LINE)
-    out.append(_fin(dis, w, h))
-    return out
-
-def strip(frames, w, h, draw_frame):
-    im = Image.new("RGBA", (w, h * len(frames)), (0, 0, 0, 0))
-    for n, f in enumerate(frames):
-        fr = Image.new("RGBA", (w * SS, h * SS), (0, 0, 0, 0))
-        draw_frame(ImageDraw.Draw(fr), f, w, h)
-        im.alpha_composite(_fin(fr, w, h), (0, n * h))
-    return im
-
 def state_strip():
     """A row's state dot: nothing, installed (green), to install (accent ring with a plus), to remove (grey ring with a dash)."""
     def one(d, f, w, h):
@@ -188,13 +129,6 @@ def state_strip():
             if f == 2:
                 d.line((c[0] * SS, (c[1] - 3.5) * SS, c[0] * SS, (c[1] + 3.5) * SS), fill=col, width=2 * SS)
     return strip(range(STATES), 24, 24, one)
-
-def colour_strip(palette, w, h, radius=3):
-    """Frame 0 empty, then a rounded square per colour."""
-    def one(d, f, w, h):
-        if f:
-            d.rounded_rectangle((2 * SS, 2 * SS, (w - 2) * SS, (h - 2) * SS), radius * SS, fill=palette[f - 1])
-    return strip(range(len(palette) + 1), w, h, one)
 
 def bar_strip(w, h):
     def one(d, n, w, h):
@@ -214,9 +148,6 @@ def thumb(card_png, box):
     return out
 
 # ---- the tab ------------------------------------------------------------------------------------------------------------------------
-def hexcol(c, a=255):
-    return "%02x%02x%02x%02x" % (a, c[0], c[1], c[2])
-
 def tab(P, save, order, card_file, families, ind=None):
     """The tab's widgets. P: parameter name -> handle; save(img, name) -> file name; order: the store's module types in order;
     card_file(t) -> a path to the module's card picture; families: [(name, colour)] to give the family rows their squares."""

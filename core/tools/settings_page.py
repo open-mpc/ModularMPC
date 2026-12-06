@@ -1,0 +1,80 @@
+"""The SETTINGS tab in the plugins' own look (core/tools/uikit.py): the rack's settings on the left (Patch Mode, Patching, Q-Link numbers,
+Case) and the presets on the right. A pack opts in with UI_KIT = True; the others keep the older page. The naming keyboard that opens over it is
+make_skin.py's. Parameters are the ones the older page uses (cables, patching, qnums, clear, pr_*), so the plugin needs no change."""
+from PIL import Image, ImageDraw
+
+import studio
+from compose_skin import B_, image, button, label
+from uikit import (SS, rr, tx, hair, fin, dim, button_images, row_images, toggle_images, segment_images, hexcol)
+
+LEFT = (32, 80, 568, 524)
+RIGHT = (624, 80, 624, 524)
+ROWS = 8
+ROW = dict(x=640, y=140, w=592, h=36, pitch=40)
+ITEMS = [("Patch Mode", "Every cable in full, panels dimmed, jacks lit", "toggle"),
+         ("Patching", "Drag a plug, tap two jacks, or both", "segment"),
+         ("Q-Link numbers", "Numbers on the controls", "toggle"),
+         ("Case", "Pulls every cable out", "ghost")]
+ITEM_Y, ITEM_H = 128, 88
+SEG = (("Drag", 1), ("Tap", 2), ("Both", 0))              # the patching choice's values: Both 0, Drag 1, Tap 2
+SEG_W, SEG_H = 70, 26
+
+def background(name, w=1280, h=628):
+    im = Image.new("RGB", (w * SS, h * SS), studio.BG)
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle((32 * SS, 22 * SS, 36 * SS, 46 * SS), 2 * SS, fill=studio.ACCENT)
+    tx(d, 48, 34, "Settings", "SemiBold", 26)
+    tx(d, 1248, 34, name, "SemiBold", 14, studio.MUTED, "r")
+    hair(d, 32, 66, 1248)
+    for box in (LEFT, RIGHT):
+        rr(d, (box[0], box[1], box[0] + box[2], box[1] + box[3]), 10, fill=studio.PANEL, line=studio.LINE)
+    tx(d, LEFT[0] + 20, LEFT[1] + 22, "RACK", "SemiBold", 12, studio.MUTED)
+    hair(d, LEFT[0] + 20, LEFT[1] + 42, LEFT[0] + LEFT[2] - 20)
+    tx(d, RIGHT[0] + 20, RIGHT[1] + 22, "PRESETS", "SemiBold", 12, studio.MUTED)
+    hair(d, RIGHT[0] + 20, RIGHT[1] + 42, RIGHT[0] + RIGHT[2] - 20)
+    for i, (title, cap, kind) in enumerate(ITEMS):
+        y = ITEM_Y + i * ITEM_H
+        tx(d, 52, y + 16, title, "SemiBold", 17)
+        tx(d, 52, y + 40, cap, "Regular", 13, studio.MUTED)
+        if i < len(ITEMS) - 1:
+            hair(d, 52, y + ITEM_H - 12, LEFT[0] + LEFT[2] - 20)
+        if kind == "segment":
+            x = LEFT[0] + LEFT[2] - 20 - 3 * SEG_W - 6
+            rr(d, (x, y + 28 - 16, x + 3 * SEG_W + 6, y + 28 + 16), 9, fill=studio.WELL, line=studio.LINE)
+    return fin(im, w, h)
+
+def tab(P, save, name, hide, kb_name="settings"):
+    """The settings widgets (all hidden while the naming keyboard is open: `hide`)."""
+    out = [image("settings", save(background(name).convert("RGB"), "settings.png"), B_(0, 0, 1280, 628))]
+    right = LEFT[0] + LEFT[2] - 20
+    for i, (title, cap, kind) in enumerate(ITEMS):
+        y = ITEM_Y + i * ITEM_H
+        if kind == "toggle":
+            on, off = toggle_images(LEFT[2] - 40, ITEM_H - 12, LEFT[2] - 40 - 23, 28)
+            key = "cables" if i == 0 else "qnums"
+            out.append(button("set " + key, save(on, "st_toggle_on.png"), save(off, "st_toggle_off.png"), P[key], B_(52, y, LEFT[2] - 40, ITEM_H - 12), 1, 1, ind=hide))
+        elif kind == "segment":
+            x0 = right - 3 * SEG_W - 3
+            for n, (text, value) in enumerate(SEG):
+                on, off = segment_images(SEG_W, SEG_H, text)
+                out.append(button("set patching %s" % text.lower(), save(on, "st_seg_%s_on.png" % text.lower()), save(off, "st_seg_%s_off.png" % text.lower()),
+                                  P["patching"], B_(x0 + n * SEG_W, y + 28 - SEG_H // 2, SEG_W, SEG_H), value, 3, ind=hide))
+        else:
+            gon, goff, _ = button_images(96, 32, "ghost", "Clear")
+            out.append(button("set clear", save(gon, "st_clear_on.png"), save(goff, "st_clear.png"), "ResetOnGestureEnd/" + P["clear"],
+                              B_(right - 96, y + 12, 96, 32), 1, 1, "Hold", ind=hide))
+    # presets
+    rx = RIGHT[0] + RIGHT[2] - 20
+    out.append(label(P["pr_info"], B_(rx - 260, RIGHT[1] + 10, 260, 24), 12.0, hexcol(studio.MUTED), ind=hide, just="horizontallyRight", weight="Regular"))
+    on, off = row_images(ROW["w"], ROW["h"])
+    for r in range(ROWS):
+        y = ROW["y"] + r * ROW["pitch"]
+        out.append(button("pr row %d" % r, save(on, "pr_row_on.png"), save(off, "pr_row_off.png"), P["pr_sel"], B_(ROW["x"], y, ROW["w"], ROW["h"]), r + 1, ROWS + 1, ind=hide))
+        out.append(label(P["pr_row%d" % r], B_(ROW["x"] + 20, y, ROW["w"] - 40, ROW["h"]), 16.0, hexcol((236, 236, 240)), ind=hide, weight="Regular"))
+    by = RIGHT[1] + RIGHT[3] - 48
+    for n, (text, key, kind) in enumerate((("Prev", "pr_prev", "ghost"), ("Next", "pr_next", "ghost"), ("Load", "pr_load", "ghost"), ("Delete", "pr_del", "ghost"), ("Save preset", "pr_save", "primary"))):
+        w = 136 if kind == "primary" else 76
+        x = rx - w if kind == "primary" else RIGHT[0] + 16 + n * 84
+        bon, boff, _ = button_images(w, 32, kind, text)
+        out.append(button(key, save(bon, "st_%s_on.png" % key), save(boff, "st_%s.png" % key), "ResetOnGestureEnd/" + P[key], B_(x, by, w, 32), 1, 1, "Hold", ind=hide))
+    return out

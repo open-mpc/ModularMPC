@@ -8,6 +8,7 @@ constexpr int kMissing = 7, kGap = -1, kCovered = 8;       // choices of a view'
 constexpr bool kWholeWide = false;                          // cards of 3 units and up start on whole-unit columns
 constexpr float kColW = 160.f, kCardH = 562.f, kStripY = 562.f, kPageW = 1280.f, kPageH = 628.f, kHitR = 22.0f;
 constexpr int kColours = 4, kDirs = 32, kPool = 128, kHeld = 24, kStripJacks = 9, kChunks = 8, kTags = 24;
+constexpr int kMdRows = 0, kMdFam = 0, kMdType = 0, kMdShow = 0;       // the MODULES page (ModularMPC): rows, family rows, type rows, quick filters
 constexpr int kFrSingle = 1, kFrPlain = 129, kFrStack = 133, kFrStackPlain = 137, kFrHover = 141, kFrSel = 142, kFrCan = 146, kFrames = 150;
 enum CtlKind { kSlider, kKnob, kSwitch, kButton };
 struct Pt { float x, y; };
