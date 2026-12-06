@@ -22,7 +22,8 @@ W05 = (9.4, 25.4)                                  # two of a half-unit one
 
 CARDS = {
     "KEYS": (0.5, head("KEYS", 0.5) + [
-        dict(K("VOICES", U / 4, 40, 17, "VOICES", steps=16), first=1), K("BEND RANGE", U / 4, 65, 13, "BEND")]
+        dict(K("VOICES", U / 4, 40, 17, "VOICES", steps=16), first=1), K("BEND RANGE", U / 4 - 8, 65, 13, "BEND"),
+        W_("REFERENCE", U / 4 + 10, 65, [0, 1], ["C2", "C4"], label="0 V")]
         + jacks(89, ("CV", W05[0]), ("GATE", W05[1]), out=True) + jacks(109, ("VELOCITY", W05[0], "VEL"), ("MOD", W05[1]), out=True)),
     "VCO": (1, head("VCO", 1) + jacks(TOPJ + 2, ("SIN", W1[0]), ("TRI", W1[1]), ("SAW", W1[2]), ("SQR", W1[3]), out=True) + [
         K("FREQ", 20, 55, 20, "FREQ", marks=["-", "0", "+"]), K("PW", 51, 54, 15, "PULSE WIDTH"),

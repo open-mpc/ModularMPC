@@ -920,7 +920,7 @@ private:
 			for (size_t n = 0; n < cables_.size(); ++n) {
 				const Cable &c = cables_[n];
 				if (!jackExists(c.a) || !jackExists(c.b)) continue;
-				const bool plain = n < chained_.size() && chained_[n];
+				const bool plain = true; // no tails: a plug and its number (a cable is drawn in full between its ends)
 				for (int e = 0; e < 2; ++e) {
 					const int j = e ? c.b : c.a, o = e ? c.a : c.b;
 					if (++count[size_t(j)] == 1) frame[size_t(j)] = plain ? lay::kFrPlain + c.colour : lay::kFrSingle + c.colour * lay::kDirs + dirTo(j, o);
@@ -937,8 +937,9 @@ private:
 			const int from = sel_ >= 0 ? sel_ : g_.lifted ? g_.fixedJack : -1;
 			if (from >= 0 && jackExists(from)) {
 				const bool out = isOutput(from);
+				const int ringColour = g_.lifted ? g_.colour : nextColour_; // the colour the new cable will have
 				for (int j = 0; j < kAll * NJ; ++j)
-					if (frame[size_t(j)] == 0 && jackExists(j) && isOutput(j) != out) frame[size_t(j)] = lay::kFrCan;
+					if (frame[size_t(j)] == 0 && jackExists(j) && isOutput(j) != out) frame[size_t(j)] = lay::kFrCan + ringColour;
 			}
 			if (sel_ >= 0) frame[size_t(sel_)] = lay::kFrSel;
 		}
@@ -976,7 +977,9 @@ private:
 			const int base = prm::k_tg00ax + 3 * i;
 			const bool here = px[size_t(i)] >= 0.f;
 			float vx = want_[size_t(base)], vy = want_[size_t(base + 1)];
-			if (here) toValue(px[size_t(i)], py[size_t(i)], vx, vy);
+			// the pad keeps the whole 20 x 16 px tag inside the page, so its centre travels over the page less one tag: measured on the
+			// device 2026-12-06 (about 10 px in at the left and right edges); undo that so the number sits on the plug's centre
+			if (here) toValue((px[size_t(i)] - 10.f) * lay::kPageW / (lay::kPageW - 20.f), (py[size_t(i)] - 8.f) * lay::kPageH / (lay::kPageH - 16.f), vx, vy);
 			want_[size_t(base)] = vx;
 			want_[size_t(base + 1)] = vy;
 			want_[size_t(base + 2)] = here ? 1.f : 0.f;

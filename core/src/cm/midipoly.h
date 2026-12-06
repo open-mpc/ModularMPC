@@ -11,7 +11,7 @@ namespace cm {
 class MidiPoly : public Module, public MidiSink {
 public:
 	enum { kCv, kGate, kVel, kMod };
-	enum { cVoices, cBendRange };
+	enum { cVoices, cBendRange, cReference };
 
 	MidiPoly()
 	{
@@ -21,6 +21,7 @@ public:
 		addOut("MOD");
 		addControl("VOICES", 5, Jack::kVoices); // 1 .. 16
 		addControl("BEND RANGE", 2, 13);        // semitones
+		addControl("REFERENCE", 1, 2);          // where 0 V sits: C2 or C4 (default C4, as Rack)
 	}
 	const char *type() const override { return "KEYS"; }
 	int oversample() const override { return 0; }
@@ -87,7 +88,7 @@ public:
 		jacks[kCv].channels = jacks[kGate].channels = jacks[kVel].channels = n;
 		for (int i = 0; i < n; ++i) {
 			Voice &v = m_v[i];
-			jacks[kCv].setVoltage(i, (v.note - 60) / 12.0 + bend);
+			jacks[kCv].setVoltage(i, (v.note - 60) / 12.0 + (int(c(cReference)) == 0 ? 2 : 0) + bend);
 			jacks[kGate].setVoltage(i, v.gate && v.gap <= 0 ? 10.0 : 0.0);
 			jacks[kVel].setVoltage(i, 10 * v.velocity);
 			if (v.gap > 0)

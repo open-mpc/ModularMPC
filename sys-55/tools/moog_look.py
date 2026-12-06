@@ -162,41 +162,41 @@ def card_from_items(items, w, h, px, title, number, family="SYS-55"):
         elif k == "text" and not i.get("pill"):
             anchor = {"l": "lm", "r": "rm"}.get(i.get("align"), "mm")
             for n, line in enumerate(str(i["text"]).split("\n")):
-                text(im, line, mm(i["x"]), mm(i["y"]) + n * mm(i["size"]) * 1.15, mm(i["size"]), "Medium", anchor)
+                text(im, line, mm(i["x"]), mm(i["y"]) + n * mm(max(i["size"], 2.1)) * 1.15, mm(max(i["size"], 2.1)), "Medium", anchor)
         elif k == "jack":
             put(im, jack(int(round(mm(7.4)))), mm(i["x"]), mm(i["y"]))
             lab = i.get("label")
             if lab:
                 dx, dy = {"above": (0, -6.0), "below": (0, 6.0), "left": (-7.2, 0), "right": (7.2, 0)}[i.get("lpos", "above")]
-                text(im, lab, mm(i["x"] + dx), mm(i["y"] + dy), mm(1.85), "Medium")
+                text(im, lab, mm(i["x"] + dx), mm(i["y"] + dy), mm(2.2), "Medium")
         elif k == "knob":
             r = mm(i["d"]) / 2 * 1.06
             marks = i.get("marks")
             labels = marks if marks and len(marks) > 3 or (marks and i.get("steps")) else [str(v) for v in range(11)]
-            fs = mm(1.75 if i["d"] < 12 else 1.95)
+            fs = mm(2.1 if i["d"] < 14 else 2.3)
             scale(im, mm(i["x"]), mm(i["y"]), r, labels, px=fs)
             if i.get("label"):
                 top = mm(i["y"]) - r * 1.22 - fs * 1.9 - mm(1.4)
                 for n, line in enumerate(reversed(i["label"].split("\n"))):
-                    text(im, line, mm(i["x"]), top - n * mm(2.2), mm(1.95), "Medium")
+                    text(im, line, mm(i["x"]), top - n * mm(2.5), mm(2.2), "Medium")
             for side, s_ in zip((-1, 1), i.get("sides", ())):
-                text(im, s_, mm(i["x"]) + side * (r * 1.22 + mm(4.2)), mm(i["y"]) - r * 0.95, mm(1.5), "Medium")
+                text(im, s_, mm(i["x"]) + side * (r * 1.22 + mm(4.2)), mm(i["y"]) - r * 0.95, mm(1.9), "Medium")
         elif k == "switch":
             n = len(i["values"])
             if i["orient"] == "h":
                 for pos, lab in enumerate(i["labels"]):
-                    text(im, lab, mm(i["x"]) + (pos - (n - 1) / 2) * mm(9.6), mm(i["y"]) + mm(4.4), mm(1.6), "Medium")
+                    text(im, lab, mm(i["x"]) + (pos - (n - 1) / 2) * mm(9.6), mm(i["y"]) + mm(4.6), mm(2.0), "Medium")
             else:
                 for pos, lab in enumerate(i["labels"]):
-                    text(im, lab, mm(i["x"]) + mm(4.0), mm(i["y"]) + (pos - (n - 1) / 2) * mm(7.0), mm(1.6), "Medium", "lm")
+                    text(im, lab, mm(i["x"]) + mm(4.0), mm(i["y"]) + (pos - (n - 1) / 2) * mm(7.0), mm(2.0), "Medium", "lm")
             if i.get("label"):
-                text(im, i["label"], mm(i["x"]), mm(i["y"]) - mm(6.6 if i["orient"] == "h" else 9.0), mm(1.95), "Medium")
+                text(im, i["label"], mm(i["x"]), mm(i["y"]) - mm(6.8 if i["orient"] == "h" else 9.0), mm(2.2), "Medium")
         elif k == "led":
             d = ImageDraw.Draw(im)
             x, y, r = mm(i["x"]), mm(i["y"]), mm(2.0)
             d.ellipse((x - r, y - r, x + r, y + r), fill=(6, 6, 6, 255), outline=(120, 120, 122, 255))
         elif k == "button" and i.get("label"):
-            text(im, i["label"], mm(i["x"]), mm(i["y"]) - mm(5.6), mm(1.95), "Medium")
+            text(im, i["label"], mm(i["x"]), mm(i["y"]) - mm(5.6), mm(2.2), "Medium")
     lk = lockup(family)
     im.alpha_composite(lk, (12, h - 12 - lk.height))
     return im

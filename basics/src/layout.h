@@ -8,7 +8,7 @@ constexpr int kMissing = 7, kGap = -1, kCovered = 8;       // choices of a view'
 constexpr bool kWholeWide = false;                          // cards of 3 units and up start on whole-unit columns
 constexpr float kColW = 160.f, kCardH = 562.f, kStripY = 562.f, kPageW = 1280.f, kPageH = 628.f, kHitR = 22.0f;
 constexpr int kColours = 4, kDirs = 32, kPool = 128, kHeld = 24, kStripJacks = 9, kChunks = 8, kTags = 24;
-constexpr int kFrSingle = 1, kFrPlain = 129, kFrStack = 133, kFrStackPlain = 137, kFrHover = 141, kFrSel = 142, kFrCan = 143, kFrames = 144;
+constexpr int kFrSingle = 1, kFrPlain = 129, kFrStack = 133, kFrStackPlain = 137, kFrHover = 141, kFrSel = 142, kFrCan = 143, kFrames = 147;
 enum CtlKind { kSlider, kKnob, kSwitch, kButton };
 struct Pt { float x, y; };
 struct Ctl { CtlKind kind; Pt badge; const char *name, *steps; };
@@ -17,7 +17,7 @@ struct Type { const char *name, *id; int halves; int numJacks; Pt jacks[kJacks];
 // every module this plugin has (the store's order); the places are filled from these by install()
 constexpr int kCatalogSize = 6;
 constexpr Type kCatalog[kCatalogSize + 1] = {
-  {"KEYS", "basics.keys", 1, 4, {{43.2f, 409.4f}, {116.8f, 409.4f}, {43.2f, 501.4f}, {116.8f, 501.4f}}, 2, {{kKnob, {80.0f, 233.2f}, "VOICES", "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"}, {kKnob, {80.0f, 339.0f}, "BEND RANGE", "0|1|2|3|4|5|6|7|8|9|10|11|12"}}, 1, {{"KEYS", 0.0f, 160.0f, 2, {0, 1}}}},
+  {"KEYS", "basics.keys", 1, 4, {{43.2f, 409.4f}, {116.8f, 409.4f}, {43.2f, 501.4f}, {116.8f, 501.4f}}, 3, {{kKnob, {80.0f, 233.2f}, "VOICES", "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"}, {kKnob, {43.2f, 339.0f}, "BEND RANGE", "0|1|2|3|4|5|6|7|8|9|10|11|12"}, {kSwitch, {92.4f, 299.0f}, "REFERENCE", "C2|C4"}}, 1, {{"KEYS", 0.0f, 160.0f, 5, {0, 1, -1, -1, 2}}}},
   {"VCO", "basics.vco", 2, 8, {{46.0f, 510.6f}, {121.4f, 510.6f}, {197.8f, 510.6f}, {274.2f, 510.6f}, {46.0f, 133.4f}, {121.4f, 133.4f}, {197.8f, 133.4f}, {274.2f, 133.4f}}, 6, {{kKnob, {151.8f, 253.0f}, "FREQ", ""}, {kKnob, {273.7f, 287.5f}, "PW", ""}, {kKnob, {55.2f, 463.2f}, "FM", ""}, {kKnob, {265.0f, 463.2f}, "PW CV", ""}, {kSwitch, {67.6f, 340.4f}, "FM MODE", "V/OCT|LIN"}, {kSwitch, {178.0f, 340.4f}, "SYNC MODE", "SOFT|HARD"}}, 1, {{"VCO", 0.0f, 320.0f, 6, {0, 1, 2, 3, 4, 5}}}},
   {"VCF", "basics.vcf", 2, 6, {{46.0f, 510.6f}, {121.4f, 510.6f}, {197.8f, 510.6f}, {274.2f, 510.6f}, {197.8f, 133.4f}, {274.2f, 133.4f}}, 6, {{kKnob, {96.6f, 316.0f}, "CUTOFF", ""}, {kKnob, {281.2f, 276.6f}, "RES", ""}, {kKnob, {287.5f, 340.4f}, "DRIVE", ""}, {kKnob, {59.8f, 458.6f}, "FREQ CV", ""}, {kKnob, {197.8f, 458.6f}, "RES CV", ""}, {kKnob, {274.2f, 458.6f}, "DRIVE CV", ""}}, 1, {{"VCF", 0.0f, 320.0f, 6, {0, 1, 2, 3, 4, 5}}}},
   {"ADSR", "basics.adsr", 2, 7, {{46.0f, 510.6f}, {121.4f, 510.6f}, {197.8f, 510.6f}, {274.2f, 510.6f}, {121.4f, 133.4f}, {197.8f, 133.4f}, {274.2f, 133.4f}}, 9, {{kSlider, {30.4f, 380.0f}, "ATTACK", ""}, {kSlider, {105.8f, 380.0f}, "DECAY", ""}, {kSlider, {182.2f, 380.0f}, "SUSTAIN", ""}, {kSlider, {258.5f, 380.0f}, "RELEASE", ""}, {kKnob, {46.0f, 454.0f}, "ATT CV", ""}, {kKnob, {121.4f, 454.0f}, "DEC CV", ""}, {kKnob, {197.8f, 454.0f}, "SUS CV", ""}, {kKnob, {274.2f, 454.0f}, "REL CV", ""}, {kButton, {16.1f, 133.4f}, "PUSH", "0|1"}}, 1, {{"ADSR", 0.0f, 320.0f, 8, {0, 1, 2, 3, 4, 5, 6, 7}}}},

@@ -21,7 +21,7 @@ def section_spans(t, w):
 def qlink_layout():
     one = lambda t, *b: (t, [(t, list(b))])
     return dict([
-        one("KEYS", ["VOICES", "BEND RANGE"]),
+        one("KEYS", ["VOICES", "BEND RANGE"], ["REFERENCE"]),
         one("VCO", ["FREQ", "PW", "FM", "PW CV"], ["FM MODE", "SYNC MODE"]),
         one("VCF", ["CUTOFF", "RES", "DRIVE", "FREQ CV"], ["RES CV", "DRIVE CV"]),
         one("ADSR", ["ATTACK", "DECAY", "SUSTAIN", "RELEASE"], ["ATT CV", "DEC CV", "SUS CV", "REL CV"]),

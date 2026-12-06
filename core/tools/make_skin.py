@@ -83,7 +83,7 @@ FR_STACKP = FR_STACK + NC
 FR_HOVER = FR_STACKP + NC
 FR_SEL = FR_HOVER + 1
 FR_CAN = FR_SEL + 1                # a free jack the selected or held one can be patched to: a dashed ring
-NFR = FR_CAN + 1
+NFR = FR_CAN + NC
 HIT_R = 22.0
 
 def halves(t):
@@ -527,7 +527,8 @@ def jack_strip(dia):
         for k in range(n):
             a0 = 360.0 * k / n
             d.arc((m - r, m - r, m + r, m + r), a0, a0 + 360.0 / n * 0.55, fill=colour, width=int(2.5 * ss))
-    put(FR_CAN, dashed)
+    for c, col in enumerate(COLOURS):                      # the ring wears the colour of the cable being made
+        put(FR_CAN + c, lambda d, m, col=col: dashed(d, m, tuple(min(255, int(v * 1.1) + 20) for v in col[:3]) + (240,)))
     return strip
 
 def dot(dia, colour):

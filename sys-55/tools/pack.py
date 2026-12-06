@@ -84,5 +84,5 @@ def qlink_layout():
         one("903A", ["LEVEL"]),
         one("907", ["LOW PASS", "250 HZ", "350 HZ", "500 HZ"], ["700 HZ", "1000 HZ", "1400 HZ", "2000 HZ"], ["2800 HZ", "HIGH PASS"]),
         one("995", ["LEVEL 1", "LEVEL 2", "LEVEL 3"]),
-        one("MIDI-CV", ["TRANSPOSE", "BEND RANGE", "PORTAMENTO"]),
+        one("MIDI-CV", ["TRANSPOSE", "BEND RANGE", "PORTAMENTO"], ["REFERENCE"]),
     ])

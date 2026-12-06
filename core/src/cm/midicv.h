@@ -25,7 +25,7 @@ struct MidiSink {
 class MidiCv : public Module, public MidiSink {
 public:
 	enum { kCv, kGate, kTrig, kVel, kMod, kBend };
-	enum { cPorta, cTranspose, cBendRange };
+	enum { cPorta, cTranspose, cBendRange, cReference };
 	bool poly = false; // set by a CV EXP in POLY
 
 	MidiCv()
@@ -39,6 +39,7 @@ public:
 		addControl("PORTAMENTO", 0);
 		addControl("TRANSPOSE", 2, 5); // -2 .. +2 octaves
 		addControl("BEND RANGE", 2, 13); // semitones
+		addControl("REFERENCE", 0, 2);   // where 0 V sits: C2 (this family) or C4 (the open-source Rack modules)
 	}
 	const char *type() const override { return "MIDI-CV"; }
 	int oversample() const override { return 0; }
@@ -118,7 +119,7 @@ public:
 	{
 		const double porta = c(cPorta);
 		const double a = porta <= 0 ? 1.0 : 1 - std::exp(-1 / (std::max(1e-4, audioTaper(porta) * 2.0) * m_fs));
-		const double shift = (int(c(cTranspose)) - 2) + m_bend * int(c(cBendRange)) / 12.0;
+		const double shift = (int(c(cTranspose)) - 2) - 2 * int(c(cReference)) + m_bend * int(c(cBendRange)) / 12.0;
 		for (int v = 0; v < 4; ++v) {
 			m_cv[v] += a * (volts(m_note[v]) - m_cv[v]);
 			m_out[v] = m_cv[v] + shift;

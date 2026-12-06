@@ -299,7 +299,8 @@ int main(int argc, char **argv)
 	check("the tap-tap cable is number 4", val("tv03a") + val("tv03b"), 2, 2);
 	check("and there is no 5", val("tv04a") + val("tv04b"), 0, 0);
 	{
-		const float tx = val("tg02ax") * lay::kPageW, ty = (1.f - val("tg02ay")) * lay::kPageH;
+		// the pad keeps the 20 x 16 px tag inside the page: its centre is 10 + x * (W - 20), 8 + y * (H - 16) (from the top)
+		const float tx = 10.f + val("tg02ax") * (lay::kPageW - 20.f), ty = 8.f + (1.f - val("tg02ay")) * (lay::kPageH - 16.f);
 		check("its tag sits on a plug's centre", std::fmin(std::hypot(tx - ax, ty - ay), std::hypot(tx - bx, ty - by)), 0, 1.5);
 	}
 	set("cables", 1.f, 700);
@@ -319,7 +320,7 @@ int main(int argc, char **argv)
 			for (int j = 0; j < lay::kJacks; ++j) {
 				char id[16];
 				std::snprintf(id, sizeof id, "v%d_j%02d", k, j + 1);
-				can += int(std::lround(val(id) * float(lay::kFrames - 1))) == lay::kFrCan;
+				can += int(std::lround(val(id) * float(lay::kFrames - 1))) >= lay::kFrCan;
 			}
 		check("a jack picked: rings on the jacks it can go to", can, 1, 40);
 		set("cables", 1.f, 100);

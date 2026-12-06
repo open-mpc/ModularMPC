@@ -63,7 +63,7 @@ def qlink_layout():
     one("172", ["SHIFT FREQ", "PHASE RESONANCE", "DELAY TIME", "DELAY RESONANCE"], ["PHASE MOD INTENSITY", "DELAY MOD INTENSITY", "LFO FREQ", "THRESHOLD"],
         ["GATE DELAY TIME", "GATE TIME", "PHASE EFFECT", "DELAY EFFECT"])
     one("174", ["LEVEL %d" % i for i in (1, 2, 3, 4)], ["FREQUENCY %d" % i for i in (1, 2, 3, 4)], ["BAND WIDTH %d" % i for i in (1, 2, 3, 4)], ["EQ"])
-    one("MIDI-CV", ["PORTAMENTO", "TRANSPOSE", "BEND RANGE"])
+    one("MIDI-CV", ["PORTAMENTO", "TRANSPOSE", "BEND RANGE"], ["REFERENCE"])
     one("CV EXP", ["MODE"])
     tone = ["PITCH", "RANGE", "WAVE", "MANUAL PW"]
     one("112S", both("A ", tone), both("A ", ["MOD 1", "MOD 2", "MOD 3", "EXT PW"]), ["A SYNC"])

@@ -219,7 +219,7 @@ PANELS = {
         W_("MODE", 20, 48, [0, 1], ["MONO", "POLY"], label="ASSIGN"),
         K("TRANSPOSE", 52, 48, 17, "TRANSPOSE", marks=["-2", "-1", "0", "+1", "+2"], steps=5),
         K("BEND RANGE", 84, 48, 17, "BEND RANGE", marks=["0", "12"], steps=13),
-        K("PORTAMENTO", 52, 78, 15, "PORTAMENTO", marks=["0", "10"]), R(4, 92, 100, 92),
+        K("PORTAMENTO", 52, 78, 15, "PORTAMENTO", marks=["0", "10"]), W_("REFERENCE", 84, 78, [0, 1], ["C2", "C4"], label="0 V"), R(4, 92, 100, 92),
         T("CV", 30, 98, 2.4), T("GATE", 74, 98, 2.4),
     ] + [it for i in range(4) for it in [
             J("CV %d" % (i + 1), 30, 108 + i * 16, str(i + 1), lpos="left"), J("GATE %d" % (i + 1), 74, 108 + i * 16, str(i + 1), lpos="right")]]
