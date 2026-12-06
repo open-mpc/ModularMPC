@@ -1,6 +1,6 @@
 // 960: the sequential controller (figs. 31-33; functional description; docs/circuit.md). Three rows of eight step pots; the stage
 // that is on puts its column's voltages out on the rows (two parallel outputs each). Each row's RANGE gives its pots 2, 4 or 8 V of
-// travel (X1, X2, X4). A voltage-controlled clock (1 V/oct; the original reaches .1 Hz .. 1 kHz, a measured one about 400 Hz; here
+// travel (X1, X2, X4); one output per row (the original has two in parallel: stacked plugs do that here). A voltage-controlled clock (1 V/oct; the original reaches .1 Hz .. 1 kHz, a measured one about 400 Hz; here
 // five octave-wide ranges of two octaves each across its vernier) steps it while it runs; its output is a rectangle high 90 % of
 // the cycle. TIMING lets the third row's voltage add to the clock's control, so each step can have its own length.
 // Jacks: SHIFT IN steps once, START IN / STOP IN run and stop it (as does RUN), STEP IN n jumps to stage n, STEP OUT n is high
@@ -20,7 +20,7 @@ class G960 : public Module {
 public:
 	static constexpr int kSteps = 8, kRows = 3;
 	// jacks
-	enum { kAOut1, kAOut2, kBOut1, kBOut2, kCOut1, kCOut2, kStepIn1 = 6, kStepOut1 = 14, kShift = 22, kStart, kStop, kClockCv, kClockOut };
+	enum { kAOut, kBOut, kCOut, kStepIn1 = 3, kStepOut1 = 11, kShift = 19, kStart, kStop, kClockCv, kClockOut };
 	// controls: the 24 step pots row by row, then these
 	enum { cRangeA = 24, cRangeB, cRangeC, cClock, cClockRange, cTiming, cRun };
 	static constexpr double kHigh = 5.0, kOn = 2.0;
@@ -28,7 +28,7 @@ public:
 
 	G960()
 	{
-		for (const char *n : {"A OUT 1", "A OUT 2", "B OUT 1", "B OUT 2", "C OUT 1", "C OUT 2"}) addOut(n);
+		for (const char *n : {"A OUT", "B OUT", "C OUT"}) addOut(n);
 		for (const char *n : {"STEP IN 1", "STEP IN 2", "STEP IN 3", "STEP IN 4", "STEP IN 5", "STEP IN 6", "STEP IN 7", "STEP IN 8"}) addIn(n);
 		for (const char *n : {"STEP OUT 1", "STEP OUT 2", "STEP OUT 3", "STEP OUT 4", "STEP OUT 5", "STEP OUT 6", "STEP OUT 7", "STEP OUT 8"}) addOut(n);
 		addIn("SHIFT IN");
@@ -86,9 +86,8 @@ public:
 			clockHigh = m_p < 0.9;
 		}
 		if (m_manual > 0) --m_manual;
-		static const int out[3] = {kAOut1, kBOut1, kCOut1};
 		for (int r = 0; r < kRows; ++r)
-			jacks[size_t(out[r])].out = jacks[size_t(out[r] + 1)].out = rowVolts(r, m_stage);
+			jacks[size_t(kAOut + r)].out = rowVolts(r, m_stage);
 		const bool gate = clockHigh || m_manual > 0;
 		for (int s = 0; s < kSteps; ++s)
 			jacks[size_t(kStepOut1 + s)].out = s == m_stage && gate ? kHigh : 0.0;

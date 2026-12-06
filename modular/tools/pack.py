@@ -8,7 +8,10 @@ UNIT = UNIT_PX
 PROFILE = "rack"                        # core/tools/make_skin.py RACK
 THEME = "studio"                        # core/tools/studio.py; the cards keep their packs' styles
 _PACKS = pack_of()
-_OF = {t: p for p, c in zip(_PACKS, cards_of()) for t in c.CARDS}
+_OF = {}
+for _p, _c in zip(_PACKS, cards_of()):  # (a name two packs share is the first pack's)
+    for _t in _c.CARDS:
+        _OF.setdefault(_t, _p)
 SINGLES = tuple(s for p in _PACKS for s in p.SINGLES)
 SHORT = {k: v for p in _PACKS for k, v in p.SHORT.items()}
 
@@ -32,4 +35,8 @@ def section_spans(t, w):
     return _OF[t].section_spans(t, w)
 
 def qlink_layout():
-    return {t: v for p in _PACKS for t, v in p.qlink_layout().items()}
+    out = {}
+    for p in _PACKS:
+        for t, v in p.qlink_layout().items():
+            out.setdefault(t, v)
+    return out

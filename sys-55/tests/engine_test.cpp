@@ -427,7 +427,7 @@ int main()
 		Rig r(q);
 		std::vector<double> a, clk;
 		std::vector<int> st;
-		for (long i = 0; i < long(2.2 * kFs); ++i) { r.step(); a.push_back(q.jacks[G960::kAOut1].out); clk.push_back(q.jacks[G960::kClockOut].out); st.push_back(q.stage()); }
+		for (long i = 0; i < long(2.2 * kFs); ++i) { r.step(); a.push_back(q.jacks[G960::kAOut].out); clk.push_back(q.jacks[G960::kClockOut].out); st.push_back(q.stage()); }
 		int steps = 0;
 		for (size_t i = 1; i < st.size(); ++i) steps += st[i] != st[i - 1];
 		check("running at 4 Hz: steps in 2.2 s", steps, 8, 9);
@@ -438,13 +438,13 @@ int main()
 		q.controls[G960::cRun].value = 0;
 		r.step();
 		const int at = q.stage();
-		r.run("A OUT 1", 0.5);
+		r.run("A OUT", 0.5);
 		check("RUN off: it stops", q.stage(), at, at);
 		r.drive("SHIFT IN", [](long i) { return (i / 4800) % 2 ? 5.0 : 0.0; });
-		r.run("A OUT 1", 0.11);
+		r.run("A OUT", 0.11);
 		check("SHIFT IN steps it once a pulse", (q.stage() - at + 8) % 8, 1, 2);
 		G960 j; Rig rj(j); rj.drive("STEP IN 6", [](long i) { return i > 100 ? 5.0 : 0.0; });
-		rj.run("A OUT 1", 0.01);
+		rj.run("A OUT", 0.01);
 		check("STEP IN 6 jumps to stage 6", j.stage(), 5, 5);
 		check("its STEP OUT is high for a moment", j.jacks[size_t(G960::kStepOut1 + 5)].out, 4.9, 5.1);
 		check("and its lamp lit", double(j.lamps()), 32, 32);
