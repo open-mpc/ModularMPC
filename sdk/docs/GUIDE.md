@@ -79,7 +79,7 @@ In `tools/cards.py`, `CARDS["MYMOD"] = (width in units, [items])`. Positions are
 | Item | Call | Notes |
 | --- | --- | --- |
 | Header | `head("MYMOD", units)` | always first |
-| Jacks | `jacks(y, ("OUT", x), ...)`, `out=True` for the output plate | name = the engine's; `TOPJ + 2` for outputs, `BOTJ` for inputs |
+| Jacks | `jacks(y, ("OUT", x), ...)`, `out=True` for the output plate | name = the engine's; the usual rows are `TOPJ + 2` for outputs and `BOTJ` for inputs, but place them where the module reads best |
 | Knob | `K(name, x, y, d, label, marks=[...])` | `d` = diameter in mm; `marks` the printed scale |
 | Fader | `S(name, x, y0, y1, label)` | `y0` top, `y1` bottom |
 | Switch | `W_(name, x, y, values, labels, label=...)` | `values` the positions, `labels` their words |

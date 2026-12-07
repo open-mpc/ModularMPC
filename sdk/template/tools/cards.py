@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """EXAMPLE's cards: one layout per module type, in mm from the card's top left (core/tools/items.py has the parts).
 A card is the module's face, and what the rack draws, so it follows the rules of sdk/docs/CONTRACT.md section 5:
-outputs along the top row (TOPJ), inputs along the bottom (BOTJ), 15 mm or more between jack centres, nothing but the header
+jacks where the module reads best (the usual rows are outputs along the top, TOPJ, inputs along the bottom, BOTJ), 15 mm or more between jack centres, nothing but the header
 between 11 and 20 mm from the top (that strip is the touch area that gives a card the Q-Links), names exactly as the engine's.
     PYTHONPATH=core/tools python3 sdk/template/tools/cards.py --check <modules.txt>      (sdk/tools/modcheck.py does this)"""
 import sys

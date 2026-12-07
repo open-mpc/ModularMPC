@@ -75,7 +75,7 @@ A card is the module's face: a Python layout in **millimetres** from the card's 
 - **Width** in half units (`0.5, 1, 1.5, ...`; a half unit is 34.8 mm). Height is fixed (122.2 mm).
 - **Every jack, control and lamp of the engine appears on the card, by exactly the engine's name, and nothing else is a jack or control.** *(modcheck: "cards check")*
 - **Layout rules** (touch and legibility on a 7-inch screen; the numbers are ours, found by use on the Live III): *(modcheck: card geometry)*
-  - outputs along the top row (`TOPJ`), inputs along the bottom (`BOTJ`), so cables fall the same way on every card;
+  - **jack placement is yours to choose.** The usual layout is outputs on a plate along the top (`TOPJ`) and inputs along the bottom (`BOTJ`), so cables run the same way on most cards, and it is a good default for a new design. Group jacks with their controls, in sections, or in a hardware panel's own order if that reads better. Nothing checks it; a reviewer only asks that signal flow is easy to follow and outputs are told apart from inputs (the output plate, labels or colour);
   - **jack centres 15 mm or more apart**; no part's footprint overlaps another's;
   - **nothing but the header between 11 and 20 mm from the top**: that strip is the touch area that gives the card its Q-Links;
   - every part's centre at least 3.5 mm inside the card;
