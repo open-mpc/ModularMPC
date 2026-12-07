@@ -198,9 +198,11 @@ public:
 			touchSeq_.fetch_add(1);
 			return;
 		}
+		if (isListTap(index)) tapAt_[size_t(index - prm::k_pr_sel)].store(nowMs()); // (for the log: how long until the worker acts on it)
 		dirty_[size_t(index)].store(1);
 		anyDirty_.store(true);
 	}
+	bool isListTap(int i) const { return i == prm::k_pr_sel || (prm::k_md_sel >= 0 && (i == prm::k_md_sel || i == prm::k_md_show || i == prm::k_md_fam || i == prm::k_md_type)); }
 
 	bool formatValue(int index, float plain, std::string &out) override
 	{
@@ -1269,11 +1271,15 @@ private:
 						}
 		}
 		const long long loading = loadingSince_.load();
-		if (loading && now - loading < 2000) return; // a state is coming in
+		if (loading && now - loading < 2000) { // a state is coming in
+			if (anyDirty_.load() && now - lastHeldLog_ > 500) { lastHeldLog_ = now; logf("taps held: a state came in %lld ms ago", now - loading); }
+			return;
+		}
 		if (!anyDirty_.exchange(false)) return;
 		for (int i = 0; i < prm::kNum; ++i) {
 			if (!dirty_[size_t(i)].exchange(0)) continue;
 			pushed_[size_t(i)] = values_[size_t(i)]->load();
+			if (isListTap(i)) logf("tap %s = %d: acted on after %lld ms", prm::kDefs[i].id, getInt(i), now - tapAt_[size_t(i - prm::k_pr_sel)].load());
 			if (prm::k_pk_view >= 0 && i == prm::k_pk_view) { // the paged picker: a filter or arrow, or 0 from its X
 				if (getInt(i)) pickerPage_ = getInt(i);
 				else pushValue(prm::k_ui_open, 0.f);
@@ -1452,6 +1458,7 @@ private:
 
 	void assertValue(int i, float plain) // set it again if the host changed it from what we last pushed
 	{
+		if (dirty_[size_t(i)].load()) return; // the host has just changed it (a tap): the worker has yet to read that, not to undo it
 		const float n = param(i).toNormalised(plain);
 		if (std::fabs(values_[size_t(i)]->load() - n) < 1e-4f) return;
 		pushed_[size_t(i)] = -1.f;
@@ -1631,9 +1638,11 @@ private:
 		long long lastStat = nowMs(), lastStatus = 0, lastLed = 0;
 		lastPump_ = lastStat;
 		bool first = true;
+		long long loopEnd = nowMs();
 		while (!quit_.load()) {
 			std::this_thread::sleep_for(std::chrono::milliseconds(4));
 			const long long now = nowMs();
+			if (now - loopEnd > 60) logf("slow worker: %lld ms between loops", now - loopEnd);
 			if (first) {
 				first_ = std::clamp(getInt(prm::k_scroll), 0, NS - 1);
 				layColumns();
@@ -1688,6 +1697,7 @@ private:
 				pushValue(prm::k_status, float(statusCounter_));
 			}
 			if (log_) std::fflush(log_);
+			loopEnd = nowMs();
 		}
 		cvPort_.close(); // the outputs it drove go to 0 V
 	}
@@ -1746,6 +1756,8 @@ private:
 	std::vector<int> tell_;
 	int presetCounter_ = 0;
 	std::atomic<long long> loadingSince_{0};
+	std::vector<std::atomic<long long>> tapAt_ = std::vector<std::atomic<long long>>(prm::kNum - prm::k_pr_sel); // when each list parameter was last tapped
+	long long lastHeldLog_ = 0;
 	std::atomic<int> loadFocus_{-1}, loadBank_{0};
 	long long lastStep_[2] = {};
 	std::vector<int> far_;

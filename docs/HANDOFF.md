@@ -41,6 +41,10 @@ Device notes: the Live III's remote server is on port 6720 (`ssh -L 6721:127.0.0
 
 ## Remaining plan, in order
 
+**Build policy (user, 2026-12-07):** while iterating, build and test only ModularMPC (`modular/build.sh test`). SYS-M100 and SYS-55 are rebuilt
+at a final point, with `tests/stale_check.sh`, before any release or review of them: shared `core/` changes since the last full rebuild are
+untested there (last full rebuild: commit `a1be1e4`).
+
 1. **Device check of the last round** (`2bcc591`): ACTIONS menu size and no lamp, SETTINGS and MODULES sizes, the Modules page's selection,
    bar, card preview and chips, label fonts (Titillium Web Regular / SemiBold may not exist on MPC), load time and memory with the new tab.
    Then fix what is off.
