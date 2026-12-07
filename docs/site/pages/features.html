@@ -1,17 +1,17 @@
 <h1>Features</h1>
 <p class="lead">What the rack does, and how you work it on the touchscreen. Everything here was recorded on an MPC Live III; <a href="#interface">jump to the interface</a>.</p>
 
-<h2>Mixed families in one rack</h2>
-<p>Modules from different systems sit side by side and patch together. Every family keeps its own levels and its own look; cables carry real volts, so a patch
+<h2>Mixed series in one rack</h2>
+<p>Modules from different systems sit side by side and patch together. Every series keeps its own levels and its own look; cables carry real volts, so a patch
 behaves as it would with the hardware side by side.</p>
-<figure><img src="{{r}}img/shots/rack.png" alt="A SYS-55 voice: MIDI-CV, the 921 oscillator, 904A filter, 911 envelope and 902 amplifier, with the rack bar and the output below." loading="lazy"><figcaption>A SYS-55 voice: MIDI-CV, the 921 oscillator, 904A filter, 911 envelope and 902 amplifier, with the rack bar and the output below.</figcaption></figure><figure><img src="{{r}}img/shots/rack-sysm100.png" alt="A SYS-M100 voice: MIDI-CV and the 110 card (oscillator, filter and amplifier on one panel)." loading="lazy"><figcaption>A SYS-M100 voice: MIDI-CV and the 110 card (oscillator, filter and amplifier on one panel).</figcaption></figure>
+<figure><img src="{{r}}img/shots/rack.png" alt="A SYS-55 voice: MIDI-CV, the 921 oscillator, 904A filter, 911 envelope and 902 amplifier, with the rack bar and the output below." loading="lazy"><figcaption>A SYS-55 voice: MIDI-CV, the 921 oscillator, 904A filter, 911 envelope and 902 amplifier, with the rack bar and the output below.</figcaption></figure><figure><img src="{{r}}img/shots/rack-sys100m.png" alt="A SYS-100M voice: MIDI-CV and the 110 card (oscillator, filter and amplifier on one panel)." loading="lazy"><figcaption>A SYS-100M voice: MIDI-CV and the 110 card (oscillator, filter and amplifier on one panel).</figcaption></figure>
 <h2>Add the modules you want</h2>
 <p>The Modules page lists every module with its full name, description, controls and jacks. Queue installs and removals and re-skin once. Up to 64 module types are
 installed at a time; the page shows how many are left.</p>
 <h2>Presets and Q-Links</h2>
 <p>Save and load whole racks, and start from the factory presets. The sixteen Q-Links follow the module you touch, with numbered badges on the controls they turn.</p>
 <h2>Polyphonic cables</h2>
-<p>A cable can carry up to sixteen voices, so one patch plays chords. The oscillator, filter, envelope and amplifier of the open-source family are polyphonic.</p>
+<p>A cable can carry up to sixteen voices, so one patch plays chords. The oscillator, filter, envelope and amplifier of the open-source series are polyphonic.</p>
 
 <h2 id="interface">The interface</h2>
 <p>Everything is done by touch on the MPC's screen. The plugin has three tabs, and the rack tab is where you play and patch. Each interaction below is a short recording of the real thing.</p>
@@ -38,16 +38,21 @@ installed at a time; the page shows how many are left.</p>
 <p>Start from an empty rack: add modules from the picker, patch them, and the voice is ready to play. This is the whole path for a SYS-55 voice, sped up to the interesting parts: oscillators and a mixer in, two cables dragged between them, then the filter, amplifier and envelope added.</p>
 <figure><img src="{{r}}img/shots/build-voice.gif" alt="From an empty rack to a patched SYS-55 voice." loading="lazy"><figcaption>From an empty rack to a patched SYS-55 voice.</figcaption></figure>
 <h3 id="scroll">Scrolling the rack</h3>
-<p>The rack is a row of module places and only a few show at a time. The arrow buttons in the rack bar at the bottom move along it, and the small strip between them lists the modules in order. Past the last module are empty places, each with an ADD MODULE bar; the cables run behind the panels.</p>
-<figure><img src="{{r}}img/shots/scroll.gif" alt="Scrolling to the end of the rack and back: the empty places and the cable bundle behind them." loading="lazy"><figcaption>Scrolling to the end of the rack and back: the empty places and the cable bundle behind them.</figcaption></figure><figure><img src="{{r}}img/shots/scroll-wide.gif" alt="Wide cards scroll the same way: here, the sequential controller's two rows of steps." loading="lazy"><figcaption>Wide cards scroll the same way: here, the sequential controller's two rows of steps.</figcaption></figure>
-
+<p>The rack is a row of module places and only a few show at a time. There are three ways to move along it.</p>
+<ul>
+<li><b>The arrow buttons</b> in the rack bar at the bottom move the rack one module at a time. The strip between them is a map of the whole rack; tap a cell to jump there.</li>
+<li><b>Swipe on bare panel.</b> Put a finger on any part of a panel that is not a knob, fader or jack and drag; the rack slides with it.</li>
+<li><b>Drag a cable to the edge.</b> While you hold a plug, move your finger toward the left or right edge of the screen. Gold markers show the edge zones, and the rack scrolls under the cable until you let go, so a cable can cross the whole rack in one move.</li>
+</ul>
+<figure><img src="{{r}}img/shots/scroll-swipe.gif" alt="Swiping on bare panel slides the rack across." loading="lazy"><figcaption>Swiping on bare panel slides the rack across.</figcaption></figure><figure><img src="{{r}}img/shots/scroll-edge.gif" alt="Dragging a cable toward the screen edge: the rack runs under it until the plug is dropped." loading="lazy"><figcaption>Dragging a cable toward the screen edge: the rack runs under it until the plug is dropped.</figcaption></figure><p>Past the last module are empty places, each with an ADD MODULE bar, and the cables run behind them. Wide cards, such as the sequential controller, scroll the same way.</p>
+<figure><img src="{{r}}img/shots/scroll.gif" alt="Scrolling to the end of the rack: the empty places wait for modules." loading="lazy"><figcaption>Scrolling to the end of the rack: the empty places wait for modules.</figcaption></figure><figure><img src="{{r}}img/shots/scroll-wide.gif" alt="A wide card scrolled across: the sequential controller's two rows of steps." loading="lazy"><figcaption>A wide card scrolled across: the sequential controller's two rows of steps.</figcaption></figure>
 <h3 id="add">Adding a module</h3>
-<p>Tap an empty place and the module picker opens. The first row of chips filters by family (All and each installed family), the second by type (oscillators, filters, amplifiers and so on). Each tile shows the module's model, name, description and width; where a family offers more than one size, the tile has a button for each (for example a dual or a single). The first tile, EMPTY, leaves the place empty. Next pages through the tiles, and the cross closes the picker.</p>
-<figure><img src="{{r}}img/shots/add-module.gif" alt="Tap an empty place, switch family, pick a module: a SYS-55 envelope joins SYS-M100 modules." loading="lazy"><figcaption>Tap an empty place, switch family, pick a module: a SYS-55 envelope joins SYS-M100 modules.</figcaption></figure>
+<p>Tap an empty place and the module picker opens. The first row of chips filters by series (All and each installed series), the second by type (oscillators, filters, amplifiers and so on). Each tile shows the module's model, name, description and width; where a series offers more than one size, the tile has a button for each (for example a dual or a single). The first tile, EMPTY, leaves the place empty. Next pages through the tiles, and the cross closes the picker.</p>
+<figure><img src="{{r}}img/shots/add-module.gif" alt="Tap an empty place, switch series, pick a module: a SYS-55 envelope joins SYS-100M modules." loading="lazy"><figcaption>Tap an empty place, switch series, pick a module: a SYS-55 envelope joins SYS-100M modules.</figcaption></figure>
 
 <h3 id="drag">Making a cable by dragging</h3>
 <p>Touch a jack and drag: a plug follows your finger and the cable is drawn while you hold it. Let go on another jack to connect. An output goes to an input; an input can take several cables, and an output can feed several inputs. Touch a plug that is already in a jack and drag it to move that end; drop it on empty panel to remove the cable.</p>
-<figure><img src="{{r}}img/shots/drag-cable.gif" alt="Dragging plugs between a SYS-M100 filter and amplifier and a SYS-55 envelope." loading="lazy"><figcaption>Dragging plugs between a SYS-M100 filter and amplifier and a SYS-55 envelope.</figcaption></figure>
+<figure><img src="{{r}}img/shots/drag-cable.gif" alt="Dragging plugs between a SYS-100M filter and amplifier and a SYS-55 envelope." loading="lazy"><figcaption>Dragging plugs between a SYS-100M filter and amplifier and a SYS-55 envelope.</figcaption></figure>
 
 <h3 id="tap">Making a cable by tapping, and where it can go</h3>
 <p>You can also tap one jack and then another. Tapping a jack picks it, and every free jack of the other direction is ringed in the colour the new cable will have, so you can see where it can go. Cables take their colours in turn and each end carries the same number, which makes a cable easy to follow across the rack. Dragging and tapping work together by default; Settings can limit the rack to one of them.</p>
@@ -74,5 +79,5 @@ installed at a time; the page shows how many are left.</p>
 <figure><img src="{{r}}img/shots/settings-factory.png" alt="SETTINGS: rack options on the left; presets on the right, with the Factory view selected." loading="lazy"><figcaption>SETTINGS: rack options on the left; presets on the right, with the Factory view selected.</figcaption></figure>
 
 <h3 id="modulespage">The Modules page</h3>
-<p>Filter by family, by type or by state, tap a module to see its card, controls and jacks, and queue installs and removals. A bar at the top shows how many of the 64 module types are in use. Apply and re-skin makes your changes take effect: re-add the plugin on its track afterwards.</p>
-<figure><img src="{{r}}img/shots/modules.png" alt="The Modules page: families and types on the left, the list in the middle, the selected module on the right." loading="lazy"><figcaption>The Modules page: families and types on the left, the list in the middle, the selected module on the right.</figcaption></figure><figure><img src="{{r}}img/shots/modules-filtered.png" alt="Filtered to one family, with a module selected." loading="lazy"><figcaption>Filtered to one family, with a module selected.</figcaption></figure>
+<p>Filter by series, by type or by state, tap a module to see its card, controls and jacks, and queue installs and removals. A bar at the top shows how many of the 64 module types are in use. Apply and re-skin makes your changes take effect: re-add the plugin on its track afterwards.</p>
+<figure><img src="{{r}}img/shots/modules.png" alt="The Modules page: series and types on the left, the list in the middle, the selected module on the right." loading="lazy"><figcaption>The Modules page: series and types on the left, the list in the middle, the selected module on the right.</figcaption></figure><figure><img src="{{r}}img/shots/modules-filtered.png" alt="Filtered to one series, with a module selected." loading="lazy"><figcaption>Filtered to one series, with a module selected.</figcaption></figure>

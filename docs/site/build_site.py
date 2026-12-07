@@ -16,7 +16,7 @@ NAME = "ModularMPC"
 TYPES = ("oscillators", "filters", "amplifiers", "envelopes", "modulators", "utilities", "sequencers", "effects")
 TYPE_COLOUR = {"oscillators": "#f2c230", "filters": "#4fc36b", "amplifiers": "#4a9be8", "envelopes": "#f08a34", "modulators": "#a878e0",
                "utilities": "#9aa0a8", "sequencers": "#e86ea8", "effects": "#35c6d0"}
-FAMILY_COLOUR = {"SYS-M100": "#d62828", "SYS-55": "#ec6028", "BASICS": "#a0a0a6"}
+FAMILY_COLOUR = {"SYS-100M": "#d62828", "SYS-55": "#ec6028", "BASICS": "#a0a0a6"}
 
 CSS = """
 @font-face{font-family:'Titillium Web';font-weight:400;src:url(%(r)sfonts/TitilliumWeb-Regular.ttf)}
@@ -41,7 +41,11 @@ main{max-width:1120px;margin:0 auto;padding:36px 24px 80px}h1{font-size:40px;lin
 .two{display:grid;gap:32px;grid-template-columns:minmax(0,340px) 1fr}@media(max-width:760px){.two{grid-template-columns:1fr}}
 .two img{width:100%%;background:#141314;border-radius:10px;border:1px solid var(--line)}
 dl{margin:0}dt{color:var(--muted);font-weight:600;font-size:14px;margin-top:14px;text-transform:uppercase;letter-spacing:.04em}dd{margin:2px 0 0}
-figure{margin:18px 0}figure img{display:block;max-width:100%%;border:1px solid var(--line);border-radius:10px;background:#000}figcaption{color:var(--muted);font-size:14px;margin-top:6px}
+figure{margin:18px 0}figure img{display:block;max-width:100%%;border:1px solid var(--line);border-radius:10px;background:#000}figcaption{color:#d2d2d8;font-size:15.5px;line-height:1.45;margin-top:8px}
+.hero{display:grid;grid-template-columns:1fr 1.3fr;gap:46px;align-items:center;padding:28px 0 6px}.hero h1{font-size:50px;line-height:1.07;margin:0 0 16px}.hero .lead{margin:0}.hero .cta{margin-top:28px;display:flex;gap:14px;flex-wrap:wrap}.btn{display:inline-block;padding:11px 22px;border-radius:10px;border:1px solid var(--line);text-decoration:none;font-weight:600;color:var(--text)}.btn:hover{border-color:var(--text);color:var(--text)}.btn.primary{background:var(--accent);border-color:var(--accent)}.hero img{display:block;width:100%%;border-radius:12px;border:1px solid var(--line)}
+.feat{display:grid;grid-template-columns:1fr 1.3fr;gap:46px;align-items:center;margin:64px 0}.feat.flip .txt{order:2}.feat h2{margin:0 0 10px}.feat p{margin:0 0 12px;color:#dcdce0}.feat img{display:block;width:100%%;border-radius:10px;border:1px solid var(--line);background:#000}
+ul.cols{columns:2;column-gap:40px;margin:8px 0 0;padding-left:18px}ul.cols li{break-inside:avoid;margin:0 0 4px}.meta{display:flex;gap:34px;flex-wrap:wrap;margin:18px 0 8px}.meta dt{margin-top:0}
+@media(max-width:860px){.hero,.feat{grid-template-columns:1fr}.feat.flip .txt{order:0}.hero h1{font-size:38px}ul.cols{columns:1}}
 pre{background:#141314;border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow-x:auto;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;color:#d6d6da}table.t{border-collapse:collapse;width:100%%;margin:14px 0}table.t td{border-top:1px solid var(--line);padding:10px 12px;vertical-align:top}table.t td:first-child{white-space:nowrap;width:1%%;padding-right:22px}code{font:14px ui-monospace,Menlo,Consolas,monospace;background:#141314;padding:1px 6px;border-radius:5px}
 .shot{border:1px dashed var(--line);border-radius:10px;color:var(--muted);padding:60px 20px;text-align:center;margin:14px 0}
 footer{border-top:1px solid var(--line);color:var(--muted);padding:24px;text-align:center;font-size:14px}
@@ -51,7 +55,7 @@ def esc(s):
     return html.escape(str(s), quote=True)
 
 def page(title, body, root, nav=""):
-    links = [("Modules", "modules/"), ("Features", "features.html"), ("Manual", "manual/"), ("Build", "sdk.html")]
+    links = [("Features", "features.html"), ("Modules", "modules/"), ("Manual", "manual/"), ("Build", "sdk.html")]
     body = body.replace("{{r}}", root)    # (pages say {{r}} for the way back to the top of the site)
     nav_html = "".join('<a href="%s%s"%s>%s</a>' % (root, u, ' class="on"' if n == nav else "", n) for n, u in links)
     return ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
@@ -72,15 +76,20 @@ def load():
         mods.append(m)
     return mods
 
-def card_image(t, dest):
+def card_image(slug, t, dest):
+    """The card as the plugin shows it, with its knobs and faders (docs/site/cards/<slug>.jpg from tools/make_cards.py), else the bare panel."""
     from PIL import Image
+    src = os.path.join(HERE, "cards", slug + ".jpg")
+    if os.path.exists(src):
+        shutil.copy(src, dest)
+        return True
     name = "card_%s.png" % t.lower().replace("-", "").replace(" ", "")
     src = os.path.join(SKINS, name)
     if not os.path.exists(src):
         return False
-    im = Image.open(src).convert("RGBA")
-    k = min(1.0, 520 / max(im.width, im.height))
-    im.resize((max(1, int(im.width * k)), max(1, int(im.height * k))), Image.LANCZOS).save(dest, optimize=True)
+    im = Image.open(src).convert("RGB")
+    k = min(1.0, 720 / max(im.width, im.height))
+    im.resize((max(1, int(im.width * k)), max(1, int(im.height * k))), Image.LANCZOS).save(dest, quality=88)
     return True
 
 def units(u):
@@ -88,19 +97,19 @@ def units(u):
 
 def listing(mods, root):
     fams = list(dict.fromkeys(m["family"] for m in mods))
-    chips = '<button class="chip on" data-f="family" data-v="">All families</button>' + "".join(
+    chips = '<button class="chip on" data-f="family" data-v="">All series</button>' + "".join(
         '<button class="chip" data-f="family" data-v="%s"><span class="sq" style="background:%s"></span>%s</button>' % (esc(f), FAMILY_COLOUR.get(f, "#999"), esc(f)) for f in fams)
     tchips = '<button class="chip on" data-f="type" data-v="">All types</button>' + "".join(
         '<button class="chip" data-f="type" data-v="%s"><span class="sq" style="background:%s"></span>%s</button>' % (t, TYPE_COLOUR[t], t.capitalize()) for t in TYPES)
     cards = []
     for m in mods:
         cats = m["categories"]
-        cards.append('<a class="card mod" href="%s.html" data-family="%s" data-types="%s" data-text="%s"><img src="%simg/cards/%s.png" alt="" loading="lazy">'
+        cards.append('<a class="card mod" href="%s.html" data-family="%s" data-types="%s" data-text="%s"><img src="%simg/cards/%s.jpg" alt="" loading="lazy">'
                      '<div class="t">%s - %s</div><div class="s">%s / %s</div></a>' % (
                          esc(m["slug"]), esc(m["family"]), " ".join(cats), esc((m["type"] + " " + m["name"] + " " + m["sentence"]).lower()), root, esc(m["slug"]),
-                         esc(m["type"]), esc(m["name"]), esc(m["family"]), esc(cats[0].capitalize() if cats else "")))
-    body = ('<h1>Modules</h1><p class="lead">%d modules in %d families. Every one is a circuit model: what it does, what it is modelled on, and what is'
-            ' not.</p><div class="filters"><input id="q" placeholder="Search modules">%s<br>%s</div><div class="grid" id="grid">%s</div>'
+                         esc(m["type"]), esc(sentence_case(m["name"])), esc(m["family"]), esc(cats[0].capitalize() if cats else "")))
+    body = ('<h1>Modules</h1><p class="lead">%d modules in %d series: circuit models of the System-100M and of the SYS-55 series, and a set of open-source modules.'
+            ' Anyone can add more with the <a href="../sdk.html">SDK</a>.</p><div class="filters"><input id="q" placeholder="Search modules">%s<br>%s</div><div class="grid" id="grid">%s</div>'
             '<script>(function(){var s={family:"",type:"",q:""};function go(){document.querySelectorAll("#grid .mod").forEach(function(e){'
             'var ok=(!s.family||e.dataset.family==s.family)&&(!s.type||(" "+e.dataset.types+" ").indexOf(" "+s.type+" ")>=0)&&(!s.q||e.dataset.text.indexOf(s.q)>=0);'
             'e.style.display=ok?"":"none"})}document.querySelectorAll(".chip").forEach(function(b){b.onclick=function(){'
@@ -108,24 +117,67 @@ def listing(mods, root):
             'document.getElementById("q").oninput=function(){s.q=this.value.toLowerCase();go()}})();</script>') % (len(mods), len(fams), chips, tchips, "".join(cards))
     return page("Modules - " + NAME, body, root, "Modules")
 
+# Names of controls and jacks, in the engine's capitals, as plain sentence case for the module pages.
+ACRONYMS = {"VCO", "VCF", "VCA", "LFO", "CV", "EQ", "HPF", "LPF", "FM", "MIDI", "ADSR", "PWM", "PW", "MPC", "S&H", "DC", "AC"}
+WORDS = {"SIG": "signal", "FREQ": "frequency", "RES": "resonance", "DEC": "decay", "ATT": "attack", "REL": "release", "SUS": "sustain", "OSC": "oscillator",
+         "TRIG": "trigger", "KYBD": "keyboard", "EXT": "external", "MULT": "multiple", "SIN": "sine", "TRI": "triangle", "SQR": "square", "INV": "inverted",
+         "ENV": "envelope", "HZ": "Hz", "V/OCT": "V/oct", "MPX": "multiplex", "RETRIG": "retrigger", "REGEN": "regeneration"}
+
+def sentence_case(name):
+    toks = name.replace("NON INV", "NON-INVERTED").split(" ")
+    out = []
+    for i, t in enumerate(toks):
+        base = t
+        if "-" in t and t.split("-")[0] in ("CH", "ENV") and t.split("-")[1].isdigit():
+            w = {"CH": "channel", "ENV": "envelope"}[t.split("-")[0]] + " " + t.split("-")[1]
+        elif t in ACRONYMS:
+            w = t
+        elif t in WORDS:
+            w = WORDS[t]
+        elif len(t) == 1 and t.isalpha():
+            w = t                                   # a letter that names a half (A, B) or a row
+        elif any(ch.isdigit() for ch in t) and any(ch.isalpha() for ch in t) and t[0].isalpha():
+            w = t                                   # T1, CP3A: a name, not a word
+        elif t[:1] in "+-" and any(ch.isdigit() for ch in t):
+            w = t
+        else:
+            w = t.lower()
+        out.append(w)
+    s = " ".join(out)
+    return s[:1].upper() + s[1:]
+
 def detail(m, root):
-    def items(v):
-        return "<dd>%s</dd>" % (", ".join(esc(x.lower()) for x in v) if v else "none")
-    body = ('<p><a href="./">&larr; All modules</a></p><div class="two"><img src="%simg/cards/%s.png" alt="%s card"><div><h1>%s - %s</h1><p class="lead">%s</p>'
-            '<dl><dt>Family</dt><dd>%s</dd><dt>Type</dt><dd>%s</dd><dt>Width</dt><dd>%s</dd><dt>Controls (%d)</dt>%s<dt>Inputs (%d)</dt>%s<dt>Outputs (%d)</dt>%s</dl></div></div>'
-            % (root, esc(m["slug"]), esc(m["type"]), esc(m["type"]), esc(m["name"]), esc(m["sentence"]), esc(m["family"]), esc(", ".join(c.capitalize() for c in m["categories"])),
-               units(m["units"]), len(m["controls"]), items(m["controls"]), len(m["inputs"]), items(m["inputs"]), len(m["outputs"]), items(m["outputs"])))
-    return page("%s - %s" % (m["type"], m["name"]), body, root, "Modules")
+    def items(title, v):
+        lis = "".join("<li>%s</li>" % esc(sentence_case(x)) for x in v) if v else "<li>None</li>"
+        return '<h3>%s <span class="muted">(%d)</span></h3><ul class="cols">%s</ul>' % (title, len(v), lis)
+    body = ('<p><a href="./">&larr; All modules</a></p><div class="two"><img src="%simg/cards/%s.jpg" alt="%s card"><div><h1>%s - %s</h1><p class="lead">%s</p>'
+            '<dl class="meta"><div><dt>Series</dt><dd>%s</dd></div><div><dt>Type</dt><dd>%s</dd></div><div><dt>Width</dt><dd>%s</dd></div></dl></div></div>%s%s%s'
+            % (root, esc(m["slug"]), esc(m["type"]), esc(m["type"]), esc(sentence_case(m["name"])), esc(m["sentence"]), esc(m["family"]),
+               esc(", ".join(c.capitalize() for c in m["categories"])), units(m["units"]),
+               items("Controls", m["controls"]), items("Inputs", m["inputs"]), items("Outputs", m["outputs"])))
+    return page("%s - %s" % (m["type"], sentence_case(m["name"])), body, root, "Modules")
 
 def home(mods):
-    fams = list(dict.fromkeys(m["family"] for m in mods))
-    body = ('<h1>A modular synthesizer for the MPC</h1><p class="lead">One rack, circuit-modelled modules from several systems, patched with cables on the touchscreen.'
-            ' Add the modules you want from the Modules page, up to 64 types at a time.</p>'
-            '<div class="grid" style="margin-top:28px"><div class="card"><h3>%d modules</h3><p class="muted">In %d families: %s.</p><a href="modules/">Browse the modules</a></div>'
-            '<div class="card"><h3>Patch like hardware</h3><p class="muted">Drag a plug or tap two jacks. Numbered cables, coloured rings on the jacks a cable can go to, undo and redo.</p><a href="features.html">Features</a></div>'
-            '<div class="card"><h3>Read the manual</h3><p class="muted">What each module models, how the rack works, and the levels between systems.</p><a href="manual/">Manual</a></div>'
-            '<div class="card"><h3>Build your own modules</h3><p class="muted">A kit with a template, a contract and a checker, so contributed modules behave like every other module in the rack.</p><a href="sdk.html">The module kit</a></div></div>'
-            % (len(mods), len(fams), ", ".join(fams)))
+    n, k = len(mods), len(dict.fromkeys(m["family"] for m in mods))
+    def feat(title, text, img, link, href, flip=False):
+        return ('<section class="feat%s"><div class="txt"><h2>%s</h2><p>%s</p><a href="%s">%s</a></div><img src="img/shots/%s" alt="%s" loading="lazy"></section>'
+                % (" flip" if flip else "", title, text, href, link, img, esc(title)))
+    body = ('<section class="hero"><div><h1>A modular synthesizer for your MPC</h1>'
+            '<p class="lead">Build sounds by patching modules together with cables, right on the touchscreen. The modules come from a community, and anyone can write one with the SDK.</p>'
+            '<div class="cta"><a class="btn primary" href="#features">See what it does</a><a class="btn" href="sdk.html">Write a module</a></div></div>'
+            '<img src="img/shots/patched-rack.png" alt="A patched voice in Patch Mode"></section>'
+            '<div id="features">'
+            + feat("Patch it like hardware", "Drag a plug from one jack to another, or tap two jacks. Every cable is drawn in full with a number at each end, and the jacks a cable can reach light up while you hold it. Undo and redo are one tap away.",
+                   "drag-cable.gif", "More on patching", "features.html#drag")
+            + feat("Series from classic systems", "The System-100M and SYS-55 series sit in the same rack and patch together. Cables carry real volts, so a signal arrives at the level it would on the hardware.",
+                   "rack-sys100m.png", "Browse the modules", "modules/", True)
+            + feat("Add what you need", "Tap an empty place in the rack, pick a series, then pick a module. The Modules page lists all %d and keeps count of the module types you have installed." % n,
+                   "add-module.gif", "More on adding modules", "features.html#add")
+            + feat("Play it", "Touch a module and the MPC's Q-Links take over its main controls. Presets save the whole rack, and the factory presets are a quick way to start.",
+                   "controls.gif", "More on controls", "features.html#controls", True)
+            + feat("Open to everyone", "ModularMPC is a community project. The SDK has a template, a short rulebook that keeps every module consistent with the rest, and a checker you run on your own computer. Write a module, check it, send it in, and it joins the rack for everyone.",
+                   "sdk-cards.png", "Open the SDK", "sdk.html")
+            + '</div>')
     return page(NAME, body, "")
 
 def static_page(name, title, root, nav):
@@ -151,7 +203,7 @@ def main():
     write(os.path.join(OUT, "style.css"), CSS % {"r": ""})        # one stylesheet: its fonts are relative to it
     missing = []
     for m in mods:
-        if not card_image(m["type"], os.path.join(OUT, "img", "cards", m["slug"] + ".png")):
+        if not card_image(m["slug"], m["type"], os.path.join(OUT, "img", "cards", m["slug"] + ".jpg")):
             missing.append(m["type"])
     write(os.path.join(OUT, "index.html"), home(mods))
     write(os.path.join(OUT, "modules", "index.html"), listing(mods, "../"))

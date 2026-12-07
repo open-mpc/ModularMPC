@@ -3,7 +3,7 @@
 
 <h2>What is in it</h2>
 <ul>
-<li><b>A template pack</b> with two working modules (an attenuverter and an LFO) that you copy under your family's name.</li>
+<li><b>A template pack</b> with two working modules (an attenuverter and an LFO) that you copy under your series' name.</li>
 <li><b>The contract</b>: the electrical standard, what a saved patch holds, what a module may cost, how a card is laid out, which licences are taken.</li>
 <li><b>A checker</b> that builds your pack against the real core and tests every module: names and limits, safe and repeatable output, reset, sample rates, polyphony, cost, the card against the engine, the Q-Link layout, and the saved-state lock.</li>
 <li><b>A card preview</b> that draws your layout in the plugin's own look, with the knobs and switches outlined at their real size.</li>
@@ -19,7 +19,7 @@
 <figure><img src="{{r}}img/shots/sdk-cards.png" alt="The two template cards in the preview" loading="lazy"><figcaption>The template's two cards as the preview draws them: print and jacks as built, the knobs, the switch and the lamp as outlines.</figcaption></figure>
 
 <h2>Start in three commands</h2>
-<pre>sdk/tools/new_pack.sh my-pack "MY FAMILY" "Your name"
+<pre>sdk/tools/new_pack.sh my-pack "MY SERIES" "Your name"
 python3 sdk/tools/modcheck.py my-pack --update-lock
 python3 sdk/tools/preview_cards.py my-pack</pre>
 <p>The check prints one line per rule. This is the template's:</p>
@@ -45,7 +45,7 @@ ok   modules.lock: nothing a saved patch holds has changed</pre>
 <tr><td><b>Cards that look and work alike</b></td><td>Jacks 15 mm apart, with outputs told apart from inputs (most cards put outputs on a plate at the top and inputs along the bottom, which is a good default, not a rule); nothing but the header under the top edge (that strip gives the card its Q-Links); knobs and text big enough for a finger; every jack, control and lamp on the card by the engine's own name. <i>Checked, with the print audit.</i></td></tr>
 <tr><td><b>Names that are ours to use</b></td><td>No trademarks or logos, no copied manufacturer art or text, licences the project can take and every piece of third-party code listed. <i>Licence and listing checked; names and art reviewed by a person.</i></td></tr>
 </table>
-<p>A hardware recreation that keeps the original panel's tight spacing says so in its manifest and gets warnings for spacing instead of failures. The SYS-M100 pack, 21 modules of that kind, passes the whole check this way.</p>
+<p>A hardware recreation that keeps the original panel's tight spacing says so in its manifest and gets warnings for spacing instead of failures. The SYS-100M pack, 21 modules of that kind, passes the whole check this way.</p>
 
 <h2>What the check cannot judge</h2>
 <p>Whether a module sounds right, behaves like what it models, or has a panel anyone can read. That is for a reviewer and for trying it on a device. Every pull request says how the sound was judged.</p>
@@ -53,6 +53,6 @@ ok   modules.lock: nothing a saved patch holds has changed</pre>
 <h2>After you send it</h2>
 <p>You write the pack. The maintainers wire it into ModularMPC, render its card art, run the full test with every pack, and try it on an MPC Live III before it ships with a plugin release. After that your <code>modules.lock</code> guards it for good. Open-source VCV Rack modules can be hosted without rewriting their code; their licence is listed with the pack.</p>
 
-<h2>Status</h2>
-<p>The kit is written and tested: the checker passes the template and all of SYS-M100's modules, and it catches each of 19 planted defects (a divide by zero, an output past 30 V, a phase that is not reset, a reordered control, a changed card width, a clashing id, an unusable licence, and more). The repository is private until MPC OS 3.11 is public, so modules come from invited collaborators for now. The kit lives in <code>sdk/</code> of the repository: <code>docs/GUIDE.md</code>, <code>docs/CONTRACT.md</code> and <code>docs/SUBMITTING.md</code>.</p>
-<p class="muted">Not here yet: rendering a module's audio to a file to hear it offline, and downloading community packs from a catalogue.</p>
+<h2>Contributing</h2>
+<p>The kit is ready to use. The checker passes the template and all of the System-100M series, and it catches the mistakes that matter: a divide by zero, an output past 30 V, a phase that is not reset, a reordered control, a changed card width, a clashing id, an unusable licence. The project repository is private until MPC OS 3.11 is public, so for now modules come from invited collaborators; the rules are the same for everyone.</p>
+<p class="muted">Still to come: rendering a module's audio to a file so you can hear it without an MPC, and downloading community modules from the Modules page.</p>

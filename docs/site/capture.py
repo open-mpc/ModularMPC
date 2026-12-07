@@ -54,8 +54,8 @@ def load_factory(row, pages):
     for _ in range(pages): tap(766, 679, 0.6)
     tap(900, 110 + 140 + row * 46 + 21 + 0, 1.0); tap(852, 679, 9.0); tap(*TAB["rack"], 3.0)
 
-def s_sysm100():    # the other family: a SYS-M100 voice ("Bass - Round Bass", page 3 row 1 of the factory list)
-    load_factory(0, 2); shot("rack-sysm100"); load_factory(5, 4)    # and back to SYS-55 Ladder Bass
+def s_sysm100():    # the other family: a SYS-100M voice ("Bass - Round Bass", page 3 row 1 of the factory list)
+    load_factory(0, 2); shot("rack-sys100m"); load_factory(5, 4)    # and back to SYS-55 Ladder Bass
 
 # ---- the demo GIFs: a scripted sequence of taps, a frame after each (half size), held for a moment --------------------------------------------
 def frame(box=None):
@@ -87,7 +87,7 @@ def g_patch():      # pick VCO SQR, see where it can go, drop it on the VCF's DR
                      (lambda: (tap(*ACTIONS, 1.0)), 1400), (lambda: tap(1111, 512, 1.5), 1500), (None, 600)])
 
 ALL = [("rack", s_rack), ("patching-picked", s_picked), ("probe", s_probe), ("actions", s_actions), ("settings", s_settings),
-       ("settings-factory", s_factory), ("modules", s_modules), ("modules-filtered", s_filtered), ("rack-sysm100", s_sysm100), ("tour", g_tabs)]
+       ("settings-factory", s_factory), ("modules", s_modules), ("modules-filtered", s_filtered), ("rack-sys100m", s_sysm100), ("tour", g_tabs)]
 
 if __name__ == "__main__":
     want = sys.argv[1:]
