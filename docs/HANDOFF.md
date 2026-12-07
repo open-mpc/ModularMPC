@@ -68,6 +68,25 @@ untested there (last full rebuild: commit `a1be1e4`).
    presets (Star button; `favourites.txt` beside the presets; `core/tests/preset_fav_test.cpp`). Still to do: picker context (recent,
    favourites, counts, search), preset search, empty-state starter patches, cable tidy-up (needs jack tags). Not yet on the device: the review
    checklist is `docs/REVIEW.md`.
+2a. **Two more SETTINGS items (user, 2026-12-07; planned, not built).** Both live in the left-hand RACK card of the SETTINGS tab
+   (`core/tools/settings_page.py`; the plugin side is `core/src/rack_plugin.h`).
+   - **Clear modules, beside the existing Clear (cables).** The Case row today has one Hold button, "Clear", that pulls every cable out. It becomes two
+     Hold buttons side by side (130 x 46 px each fit the card): **Clear cables** (as now) and **Clear modules** (every module out of the rack, the
+     places left empty; the cables go with them because their jacks are gone). New momentary param `clear_mods` like `clear` (ResetOnGestureEnd,
+     "Hold"). Do the removal through the same bulk path as a preset load (`bulk_`, one `syncAll`, paced pushes): a burst of ~1,800 parameter pushes
+     deadlocked MPC on the Live III (NOTES 2026-12-07). It is not undoable (adding or removing a module starts the undo history afresh), so: Hold
+     only, a message afterwards ("Rack cleared. Load a preset to get it back"), and it does not touch saved presets. Caption: "Pulls every cable out,
+     or empties the rack". Test: a plugin_test that fills a rack, clears modules, and checks every place is empty, no cables, the bottom row intact.
+   - **Cable colours: a segmented setting beside Patching**, three choices: **In turn** (today), **Random**, **By function**. The skin has 4 cable
+     colours with a pool of 128 beads each (`kColours`, `kPool`), so neither new mode needs new widgets: *Random* picks one of the same four
+     colours with a seeded generator and stores it in the cable's colour field (a saved cable already holds `a,b,colour`, so patches reload as
+     they were); *By function* colours a cable by what its output jack carries, which needs the **jack-kind tags** of `core/SIGNALS.md` (item 4
+     below; four kinds fit four colours, for example audio, CV, gate and trigger, pitch and other: to settle with the user). The mode sets the
+     colour of *new* cables only; an optional "recolour cables now" action is a later question. Each end keeps the cable's number. A small legend
+     for By function goes under the segment (or in the Actions menu). Test: colour-assignment unit test per mode (deterministic for a seed; a cable
+     moved to another jack keeps or takes the function colour as decided), then the device. Docs when built: the patching chapter and the website
+     Features page (ring and cable colours).
+   Open for the user: the four function groups, and whether a mode change should recolour the cables already in the rack.
 3. **Modules page next steps:** search (the naming keyboard), the Manual button, downloads (catalog JSON, hash, resume), packs and a starter
    pack banner, the real CV/thumbnail cost per module.
 4. **Signals follow-ups** (`core/SIGNALS.md`): REFERENCE named on tiles and manuals; family presets set it; jack-kind tags and tinted rings.
@@ -127,7 +146,7 @@ controls are reused, not added.
 6. **Empty states with a first step:** an empty rack offers "Add a module" and three starter patches (a basic voice, FM, a sequenced
    bass), built from presets; empty Modules lists say why and what to do.
 7. **Touch sizing:** part of the UI kit (above): 44 px minimum, 48 px rows, the whole row a target.
-8. **Cable tidy-up:** colour cables by signal type (audio, CV, gate) as an option, and fade the cables not touching the module being
+8. **Cable tidy-up:** colour cables by signal type (audio, CV, gate) as an option (now also planned as a SETTINGS choice: see 2a), and fade the cables not touching the module being
    handled. Needs the jack-kind tags from `core/SIGNALS.md` ("Showing what a jack is"); the cable colours today cycle by number.
 
 **Order:** UI kit and the Modules page first (they set the look and the manager's UI), then 2 (cheap), 1, 4, 3, 6, 8, 5. The family
