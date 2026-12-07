@@ -41,6 +41,7 @@ main{max-width:1120px;margin:0 auto;padding:36px 24px 80px}h1{font-size:40px;lin
 .two{display:grid;gap:32px;grid-template-columns:minmax(0,340px) 1fr}@media(max-width:760px){.two{grid-template-columns:1fr}}
 .two img{width:100%%;background:#141314;border-radius:10px;border:1px solid var(--line)}
 dl{margin:0}dt{color:var(--muted);font-weight:600;font-size:14px;margin-top:14px;text-transform:uppercase;letter-spacing:.04em}dd{margin:2px 0 0}
+figure{margin:18px 0}figure img{display:block;max-width:100%%;border:1px solid var(--line);border-radius:10px;background:#000}figcaption{color:var(--muted);font-size:14px;margin-top:6px}
 .shot{border:1px dashed var(--line);border-radius:10px;color:var(--muted);padding:60px 20px;text-align:center;margin:14px 0}
 footer{border-top:1px solid var(--line);color:var(--muted);padding:24px;text-align:center;font-size:14px}
 """
@@ -50,6 +51,7 @@ def esc(s):
 
 def page(title, body, root, nav=""):
     links = [("Modules", "modules/"), ("Features", "features.html"), ("Manual", "manual/")]
+    body = body.replace("{{r}}", root)    # (pages say {{r}} for the way back to the top of the site)
     nav_html = "".join('<a href="%s%s"%s>%s</a>' % (root, u, ' class="on"' if n == nav else "", n) for n, u in links)
     return ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             '<title>%s</title><link rel="stylesheet" href="%sstyle.css"></head><body><header class="site"><div><a class="brand" href="%s">%s</a><nav>%s</nav></div></header>'
@@ -138,6 +140,9 @@ def main():
     shutil.rmtree(OUT, ignore_errors=True)
     os.makedirs(os.path.join(OUT, "img", "cards"))
     os.makedirs(os.path.join(OUT, "fonts"))
+    shots = os.path.join(HERE, "shots")      # the screenshots and demos from capture.py (the plugin's own page, nothing of the MPC's)
+    if os.path.isdir(shots):
+        shutil.copytree(shots, os.path.join(OUT, "img", "shots"))
     for w in ("Regular", "SemiBold", "Bold"):
         shutil.copy(os.path.join(FONTS, "TitilliumWeb-%s.ttf" % w), os.path.join(OUT, "fonts"))
     shutil.copy(os.path.join(FONTS, "OFL-TitilliumWeb.txt"), os.path.join(OUT, "fonts"))

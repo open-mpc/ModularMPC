@@ -64,7 +64,7 @@ def tab(P, save, name, hide, kb_name="settings"):
                               B_(right - 130, y + 14, 130, 46), 1, 1, "Hold", ind=hide))
     # presets
     rx = RIGHT[0] + RIGHT[2] - 20
-    out.append(label(P["pr_info"], B_(rx - 260, RIGHT[1] + 6, 260, 30), lh(14), hexcol(studio.MUTED), ind=hide, just="horizontallyRight", weight="Regular"))
+    out.append(label(P["pr_info"], B_(rx - 270, RIGHT[1] + 6, 270, 30), lh(16), hexcol((200, 200, 206)), ind=hide, just="horizontallyRight", weight="Regular"))
     for n, text in enumerate(("User", "Factory")):       # which list: your own presets, or the ones the plugin ships
         w, h, x, y = 84 if n == 0 else 96, 32, RIGHT[0] + 112 + (0 if n == 0 else 88), RIGHT[1] + 5
         con, coff = chip_images(w, h, text)

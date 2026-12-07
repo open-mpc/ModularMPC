@@ -108,7 +108,7 @@ public:
 			m_confirm = 0;
 		} else if (b == kDel) {
 			if (m_factory)
-				say("Factory presets cannot be deleted", now);
+				say("Factory presets stay (no delete)", now);
 			else if (m_sel < 0)
 				say("Tap a preset first", now);
 			else if (m_confirm != 1 || now > m_confirmUntil) { // two taps
@@ -126,7 +126,7 @@ public:
 			}
 		} else if (b == kFav) {
 			if (m_factory)
-				say("Only your own presets can be favourites", now);
+				say("Fav is for your own presets", now);
 			else if (m_sel < 0)
 				say("Tap a preset first", now);
 			else {

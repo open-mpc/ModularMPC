@@ -48,10 +48,10 @@ int main()
 	p.button(cm::PresetUi::kDel, 2000);
 	p.button(cm::PresetUi::kDel, 2100);
 	p.takeChanged();
-	check("Delete is refused, the file stays", exists(fdir + "/037-SYS-55 Bass-Ladder Bass.xpl") && p.text(cm::PresetUi::kInfo).find("cannot be deleted") != std::string::npos, p.text(cm::PresetUi::kInfo));
+	check("Delete is refused, the file stays", exists(fdir + "/037-SYS-55 Bass-Ladder Bass.xpl") && p.text(cm::PresetUi::kInfo).find("no delete") != std::string::npos, p.text(cm::PresetUi::kInfo));
 	p.button(cm::PresetUi::kFav, 3000);
 	p.takeChanged();
-	check("Fav is for your own presets", p.text(2) == "SYS-55 Bass - Ladder Bass" && p.text(cm::PresetUi::kInfo).find("own presets") != std::string::npos, p.text(cm::PresetUi::kInfo));
+	check("Fav is for your own presets", p.text(2) == "SYS-55 Bass - Ladder Bass" && p.text(cm::PresetUi::kInfo).find("your own presets") != std::string::npos, p.text(cm::PresetUi::kInfo));
 
 	p.button(cm::PresetUi::kSaveAs, 4000);
 	p.takeChanged();
