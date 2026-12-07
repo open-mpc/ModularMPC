@@ -87,7 +87,7 @@ def g_patch():      # pick VCO SQR, see where it can go, drop it on the VCF's DR
                      (lambda: (tap(*ACTIONS, 1.0)), 1400), (lambda: tap(1111, 512, 1.5), 1500), (None, 600)])
 
 ALL = [("rack", s_rack), ("patching-picked", s_picked), ("probe", s_probe), ("actions", s_actions), ("settings", s_settings),
-       ("settings-factory", s_factory), ("modules", s_modules), ("modules-filtered", s_filtered), ("rack-sysm100", s_sysm100), ("tour", g_tabs), ("patching", g_patch)]
+       ("settings-factory", s_factory), ("modules", s_modules), ("modules-filtered", s_filtered), ("rack-sysm100", s_sysm100), ("tour", g_tabs)]
 
 if __name__ == "__main__":
     want = sys.argv[1:]
