@@ -1,6 +1,6 @@
 // Writes a ModularMPC preset (.xpl) for a patch given as the plugin's own extra-state text: loads the real plugin, hands it the patch,
 // lets it build the rack, and saves what it then holds (so every knob has its module's real default). Offline; no device.
-//   make_preset <plugin .so> <plugin folder> <extra-state file> <preset name> <out dir> [library path written in the file]
+//   make_preset <plugin .so> <plugin folder> <extra-state file> <preset name> <out dir> [library path written in the file] [knob settings file]
 #include <dlfcn.h>
 #include <chrono>
 #include <cstdio>
@@ -12,9 +12,27 @@
 
 #include "mpc_vst2_abi.h"
 #include "xpl_presets.h"
+#include "params.h"
 
 static VstIntPtr host(AEffect *, VstInt32 op, VstInt32, VstIntPtr, void *, float) { return op == audioMasterVersion ? 2400 : 0; }
 static void sleepMs(int ms) { std::this_thread::sleep_for(std::chrono::milliseconds(ms)); }
+
+// "s02_c03 0.8" a line: set that parameter (0..1) once the rack is built; the worker passes it on to the module
+static void applyOverrides(AEffect *e, const char *path)
+{
+	const std::string all = xplkit::readAll(path);
+	size_t at = 0;
+	while (at < all.size()) {
+		size_t end = all.find('\n', at);
+		if (end == std::string::npos) end = all.size();
+		char id[64] = {};
+		float v = 0;
+		if (std::sscanf(all.substr(at, end - at).c_str(), "%63s %f", id, &v) == 2)
+			for (int i = 0; i < prm::kNum; ++i)
+				if (std::string(prm::kDefs[i].id) == id) { e->setParameter(e, i, v); break; }
+		at = end + 1;
+	}
+}
 static uint32_t rd32(const uint8_t *p) { return uint32_t(p[0]) | uint32_t(p[1]) << 8 | uint32_t(p[2]) << 16 | uint32_t(p[3]) << 24; }
 
 int main(int argc, char **argv)
@@ -42,6 +60,7 @@ int main(int argc, char **argv)
 
 	std::vector<float> l(256), r(256);
 	float *outs[2] = {l.data(), r.data()};
+	if (argc > 7) { applyOverrides(e, argv[7]); sleepMs(1500); }
 	double worst = 0, total = 0;
 	for (int i = 0; i < 40; ++i) {   // the worker builds the rack meanwhile
 		const auto t0 = std::chrono::steady_clock::now();

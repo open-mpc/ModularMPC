@@ -1,5 +1,5 @@
 // Loads a patch (the plugin's extra-state text) into the real plugin, plays a note, and reports the output peak. Offline.
-//   sound_check <plugin .so> <plugin folder> <extra-state file> [note]
+//   sound_check <plugin .so> <plugin folder> <extra-state file> [note] [knob settings file]
 #include <dlfcn.h>
 #include <chrono>
 #include <cmath>
@@ -11,9 +11,27 @@
 
 #include "mpc_vst2_abi.h"
 #include "xpl_presets.h"
+#include "params.h"
 
 static VstIntPtr host(AEffect *, VstInt32 op, VstInt32, VstIntPtr, void *, float) { return op == audioMasterVersion ? 2400 : 0; }
 static void sleepMs(int ms) { std::this_thread::sleep_for(std::chrono::milliseconds(ms)); }
+
+// "s02_c03 0.8" a line: set that parameter (0..1) once the rack is built; the worker passes it on to the module
+static void applyOverrides(AEffect *e, const char *path)
+{
+	const std::string all = xplkit::readAll(path);
+	size_t at = 0;
+	while (at < all.size()) {
+		size_t end = all.find('\n', at);
+		if (end == std::string::npos) end = all.size();
+		char id[64] = {};
+		float v = 0;
+		if (std::sscanf(all.substr(at, end - at).c_str(), "%63s %f", id, &v) == 2)
+			for (int i = 0; i < prm::kNum; ++i)
+				if (std::string(prm::kDefs[i].id) == id) { e->setParameter(e, i, v); break; }
+		at = end + 1;
+	}
+}
 static uint32_t rd32(const uint8_t *p) { return uint32_t(p[0]) | uint32_t(p[1]) << 8 | uint32_t(p[2]) << 16 | uint32_t(p[3]) << 24; }
 static AEffect *e;
 static void midi(int status, int d1, int d2)
@@ -58,6 +76,7 @@ int main(int argc, char **argv)
 	c.insert(c.end(), extra.begin(), extra.end());
 	e->dispatcher(e, effSetChunk, 0, VstIntPtr(c.size()), c.data(), 0);
 	for (int i = 0; i < 40; ++i) { peak(0.05); sleepMs(50); }
+	if (argc > 5) { applyOverrides(e, argv[5]); for (int i = 0; i < 10; ++i) { peak(0.05); sleepMs(100); } }
 	const int note = argc > 4 ? std::atoi(argv[4]) : 60;
 	std::printf("silent before the note: peak %.4f\n", peak(0.2));
 	midi(0x90, note, 110);
