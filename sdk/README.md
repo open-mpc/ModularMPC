@@ -12,6 +12,7 @@ Write modules for ModularMPC, check them against the rules that keep every contr
 | `tools/modcheck.py` | the check: build, behaviour, catalogue, cards, Q-Links, saved-state lock |
 | `tools/conform.cpp` | the behaviour tests modcheck runs on every module |
 | `tools/preview_cards.py` | draws your cards (print plus outlines of the parts) |
+| `tools/render_module.py` | renders a module to a WAV file, so you can hear it without an MPC |
 | `tests/selftest.py` | proves the check catches 19 planted defects |
 
 ```sh

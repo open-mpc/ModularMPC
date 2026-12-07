@@ -21,7 +21,8 @@
 <h2>Start in three commands</h2>
 <pre>sdk/tools/new_pack.sh my-pack "MY SERIES" "Your name"
 python3 sdk/tools/modcheck.py my-pack --update-lock
-python3 sdk/tools/preview_cards.py my-pack</pre>
+python3 sdk/tools/preview_cards.py my-pack
+python3 sdk/tools/render_module.py my-pack my.filter out.wav --in SIG=saw:110   # hear it</pre>
 <p>The check prints one line per rule. This is the template's:</p>
 <pre>ok   manifest: EXAMPLE by Your name or handle, AGPL-3.0-only
 ok   compiles against the core (-Wall -Wextra)
@@ -55,4 +56,4 @@ ok   modules.lock: nothing a saved patch holds has changed</pre>
 
 <h2>Contributing</h2>
 <p>The kit is ready to use. The checker passes the template and all of the System-100M series, and it catches the mistakes that matter: a divide by zero, an output past 30 V, a phase that is not reset, a reordered control, a changed card width, a clashing id, an unusable licence. The project repository is private until MPC OS 3.11 is public, so for now modules come from invited collaborators; the rules are the same for everyone.</p>
-<p class="muted">Still to come: rendering a module's audio to a file so you can hear it without an MPC, and downloading community modules from the Modules page.</p>
+<p class="muted">You can render a module's audio to a WAV file and hear it without an MPC. Still to come: downloading community modules from the Modules page.</p>

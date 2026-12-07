@@ -22,6 +22,7 @@ A group of modules is a **pack** (a series): `pack.json` says who made it and un
 sdk/tools/new_pack.sh my-pack "MY SERIES" "Your name"     # a folder ./my-pack/ with two working modules
 python3 sdk/tools/modcheck.py my-pack --update-lock        # builds, checks, writes modules.lock
 python3 sdk/tools/preview_cards.py my-pack                 # my-pack/build/sdk/cards/cards.png
+python3 sdk/tools/render_module.py my-pack my.filter out.wav --in SIG=saw:110 --set CUTOFF=0.4   # hear it: a WAV, 4 s
 ```
 
 `my-pack/` now holds the ATTEN and LFO example modules under your series' name. Keep them as models while you write your own, then delete them (their lines in `entries.h`, `cards.py`, `pack.py`, and `modules.lock`).
@@ -121,3 +122,13 @@ The checks prove a module is safe and consistent, not that it sounds right. Main
 ## Hosting an open-source VCV Rack module
 
 If the module already exists as open-source Rack code, you do not rewrite its DSP: see `basics/rack/*.cpp` (each is ten lines: the module's own parameter, input and output numbers mapped to your names with `Hosted`) and `core/rack-compat/`. The card, Q-Links and entry are written as above, and the code's licence goes in `third_party`.
+
+## Hearing a module without an MPC
+
+`render_module.py` runs your module's code, the same code the plugin runs, and writes what it outputs as a mono 48 kHz WAV (10 V is full scale).
+
+    python3 sdk/tools/render_module.py my-pack my.filter out.wav --seconds 4 --in SIG=saw:110 --in "CUTOFF CV=const:2" --set RES=0.7
+
+An input you do not name is unplugged and reads its normal. Sources: `saw:HZ`, `sine:HZ`, `square:HZ`, `noise`, `gate:SECONDS` (high for the first half of each period),
+`const:VOLTS`, `note:MIDI` (1 V per octave, 0 V at C4). `--out-jack NAME` picks the output (the first by default). It prints the peak voltage and says so when the result is
+silent. Use it to check a change by ear and to put a sound next to a pull request; it is not a substitute for the checker.
