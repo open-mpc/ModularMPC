@@ -42,7 +42,15 @@ int main(int argc, char **argv)
 
 	std::vector<float> l(256), r(256);
 	float *outs[2] = {l.data(), r.data()};
-	for (int i = 0; i < 40; ++i) { e->processReplacing(e, nullptr, outs, 256); sleepMs(100); }   // the worker builds the rack meanwhile
+	double worst = 0, total = 0;
+	for (int i = 0; i < 40; ++i) {   // the worker builds the rack meanwhile
+		const auto t0 = std::chrono::steady_clock::now();
+		e->processReplacing(e, nullptr, outs, 256);
+		const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+		worst = ms > worst ? ms : worst; total += ms;
+		sleepMs(100);
+	}
+	std::printf("audio: 256-sample blocks, mean %.2f ms, worst %.2f ms (a block lasts 5.33 ms at 48 kHz)\n", total / 40, worst);
 
 	const int n1 = int(e->dispatcher(e, effGetChunk, 0, 0, &p, 0));
 	const std::vector<uint8_t> saved(static_cast<uint8_t *>(p), static_cast<uint8_t *>(p) + n1);
