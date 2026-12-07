@@ -275,6 +275,17 @@ From `tests/widget-scale/` (details and table in its README):
 | A plugin can rewrite its own `Plugin Skins/` (files by `.new` + rename, TUI.json last); after remove and re-add MPC shows the new skin, **even images overwritten under the same name**; no restart | Install = rebuild the skin, then re-add |
 | MPC decodes skin images into a RAM disk (`/var/volatile/tmp/filmstrips`, 3.9 GB, emptied only by a reboot or with MPC stopped); the 100-type load added 197 MB there; MPC's memory 402 MB -> ~1 GB | Watch skin image size; Gen1 devices have far less memory (not measured) |
 
+Found 2026-12-07 on the Live III while testing ModularMPC (remote driver; full detail in the git log):
+
+| Finding | Consequence |
+| --- | --- |
+| A label bound to a parameter takes the touch from anything under it; a button needs to be the **last** widget over its area (a clear picture, alpha 3, as its touch area) | Row buttons are drawn after their labels and strips; a labelled button gets a clear touch button on top (`modules_page.touch`) |
+| MPC deadlocked inside itself (main thread waiting on a future, an audio thread on a mutex; no stack of ours) when a preset load pushed about 1,800 parameter notifications from the worker thread in a burst | Every worker-thread push is paced (`pace()`, 2,000 a second, burst 32); a load places all slots, then syncs the screen once (`bulk_`); the host is asked to re-read names from the worker, not the audio thread. After it: Stress A (24 modules, 24 cables) and Stress B (12 dense cards, 48 cables) load, audio never stops |
+| Each add of ModularMPC to a track decodes about 180 MB of skin images into the RAM disk `/var/volatile/tmp/filmstrips` (3.9 GB), freed only with MPC stopped; a day of installs and re-adds filled it to 93 % and froze the device | During development: `systemctl stop acvs; rm /var/volatile/tmp/filmstrips/*; systemctl start acvs` every few installs. For users: the Modules page's Apply should say a re-skin uses memory until the next restart (to do) |
+| With Stress B loaded: RACK tab appears 1.2 s after the tap, SETTINGS and MODULES 0.5 s; CPU line 20 % (B) and 28 % (A, 24 modules idle); taps on lists reach the plugin in 0 to 3 ms | The tab-switch cost is the rack's widget count, as the widget-scale test said |
+| Diagnostics now in the plugin: `modularmpc.log` has a 5 s heartbeat (pushes, name reads, audio blocks) when something happened, tap latencies for list taps, and, if audio stops for 10 s, `modularmpc-stacks.txt` with every thread's stack | Read them first when the device misbehaves |
+
+
 Decision: **option 1** of the layout ideas: wide cards (3 and 4 units) start only on whole-unit columns (cuts their copies);
 half, 1.5 and 2-unit cards anywhere. Grid-snapped panels and a focus view were declined for now.
 

@@ -62,6 +62,10 @@ Remove them when done: select, Delete (twice).
 - [ ] Does anything flicker, drop out or stay blank (cables, rings, labels)?
 Make more with `python3 tests/stress/make_stress.py` (edit the lists at the top).
 
+## Done for you on the device (2026-12-07, by the remote driver; so no need to repeat)
+- Stress A and B load without freezing; presets select and Load; the Modules page selects rows, families and types in 0 to 3 ms; the Actions menu opens and shows the CPU line.
+- Still for you: how it feels (sizes, taps, scrolling), the Modules page's text size, and the cable behaviour with a big patch in your hands.
+
 ## Decisions for you
 1. Should the module tiles in the picker also use the new kit (flat cards), or keep each family's look?
 2. Should Patching (Drag / Tap / Both) stay in SETTINGS, or move into the Actions menu?

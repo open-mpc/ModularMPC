@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Two big test patches for ModularMPC, written as presets for the SETTINGS list. Names, slots and jacks come from the build's own files
-(modular/build/modules.txt and modular/store/store.json), so they follow the modules. The rack is 24 half-unit columns wide.
+(modular/build/modules.txt and modular/store/store.json), so they follow the modules. The rack has 24 places (slots), one module in each,
+in order; a place left empty is drawn as a one-unit gap, so these fill places 1, 2, 3 ... with no gaps.
 
-  A  "Stress A full rack":    15 small modules (SYS-M100, SYS-55 and open-source families), 24 cables (the most that get a number)
-  B  "Stress B big cards":    the four big SYS-M100 cards (110, 112, 121, 130), 48 cables (past the 24 numbers, so tags run out)
+  A  "Stress A full rack":    24 small modules (SYS-M100, SYS-55 and open-source families), 24 cables (the most that get a number)
+  B  "Stress B big cards":    12 dense cards (the big SYS-M100 ones and the sequencers), 48 cables (past the 24 numbers, so tags run out)
 
   python3 tests/stress/make_stress.py [out dir]      then copy the .xpl files to <drive>/MPC Documents/Plugin Presets/Instruments/<plugin folder>/
 """
@@ -42,7 +43,7 @@ def build(order, cables, name_hint):
     for t in order:
         slot_of[t] = at
         parts.append("m%d=%s:%d;" % (at, mods[t]["id"], halves(t)))
-        at += halves(t)
+        at += 1
     assert at <= NS, (name_hint, at)
     cab = []
     for k, (a, b) in enumerate(cables):
@@ -52,7 +53,8 @@ def build(order, cables, name_hint):
     return "modmpc1;f-1,0;i1;" + "".join(parts) + "".join(cab), at, len(cab)
 
 # ---- A: many small modules ---------------------------------------------------------------------------------------------------------
-ORDER_A = ["MIDI-CV", "KEYS", "VCO", "VCF", "ADSR", "VCA", "903A", "921", "904A", "902", "911", "CP3A", "995", "905", "912"]
+ORDER_A = ["MIDI-CV", "KEYS", "VCO", "VCF", "ADSR", "VCA", "903A", "921", "904A", "902", "911", "CP3A", "995", "905", "912",
+           "112S", "121S", "130S", "140S", "132S", "165S", "961", "962", "911A"]
 CABLES_A = [
     ("KEYS.CV", "VCO.V/OCT"), ("KEYS.GATE", "ADSR.GATE"), ("VCO.SAW", "VCF.IN"), ("VCF.LPF", "VCA.IN"), ("ADSR.ENV", "VCA.CV"),
     ("ADSR.ENV", "VCF.FREQ IN"), ("VCA.OUT", "CP3A.INPUT 1"), ("MIDI-CV.CV", "921.FREQ IN 1"), ("MIDI-CV.GATE", "911.TRIGGER IN"),
@@ -63,7 +65,7 @@ CABLES_A = [
 ]
 
 # ---- B: the four big cards, wired forward (110 -> 112 -> 121 -> 130 -> the bottom row), every output used, then doubled up ------------------
-ORDER_B = ["110", "112", "121", "130"]
+ORDER_B = ["110", "112", "121", "130", "140", "150", "172", "182", "132", "131", "165", "173"]
 def forward():
     outs = {t: [n for n, o in mods[t]["jacks"] if o] for t in ORDER_B}
     ins = {t: [n for n, o in mods[t]["jacks"] if not o] for t in ORDER_B}
@@ -83,6 +85,7 @@ for t, nxt in zip(ORDER_B, ORDER_B[1:]):
         for i in [n for n, x in mods[nxt]["jacks"] if not x]:
             c = (t + "." + o, nxt + "." + i)
             if len(CABLES_B) < 48 and c not in CABLES_B: CABLES_B.append(c)
+CABLES_B = [CABLES_B[i * len(CABLES_B) // 48] for i in range(48)] if len(CABLES_B) > 48 else CABLES_B   # (spread evenly: some of every card)
 assert len(CABLES_B) == 48, len(CABLES_B)
 
 if __name__ == "__main__":
@@ -100,5 +103,5 @@ if __name__ == "__main__":
         text, w, nc = build(order, cables, name)
         spec = os.path.join(out, name.replace(" ", "_") + ".txt")
         open(spec, "w").write(text)
-        print("%s: %d modules, %d of 24 half-columns, %d cables" % (name, len(order), w, nc))
+        print("%s: %d modules in %d of 24 places, %d cables" % (name, len(order), w, nc))
         subprocess.check_call([tool, so, folder, spec, name, out, lib])
