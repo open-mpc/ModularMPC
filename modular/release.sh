@@ -15,6 +15,7 @@ W=$(mktemp -d "${TMPDIR:-/var/tmp}/modularmpc-release.XXXXXX")
 trap 'rm -rf "$W"' EXIT
 mkdir -p "$W/$NAME/VST2 Plugins" "$DIST"
 cp -r "$SRC" "$W/$NAME/VST2 Plugins/"
+rm -f "$W/$NAME/VST2 Plugins/"*/modularmpc.log "$W/$NAME/VST2 Plugins/"*/modularmpc-stacks.txt
 cp ../LICENSE ../NOTICE.md "$W/$NAME/"
 cat > "$W/$NAME/INSTALL.txt" <<T
 ModularMPC $VER (beta)

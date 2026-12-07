@@ -59,6 +59,7 @@ Alt text for `patched-rack.png`: "A modular voice on the MPC screen in Patch Mod
 > - Drag a plug from a jack to a jack, or tap two jacks. Every cable is numbered at both ends and the jacks it can reach light up.
 > - Patch Mode dims the panels and locks the controls so you can see every cable. Undo and redo step through your cable changes.
 > - A probe panel names a picked jack and reads its voltage live.
+> - Cables can be coloured in turn, at random, or by what they carry (audio, CV, gate, pitch).
 > - Touch a module and the 16 Q-Links take its controls. Presets save the whole rack; factory presets are included.
 > - The rack scrolls by arrow buttons, by swiping bare panel, or by dragging a cable to the screen edge.
 > - A Modules page shows everything available and how many module types you have installed (up to 64).
@@ -67,7 +68,7 @@ Alt text for `patched-rack.png`: "A modular voice on the MPC screen in Patch Mod
 >
 > **Try it.** Beta `0.9.0-beta.1` for the MPC Live III (the only device I've tested): [DOWNLOAD]. The install steps are in the zip. It's a beta: save your project first, and tell me what you hit.
 >
-> **Coming next.** Downloadable community modules from the Modules page, cable colours by function or at random, a one-tap "clear modules", the same modules on other MPC models, and an offline render so you can hear a module while you write it.
+> **Coming next.** Downloadable community modules from the Modules page, a fuller module browser on the device, and the same modules on other MPC models.
 >
 > Site and manual: [SITE]   Source: [REPO]
 
@@ -77,8 +78,8 @@ Alt text for `patched-rack.png`: "A modular voice on the MPC screen in Patch Mod
 
 1. > What's next for ModularMPC after the beta, a thread. 1/4
 2. > Community modules you can download from the Modules page. Right now modules ship with the plugin; the SDK is ready, the download side is next. 2/4
-3. > Cable colours: in turn, random, or by what the cable carries (audio, CV, gate, pitch). Plus a one-tap "clear modules" beside "clear cables". 3/4
-4. > More of the MPC family, and a way to hear a module offline while you write it. If you want to build a module, the SDK is here: [SDK] 4/4
+3. > A fuller module browser on the MPC: every control, input and output of a module, readable before you add it. 3/4
+4. > More of the MPC models. And if you want to build a module, the SDK can already render it to a sound file so you can hear it as you go: [SDK] 4/4
 
 ---
 

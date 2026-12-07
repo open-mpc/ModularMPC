@@ -13,15 +13,29 @@ terms for sharing binaries; trademark look at SYS-100M / SYS-55 / "System-100M";
 then `gh release create v0.9.0-beta.1 dist/ModularMPC-0.9.0-beta.1.zip --draft --prerelease --notes-file docs/RELEASE_NOTES_0.9.0-beta.1.md`, check it, publish, post.
 **Not verified:** the beta zip has not been installed on the Live III (the device still has an older ModularMPC and the old SYS-M100 folder); install only after the user says so.
 
+**Update, later on 2026-12-07 (user: "install, clear the publication gate by me, 3 do now, then 5, then 6, republish preview"):**
+- **The publication gate is the user's** to clear. Do not create a release or post until the user says it is cleared.
+- **Settings, done (offline, all suites pass; not seen on a device):** Cable colours In turn / Random / By function (audio blue, CV green, gate red, pitch yellow; from the
+  jack's NAME, `jackFunction` in `core/src/rack_plugin.h`, so a new module's jack names decide its colour) and Clear: Cables / Modules (modules: no undo, no confirm).
+  New parameters `clear_mods`, `cable_col` are LAST in `full_params` (`core/tools/make_skin.py`): anything new goes there, or saved projects scramble.
+- **SDK:** `sdk/tools/render_module.py` renders a module to WAV (GUIDE.md, "Hearing a module without an MPC").
+- **Series plugins rebuilt and tested:** SYS-100M, SYS-55, BASICS (params regenerated). BASICS' table had already drifted before today (187 indices moved since
+  its last rebuild, from the favourites parameters): a project saved with the old BASICS plugin may load wrongly. Never released; not on the Live III. None of the three is
+  in the beta zip or installed.
+- **Beta zip rebuilt** with the above: `dist/ModularMPC-0.9.0-beta.1.zip`, sha256 starts `ad73d36f`. Test leftovers (log files) are now left out.
+- **Device:** a build from before the new settings was copied to `/nvme/VST2 Plugins` (MPC not restarted, so not yet loaded). The Live III then stopped answering on the network,
+  so the final build is NOT installed. The old `sd88me - VST - SYS-M100` and `SYS-55` folders are still there.
+
 **Outstanding, in order:**
-1. Install the beta build on the Live III and run through it (ask first; clear `/var/volatile/tmp/filmstrips` with MPC stopped, pace pushes). Check: "All series", Sentence case rows, new descriptions, SYS-100M panels.
-2. Gate items above (Akai terms, trademark check, 3.11 public), then the draft release and posts.
-3. Plan 2a: "Clear modules" beside "Clear cables"; cable colours In turn / Random / By function (needs jack-kind tags: audio, CV, gate/trigger, pitch/other; recolour on a mode switch).
-4. Device Modules page: scrollable sentence-case list of controls/inputs/outputs (two columns) in the detail pane.
-5. Modules page downloads and search (community catalogue); SDK: offline audio render.
-6. Final rebuild of SYS-100M and SYS-55 plugins with `tests/stale_check.sh` (not in the beta zip: they predate the shared-core changes); MIDI-CV "C4" label touching the card edge; Apply and re-skin untested by the user.
-7. Local clone `~/ModularMPC-moog` (branch family-moog) is behind origin/master: fast-forward after checking it has no work (not touched).
-8. Parked: pedalrack licence work, Force and other MPC models for ModularMPC.
+1. When the Live III is reachable: stage the final ModularMPC (`.new` then `mv`), ask before restarting MPC, check the Settings page, cable colours, Clear, "All series",
+   descriptions and SYS-100M panels; then re-capture `settings-factory.png` and the other shots (`docs/site/capture.py`; the Settings shot on the site is the old layout).
+2. Publication gate (user), then the draft release and posts (`docs/LAUNCH.md`).
+3. Community module downloads. Not started: module DSP is compiled into the plugin, so "download" today could only mean card art. It needs a design first (how third-party
+   DSP is delivered and trusted: a plugin release that bundles reviewed packs is the simple answer; loading module libraries at run time is the other). A text search on the
+   device's Modules page is also not built (the website has one).
+4. Device Modules page: scrollable sentence-case list of controls, inputs and outputs.
+5. Clear modules: consider a confirm step or undo. MIDI-CV "C4" label touching the card edge. "Apply and re-skin" untested by the user.
+6. Parked: pedalrack licence work, Force and other MPC models.
 
 ## Naming and website pass (user's requests, 2026-12-07)
 - **SYS-M100 is now SYS-100M** in every name a person sees (plugin name, panels, store, docs, site). The folder is now `sys-100m/` (was `sysm-100/`; `.so` and the

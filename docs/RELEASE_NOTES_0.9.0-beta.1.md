@@ -10,6 +10,7 @@ it has not been tested anywhere else. Save your project before you try it.
 - **Patch Mode** (dims the panels and locks the controls so you can read the whole patch), **undo and redo** for cable changes, and a **probe panel** that reads a picked jack's voltage live.
 - **Q-Links** that follow the module you touch, with numbered badges on the controls.
 - **Presets**: save the whole rack, with factory presets to start from, and favourites.
+- **Cable colours** in turn, at random, or by what the cable carries (audio, CV, gate, pitch), and **Clear** for the cables or the whole rack.
 - **Polyphonic cables**: up to 16 voices on a cable.
 - **A Modules page** that lists every module and counts the module types you have installed (up to 64).
 - **An SDK** for writing your own modules: a template, a contract, a checker and a card preview. See `sdk/` in the source.
