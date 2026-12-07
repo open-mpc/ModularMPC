@@ -19,7 +19,7 @@ public:
 	static constexpr const char *kChars = "1234567890QWERTYUIOPASDFGHJKLZXCVBNM";
 	static constexpr int kNumChars = 36, kSpace = kNumChars, kDelete = kSpace + 1, kShift = kDelete + 1, kCancel = kShift + 1,
 	                     kSave = kCancel + 1, kKeys = kSave + 1;
-	enum Button { kPrev, kNext, kLoad, kDel, kSaveAs, kStar, kButtons };
+	enum Button { kPrev, kNext, kLoad, kDel, kSaveAs, kFav, kButtons };
 	enum Text { kRow0 = 0, kInfo = kRows, kName, kTexts };
 
 	std::function<std::vector<uint8_t>()> snapshot;         // the plugin's state chunk as it is now
@@ -50,7 +50,7 @@ public:
 				::closedir(d);
 			}
 		std::sort(names.begin(), names.end(), [](const std::string &a, const std::string &b) { return ::strcasecmp(a.c_str(), b.c_str()) < 0; });
-		std::stable_partition(names.begin(), names.end(), [&](const std::string &n) { return m_fav.count(n) > 0; }); // starred ones first
+		std::stable_partition(names.begin(), names.end(), [&](const std::string &n) { return m_fav.count(n) > 0; }); // favourites first
 		for (const std::string &n : names) {
 			struct stat st {};
 			::stat(path(n).c_str(), &st);
@@ -111,7 +111,7 @@ public:
 				scan(now, true);
 				say((ok ? "Deleted " : "Could not delete ") + n, now);
 			}
-		} else if (b == kStar) {
+		} else if (b == kFav) {
 			if (m_sel < 0)
 				say("Tap a preset first", now);
 			else {
@@ -121,7 +121,7 @@ public:
 				saveFav();
 				scan(now, true);
 				select(n);
-				say((on ? "Starred " : "Unstarred ") + n, now);
+				say((on ? "Added to favourites: " : "Removed from favourites: ") + n, now);
 			}
 			m_confirm = 0;
 		} else if (b == kSaveAs) {
@@ -210,7 +210,7 @@ public:
 	}
 
 private:
-	// starred presets: their names, one a line, in favourites.txt beside the presets (the MPC's own menu ignores it)
+	// favourite presets: their names, one a line, in favourites.txt beside the presets (the MPC's own menu ignores it)
 	std::string favPath() const { return m_dir + "/favourites.txt"; }
 	void loadFav()
 	{

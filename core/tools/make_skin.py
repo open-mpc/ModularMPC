@@ -72,12 +72,12 @@ NBANK, NQ = 4, 16                       # Q-Link banks per module, Q-Links
 BAR_X, BAR_W, BAR_Y, BAR_H = 358, 19, STRIP_Y + 7, 50       # the rack bar: one cell per slot
 CELL_PNG = 64                           # the Live III draws no Image narrower than 64 px
 PR_ROWS = 8
-PR_BUTTONS = ("pr_prev", "pr_next", "pr_load", "pr_del", "pr_save", "pr_star")
+PR_BUTTONS = ("pr_prev", "pr_next", "pr_load", "pr_del", "pr_save", "pr_fav")
 KB_CHARS = "1234567890QWERTYUIOPASDFGHJKLZXCVBNM"     # as PresetUi::kChars; then SPACE DEL SHIFT CANCEL SAVE
 COLOURS = [(214, 40, 40), (240, 200, 30), (40, 110, 220), (40, 170, 70)]
 NC, NDIR = len(COLOURS), 32
 POOL, HELD = 128, 24
-NTAG = 24                               # cables that get a number
+NTAG = getattr(PACK, "TAGS", 24)         # cables that get a number (a pack may carry more: each costs 4 widgets and 6 parameters)
 CHUNKS = 8                              # a colour's beads, shown 16 at a time as the cables need them
 BOX = 96                                # jack film strip frame (143 frames: 13728 px)
 FR_SINGLE = 1
@@ -1584,7 +1584,7 @@ def main():
     if getattr(PACK, "UI_KIT", False):       # ACTIONS: a menu with Patch mode, Undo and Redo (core/tools/actions_menu.py); no lamp
         on, off = cap_files("actions", "cables", "ACTIONS", size=13)
         bottom.append(image("actions cap", off, B_(CABLES_X, STRIP_Y + 22, CABLES_W, 38)))
-        bottom_top.append(button("actions", on, clear_img, P["act_open"], B_(CABLES_X, STRIP_Y + 22, CABLES_W, 38), 1, 1))
+        bottom_top.append(button("actions", on, clear_img, P["act_open"], B_(CABLES_X, STRIP_Y + 14, CABLES_W, 38), 1, 1))
         bottom_top += actions_menu.probe_widgets(P, save)
         bottom_top += actions_menu.widgets(P, save, CABLES_X + CABLES_W, STRIP_Y)
     else:
@@ -1691,7 +1691,7 @@ def main():
                  "p0_000x", "h0_00x", "ui_open", "pview", "kb_open", "kb_name", "pr_sel", "pr_info", "pr_row0", "pr_prev", "kb_k00", "qnums", "pk_view", "pk_pick", "locked", "tg00ax",
                  "md_sel", "md_show", "md_fam", "md_type", "md_b_prev", "md_t_allow", "md_name0", "md_meta0", "md_state0", "md_tcol0", "md_fname0", "md_fcnt0",
                  "md_fcol0", "md_tcnt0", "md_bar", "md_thumb", "md_pending",
-                 "act_open", "act_b_undo", "act_b_redo", "act_undo_ok", "act_redo_ok", "probe_open", "probe_t1", "probe_t2", "act_t_cpu"):
+                 "act_open", "act_b_undo", "act_b_redo", "act_undo_ok", "act_redo_ok", "probe_open", "probe_t1", "probe_t2", "probe_t3", "probe_t4", "act_t_cpu"):
         h.append("constexpr int k_%s = %d;" % (name, pid.get(name, -1)))
     h += ["constexpr int kSlotStride = %d, kViewStride = %d;" % (pid["s01_module"] - pid["s00_module"], pid["v1_module"] - pid["v0_module"]),
           "constexpr int kViewJackOffset = %d, kViewLampOffset = %d, kViewLamps = %d;" % (pid["v0_j01"] - pid["v0_module"], pid["v0_l1"] - pid["v0_module"], NLAMP), "} // namespace prm", ""]

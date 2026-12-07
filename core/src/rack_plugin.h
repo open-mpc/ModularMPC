@@ -11,6 +11,9 @@
 #include "mpc_plugin.h"
 #include "mpc_resources.h"
 
+#ifndef PACK_PITCH_C4
+#define PACK_PITCH_C4 0   // a pack that carries several families sets 1 in its pack.h: its keyboard modules start with 0 V at C4
+#endif
 #include "cm/all.h"
 #include "cm/cvout.h"
 #include "cm/rack.h"
@@ -108,7 +111,11 @@ const std::vector<TypeInfo> &typeInfo() // (made again after an install: lay::kG
 				}
 				for (auto &c : m->controls) {
 					ti.steps.push_back(c.steps);
-					ti.defaults.push_back(c.value);
+					double def = c.value;
+#if PACK_PITCH_C4
+					if (std::strcmp(c.name, "REFERENCE") == 0) def = 1;   // the combined rack: every keyboard puts 0 V at C4 (the Rack and Eurorack habit)
+#endif
+					ti.defaults.push_back(def);
 				}
 			}
 			v.push_back(ti);
@@ -1512,25 +1519,27 @@ private:
 		probeAt_ = now;
 		const float last = probeLast_.load(), lo = probeMin_.load(), hi = probeMax_.load();
 		probeReset_.store(true);
-		char b[96];
+		char v[40], mm[64];
 		const bool any = hi >= lo;
-		std::snprintf(b, sizeof b, "%+.2f V   min %+.2f  max %+.2f", double(last), double(any ? lo : last), double(any ? hi : last));
+		std::snprintf(v, sizeof v, "%+.2f V", double(last));
+		std::snprintf(mm, sizeof mm, "%+.2f to %+.2f", double(any ? lo : last), double(any ? hi : last));
 		{
 			std::lock_guard<std::mutex> l(probeMu_);
-			probeText_[0] = jackName(j) + (isOutput(j) ? "  (out)" : "  (in)");
-			probeText_[1] = b;
+			probeText_[0] = j / NJ == kStripSlot ? std::string("ROW") : info(j / NJ)->name;                          // the module
+			probeText_[1] = info(j / NJ)->jackNames[size_t(j % NJ)] + (isOutput(j) ? "  OUT" : "  IN");           // the patch point
+			probeText_[2] = v;
+			probeText_[3] = mm;
 		}
 		probeCounter_ = (probeCounter_ + 1) % 1024;
-		pushValue(prm::k_probe_t1, float(probeCounter_));
-		pushValue(prm::k_probe_t2, float(probeCounter_));
+		for (int k : {prm::k_probe_t1, prm::k_probe_t2, prm::k_probe_t3, prm::k_probe_t4}) pushValue(k, float(probeCounter_));
 		namesDirty_.store(true);
 	}
 	bool formatProbe(int index, std::string &out)
 	{
 		if (index == prm::k_act_t_cpu) { std::lock_guard<std::mutex> l(probeMu_); out = cpuText_; return true; }
-		if (index != prm::k_probe_t1 && index != prm::k_probe_t2) return false;
+		if (index < prm::k_probe_t1 || index > prm::k_probe_t4) return false;
 		std::lock_guard<std::mutex> l(probeMu_);
-		out = probeText_[index == prm::k_probe_t2 ? 1 : 0].substr(0, 31);
+		out = probeText_[index - prm::k_probe_t1].substr(0, 31);
 		return true;
 	}
 	// the CPU readout (in the Actions menu): the share of the audio time process() takes, read twice a second
@@ -1830,7 +1839,7 @@ private:
 	std::atomic<float> probeLast_{0.f}, probeMin_{1e9f}, probeMax_{-1e9f};
 	std::atomic<bool> probeReset_{false};
 	std::mutex probeMu_;
-	std::string probeText_[2];
+	std::string probeText_[4];
 	long long probeAt_ = 0;
 	int probeCounter_ = 0, probeShown_ = -2;
 	std::vector<Hist> undo_, redo_;                          // patchMu_

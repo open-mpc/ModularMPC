@@ -12,7 +12,7 @@ ROWS = ("Patch mode", "Undo", "Redo")
 
 def parameters():
     return [("act_open", "bool", 0), ("act_b_undo", "bool", 0), ("act_b_redo", "bool", 0), ("act_undo_ok", "bool", 0), ("act_redo_ok", "bool", 0),
-            ("probe_open", "bool", 0), ("probe_t1", "int", (0, 1023, 0)), ("probe_t2", "int", (0, 1023, 0)), ("act_t_cpu", "int", (0, 1023, 0))]
+            ("probe_open", "bool", 0), ("probe_t1", "int", (0, 1023, 0)), ("probe_t2", "int", (0, 1023, 0)), ("probe_t3", "int", (0, 1023, 0)), ("probe_t4", "int", (0, 1023, 0)), ("act_t_cpu", "int", (0, 1023, 0))]
 
 def _panel(h):
     im = Image.new("RGBA", (W * SS, h * SS), (0, 0, 0, 0))
@@ -68,7 +68,7 @@ def widgets(P, save, right, bottom_y):
     return out
 
 
-PROBE = (330, 8, 620, 72)
+PROBE = (450, 8, 380, 66)
 
 def probe_widgets(P, save):
     """The signal probe: a small panel at the top while a jack is picked, with its name and voltage (the plugin writes both lines)."""
@@ -77,6 +77,9 @@ def probe_widgets(P, save):
     im = Image.new("RGBA", (w * SS, h * SS), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     rr(d, (1, 1, w - 1, h - 1), 12, fill=studio.PANEL + (245,), line=studio.ACCENT)
+    mid = x + 196
     return [image("probe panel", save(fin(im, w, h), "probe_panel.png"), B_(x, y, w, h), ind=show),
-            label(P["probe_t1"], B_(x + 20, y + 6, w - 40, 34), lh(19), hexcol(studio.TEXT), ind=show),
-            label(P["probe_t2"], B_(x + 20, y + 38, w - 40, 28), lh(16), hexcol((214, 214, 218)), ind=show, weight="Regular")]
+            label(P["probe_t1"], B_(x + 16, y + 6, 170, 24), lh(16), hexcol(studio.MUTED), ind=show, weight="Regular"),
+            label(P["probe_t2"], B_(x + 16, y + 28, 170, 32), lh(24), hexcol(studio.TEXT), ind=show),
+            label(P["probe_t3"], B_(mid, y + 6, x + w - mid - 16, 34), lh(26), hexcol(studio.TEXT), just="horizontallyRight", ind=show),
+            label(P["probe_t4"], B_(mid, y + 38, x + w - mid - 16, 22), lh(15), hexcol((214, 214, 218)), just="horizontallyRight", ind=show, weight="Regular")]

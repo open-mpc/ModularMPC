@@ -72,8 +72,10 @@ int main(int argc, char **argv)
 	tapJack(keys, 0, 0);                 // KEYS CV
 	for (int i = 0; i < 6; ++i) { render(0.1); sleepMs(120); }
 	check("picking a jack opens the probe", val("probe_open") == 1.f);
-	check("line 1 names the jack", text("probe_t1").find("KEYS") != std::string::npos && text("probe_t1").find("CV") != std::string::npos, text("probe_t1"));
-	check("line 2 reads 1 V", text("probe_t2").find("+1.00 V") == 0, text("probe_t2"));
+	check("the module is named on its own", text("probe_t1") == "KEYS", text("probe_t1"));
+	check("the patch point and its direction on theirs", text("probe_t2") == "CV  OUT", text("probe_t2"));
+	check("the voltage reads 1 V", text("probe_t3") == "+1.00 V", text("probe_t3"));
+	check("and the range it has covered", text("probe_t4").find(" to ") != std::string::npos, text("probe_t4"));
 	tapJack(keys, 0, 0);                 // tap it again: dropped
 	for (int i = 0; i < 4; ++i) { render(0.05); sleepMs(120); }
 	check("dropping the jack closes it", val("probe_open") == 0.f);

@@ -1,5 +1,6 @@
 // What makes this plugin ModularMPC: identity, every pack's modules and the patch a new instance holds.
 #pragma once
+#define PACK_PITCH_C4 1   // this rack mixes families: its keyboards start with 0 V at C4, as the open-source modules and Rack do
 #include <vector>
 
 #include "cm/all.h"

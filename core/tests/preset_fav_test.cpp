@@ -31,7 +31,7 @@ int main()
 	make(p);
 	check("alphabetical at first", p.text(0) == "a" && p.text(1) == "b" && p.text(2) == "c");
 	p.pickRow(2);
-	p.button(cm::PresetUi::kStar, 1000);
+	p.button(cm::PresetUi::kFav, 1000);
 	p.takeChanged();
 	check("a starred preset goes first with a star", p.text(0) == "* c" && p.text(1) == "a");
 	check("and stays selected", p.selectedRow() == 0);
@@ -40,11 +40,11 @@ int main()
 	make(q);
 	check("it survives a restart", q.text(0) == "* c" && q.text(2) == "b");
 	q.pickRow(0);
-	q.button(cm::PresetUi::kStar, 2000);
+	q.button(cm::PresetUi::kFav, 2000);
 	q.takeChanged();
 	check("starring again takes the star off", q.text(0) == "a" && q.text(2) == "c");
 	q.pickRow(1);
-	q.button(cm::PresetUi::kStar, 3000);
+	q.button(cm::PresetUi::kFav, 3000);
 	q.pickRow(0);
 	q.button(cm::PresetUi::kDel, 4000);
 	q.button(cm::PresetUi::kDel, 4100);
