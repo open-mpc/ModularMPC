@@ -50,8 +50,11 @@ For each item: fine, or say what is wrong (what you tapped, what you saw, what y
 
 ## 8. Big patch test (two presets already on the Live III)
 Open ModularMPC, go to SETTINGS, pick a preset, Load. They are in the preset list as **Stress A full rack** and **Stress B big cards**.
-Remove them when done: select, Delete (twice). They test load and speed, not sound: neither plays a note yet (A is mis-wired for sound and
-is being fixed; B drones quietly without a note).
+Remove them when done: select, Delete (twice). Stress B is starred, so it is listed first.
+- **To play A:** hold a pad or play a key on the track: KEYS > VCO > VCF > VCA goes straight to the bottom row, with the knobs set for a loud
+  note (checked on the PC through the same Load path: peak 0.17). If you hear nothing, tell me; I could not confirm a played note on the device
+  (the remote driver's MIDI does not reach the track; a pad hold registered only once).
+- **B drones quietly** without a note (it is a wiring and load test, not a voice).
 - **A, full rack:** 24 small modules from all three families in all 24 places, 24 cables (the most that get a number).
 - **B, big cards:** 12 dense cards (110, 112, 121, 130, 140, 150, 172, 182, 132, 131, 165, 173), 48 cables: 24 get numbers, 24 do not.
 - [ ] Load time of each preset, and tab switching RACK <-> SETTINGS <-> MODULES with each loaded (measured: RACK 1.2 s, the others 0.5 s with B).

@@ -65,6 +65,21 @@ int main(int argc, char **argv)
 	e->dispatcher(e, effSetSampleRate, 0, 0, nullptr, 48000.f);
 	e->dispatcher(e, effMainsChanged, 0, 1, nullptr, 0);
 	sleepMs(500);
+	const std::string arg3 = argv[3];
+	if (arg3.size() > 4 && arg3.compare(arg3.size() - 4, 4, ".xpl") == 0) {   // a saved preset: its whole state, as a load would give it
+		const std::string text = xplkit::readAll(arg3);
+		const std::vector<uint8_t> bank = xplkit::unbase64(xplkit::between(text, "<state64>", "</state64>"));
+		std::vector<uint8_t> chunk(bank.begin() + 160, bank.end());
+		e->dispatcher(e, effSetChunk, 0, VstIntPtr(chunk.size()), chunk.data(), 0);
+		for (int i = 0; i < 40; ++i) { peak(0.05); sleepMs(50); }
+		const int note = argc > 4 ? std::atoi(argv[4]) : 60;
+		std::printf("(from the .xpl) silent before the note: peak %.4f\n", peak(0.2));
+		midi(0x90, note, 110);
+		double pk = 0;
+		for (int i = 0; i < 6; ++i) pk = std::fmax(pk, peak(0.25));
+		std::printf("note %d held 1.5 s: peak %.4f %s\n", note, pk, pk > 0.001 ? "(SOUND)" : "(SILENT)");
+		return 0;
+	}
 	const std::string extra = xplkit::readAll(argv[3]);
 	void *p = nullptr;
 	const int n0 = int(e->dispatcher(e, effGetChunk, 0, 0, &p, 0));
