@@ -146,6 +146,11 @@ def thumb(card_png, box):
     out.alpha_composite(im, ((bw - im.width) // 2, (bh - im.height) // 2))
     return out
 
+def touch(name, save, handle, box):
+    """A clear button over a labelled one: a label bound to a value takes the touch from what lies under it, so the touch goes on top."""
+    f = save(Image.new("RGBA", box[2:], (255, 255, 255, 3)), "md_touch_%dx%d.png" % box[2:])
+    return button(name, f, f, "ResetOnGestureEnd/" + handle, B_(*box), 1, 1, "Hold")
+
 # ---- the tab ------------------------------------------------------------------------------------------------------------------------
 def tab(P, save, order, card_file, families, ind=None):
     """The tab's widgets. P: parameter name -> handle; save(img, name) -> file name; order: the store's module types in order;
@@ -164,6 +169,7 @@ def tab(P, save, order, card_file, families, ind=None):
     out.append(button("md apply", save(pi[0], "md_apply_on.png"), save(pi[1], "md_apply.png"), "ResetOnGestureEnd/" + P["md_b_apply"], B_(*APPLY), 1, 1, "Hold"))
     out.append(image("apply disabled", save(pi[2], "md_apply_off.png"), B_(*APPLY), ind=["IndexedEnabling/0/2/" + P["md_pending"]]))
     out.append(label(P["md_t_apply_txt"], B_(*APPLY), lh(20), hexcol((255, 255, 255)), just="horizontallyCentred"))
+    out.append(touch("md apply touch", save, P["md_b_apply"], APPLY))
     # the list's quick filters
     for n, (k, x, y, w, h) in enumerate(show_chips()):
         on, off = chip_images(w, h, k)
@@ -175,25 +181,26 @@ def tab(P, save, order, card_file, families, ind=None):
     pal8 = fcol + [studio.MUTED] * (8 - len(fcol))
     for n, (x, y, w, h) in enumerate(fam_rows()):
         on, off = row_images(w, h)
-        out.append(button("family %d" % n, save(on, "md_frow_on.png"), save(off, "md_frow_off.png"), P["md_fam"], B_(x, y, w, h), n, NFAM))
         out.append(image("family colour %d" % n, save(pip_strip(pal8, 16), "md_fcol.png"), B_(x + 12, y + (h - 16) // 2, 64, 16), P["md_fcol%d" % n], 9))
         out.append(label(P["md_fname%d" % n], B_(x + 38, y, w - 90, h), lh(20), soft))
         out.append(label(P["md_fcnt%d" % n], B_(x + w - 56, y, 46, h), lh(17), text2, just="horizontallyRight", weight="Regular"))
+        # (the button goes last, on top: a label bound to a value takes the touch from whatever lies under it)
+        out.append(button("family %d" % n, save(on, "md_frow_on.png"), save(off, "md_frow_off.png"), P["md_fam"], B_(x, y, w, h), n, NFAM))
     for n, (x, y, w, h) in enumerate(type_rows()):
         on, off = row_images(w, h)
-        out.append(button("type %d" % n, save(on, "md_trow_on.png"), save(off, "md_trow_off.png"), P["md_type"], B_(x, y, w, h), n, NTYPE))
         out.append(label(P["md_tcnt%d" % n], B_(x + w - 56, y, 46, h), lh(17), text2, just="horizontallyRight", weight="Regular"))
+        out.append(button("type %d" % n, save(on, "md_trow_on.png"), save(off, "md_trow_off.png"), P["md_type"], B_(x, y, w, h), n, NTYPE))
     # the list
     lon, loff = row_images(ROW["w"], ROW["h"])
     pal = [studio.TYPE[t] for t in TYPES]
     for r in range(ROWS):
         y = ROW["y"] + r * ROW["pitch"]
-        out.append(button("module row %d" % r, save(lon, "md_row_on.png"), save(loff, "md_row_off.png"), P["md_sel"], B_(ROW["x"], y, ROW["w"], ROW["h"]),
-                          r + 1, ROWS + 1))
         out.append(image("type colour %d" % r, save(pip_strip(pal, 28), "md_tcol.png"), B_(ROW["x"] + 10, y + 13, 64, 28), P["md_tcol%d" % r], len(pal) + 1))
         out.append(label(P["md_name%d" % r], B_(ROW["x"] + 42, y + 1, ROW["w"] - 84, 31), lh(22), txt))
         out.append(label(P["md_meta%d" % r], B_(ROW["x"] + 42, y + 31, ROW["w"] - 84, 22), lh(16), text2, weight="Regular"))
         out.append(image("state %d" % r, save(state_strip(), "md_state.png"), B_(ROW["x"] + ROW["w"] - 70, y + 15, 64, 24), P["md_state%d" % r], STATES))
+        out.append(button("module row %d" % r, save(lon, "md_row_on.png"), save(loff, "md_row_off.png"), P["md_sel"], B_(ROW["x"], y, ROW["w"], ROW["h"]),
+                          r + 1, ROWS + 1))
     for key, box, text in (("prev", PREV, "Prev"), ("next", NEXT, "Next")):
         gp = button_images(box[2], box[3], "ghost", text)
         out.append(button("md " + key, save(gp[0], "md_pg_on.png"), save(gp[1], "md_pg.png"), "ResetOnGestureEnd/" + P["md_b_" + key], B_(*box), 1, 1, "Hold"))
@@ -216,4 +223,5 @@ def tab(P, save, order, card_file, families, ind=None):
     ai = button_images(ACT[2], ACT[3], "ghost")
     out.append(button("md act", save(ai[0], "md_act_on.png"), save(ai[1], "md_act.png"), "ResetOnGestureEnd/" + P["md_b_act"], B_(*ACT), 1, 1, "Hold"))
     out.append(label(P["md_t_act_txt"], B_(*ACT), lh(20), txt, just="horizontallyCentred"))
+    out.append(touch("md act touch", save, P["md_b_act"], ACT))
     return [w for w in out if w]

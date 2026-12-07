@@ -68,8 +68,9 @@ def tab(P, save, name, hide, kb_name="settings"):
     on, off = row_images(ROW["w"], ROW["h"])
     for r in range(ROWS):
         y = ROW["y"] + r * ROW["pitch"]
-        out.append(button("pr row %d" % r, save(on, "pr_row_on.png"), save(off, "pr_row_off.png"), P["pr_sel"], B_(ROW["x"], y, ROW["w"], ROW["h"]), r + 1, ROWS + 1, ind=hide))
         out.append(label(P["pr_row%d" % r], B_(ROW["x"] + 20, y, ROW["w"] - 40, ROW["h"]), lh(18), hexcol((236, 236, 240)), ind=hide, weight="Regular"))
+        # (the button goes last, on top: a label bound to a value takes the touch from whatever lies under it)
+        out.append(button("pr row %d" % r, save(on, "pr_row_on.png"), save(off, "pr_row_off.png"), P["pr_sel"], B_(ROW["x"], y, ROW["w"], ROW["h"]), r + 1, ROWS + 1, ind=hide))
     by = RIGHT[1] + RIGHT[3] - 58
     for n, (text, key, kind) in enumerate((("Prev", "pr_prev", "ghost"), ("Next", "pr_next", "ghost"), ("Load", "pr_load", "ghost"), ("Delete", "pr_del", "ghost"),
                                            ("Star", "pr_star", "ghost"), ("Save preset", "pr_save", "primary"))):
