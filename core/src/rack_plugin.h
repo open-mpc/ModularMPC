@@ -23,6 +23,12 @@
 #include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <dirent.h>
+#include <execinfo.h>
+#include <fcntl.h>
+#include <signal.h>
+#include <sys/syscall.h>
+#include <unistd.h>
 #include <cmath>
 #include <cstdarg>
 #include <cstdio>
@@ -32,6 +38,21 @@
 #include <string>
 #include <thread>
 #include <vector>
+
+// ---- a freeze diagnostic: every thread's stack, written when the audio has stopped (see RackPlugin::dumpStacks) ----------------------------
+namespace stackdump {
+inline int fd = -1;
+inline void handler(int)
+{
+	if (fd < 0) return;
+	void *frames[40];
+	const int n = ::backtrace(frames, 40);
+	char head[48];
+	const int len = std::snprintf(head, sizeof head, "--- thread %ld\n", long(::syscall(SYS_gettid)));
+	if (len > 0) { const ssize_t r = ::write(fd, head, size_t(len)); (void)r; }
+	::backtrace_symbols_fd(frames, n, fd);
+}
+} // namespace stackdump
 
 namespace {
 
@@ -1628,6 +1649,46 @@ private:
 		}
 	}
 
+	// Writes <plugin folder>/modularmpc-stacks.txt: each thread of the process, with its state, then (by a signal to each) its stack.
+	void dumpStacks()
+	{
+		const std::string path = mpc::detail::computePluginFolder() + "/modularmpc-stacks.txt";
+		const int f = ::open(path.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0644);
+		if (f < 0) { logf("could not write %s", path.c_str()); return; }
+		void *warm[4];
+		::backtrace(warm, 4); // (the first call loads the unwinder: do that here, not in a handler)
+		stackdump::fd = f;
+		struct sigaction sa {}, old {};
+		sa.sa_handler = stackdump::handler;
+		sigemptyset(&sa.sa_mask);
+		sa.sa_flags = SA_RESTART;
+		::sigaction(SIGUSR2, &sa, &old);
+		const long self = long(::syscall(SYS_gettid));
+		if (DIR *d = ::opendir("/proc/self/task")) {
+			while (dirent *e = ::readdir(d)) {
+				const long tid = std::atol(e->d_name);
+				if (tid <= 0 || tid == self) continue;
+				char nm[64] = {}, w[64] = {}, st = '?', line[200];
+				std::snprintf(line, sizeof line, "/proc/self/task/%ld/comm", tid);
+				if (FILE *g = std::fopen(line, "r")) { if (!std::fgets(nm, 60, g)) nm[0] = 0; std::fclose(g); }
+				std::snprintf(line, sizeof line, "/proc/self/task/%ld/wchan", tid);
+				if (FILE *g = std::fopen(line, "r")) { if (!std::fgets(w, 60, g)) w[0] = 0; std::fclose(g); }
+				for (char *c : {nm, w}) for (size_t i = 0; c[i]; ++i) if (c[i] == '\n') c[i] = 0;
+				std::snprintf(line, sizeof line, "/proc/self/task/%ld/stat", tid);
+				if (FILE *g = std::fopen(line, "r")) { char buf[400] = {}; if (std::fgets(buf, sizeof buf, g)) { const char *p = std::strrchr(buf, ')'); if (p && p[1] && p[2]) st = p[2]; } std::fclose(g); }
+				const int n = std::snprintf(line, sizeof line, "=== tid %ld [%s] state %c wchan %s\n", tid, nm, st, w);
+				if (n > 0) { const ssize_t r = ::write(f, line, size_t(n)); (void)r; }
+				::syscall(SYS_tgkill, ::getpid(), tid, SIGUSR2);
+				std::this_thread::sleep_for(std::chrono::milliseconds(40));
+			}
+			::closedir(d);
+		}
+		::sigaction(SIGUSR2, &old, nullptr);
+		stackdump::fd = -1;
+		::close(f);
+		logf("thread stacks written to modularmpc-stacks.txt");
+	}
+
 	void workerMain()
 	{
 		long long lastStat = nowMs(), lastStatus = 0, lastLed = 0;
@@ -1700,6 +1761,8 @@ private:
 			if (now - lastBeat_ >= 5000) { // a heartbeat in the log, only when something happened: what the host was told, and whether audio still runs
 				lastBeat_ = now;
 				const long long b = blocks_.load(std::memory_order_relaxed);
+				if (b != beatBlocks_) stalled_ = 0;
+				else if (++stalled_ == 2) dumpStacks(); // the audio has been silent for ten seconds: note where every thread is
 				if (pushes_ != beatPushes_ || displayCalls_ != beatCalls_ || b == beatBlocks_)
 					logf("5 s: %d pushes, %d name reads, audio blocks %lld%s", pushes_ - beatPushes_, displayCalls_ - beatCalls_, b - beatBlocks_, b == beatBlocks_ ? "  (AUDIO NOT RUNNING)" : "");
 				beatPushes_ = pushes_; beatCalls_ = displayCalls_; beatBlocks_ = b;
@@ -1733,7 +1796,8 @@ private:
 	std::atomic<bool> namesDirty_{false}, resync_{false};
 	std::atomic<unsigned> lamps_[NS] = {};
 	std::atomic<int> clearTaps_{0}, undoTaps_{0}, redoTaps_{0};
-	long long lastDisplayMs_ = 0, lastBeat_ = 0, beatBlocks_ = 0;   // (worker thread) when the host was last asked to re-read the names; the log's heartbeat
+	long long lastDisplayMs_ = 0, lastBeat_ = 0, beatBlocks_ = 0;
+	int stalled_ = 0;   // (worker thread) when the host was last asked to re-read the names; the log's heartbeat
 	int displayCalls_ = 0, beatPushes_ = 0, beatCalls_ = 0;
 	std::map<int, std::string> mdShown_;                      // the Modules page text last pushed for each label (worker thread only)
 	std::atomic<long long> busyNs_{0}, frames_{0};            // the CPU readout: time spent in process() and frames rendered since last read
