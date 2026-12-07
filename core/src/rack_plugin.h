@@ -448,12 +448,26 @@ private:
 		std::lock_guard<std::mutex> l(statusMu_);
 		if (s != status_) { status_ = s; statusDirty_ = true; }
 	}
+	// The worker thread's notifications to the host are spread out: a burst of a thousand (a preset loading) deadlocked MPC itself
+	// (device, 2026-12-07: its main thread waiting on a future, an audio thread on a mutex, nothing of ours in any stack).
+	void pace()
+	{
+		if (std::this_thread::get_id() != workerId_) return;
+		for (;;) {
+			const long long t = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+			paceTokens_ = std::min(float(kPaceBurst), paceTokens_ + float(t - paceAt_) * float(kPaceHz) / 1e6f);
+			paceAt_ = t;
+			if (paceTokens_ >= 1.f) { paceTokens_ -= 1.f; return; }
+			std::this_thread::sleep_for(std::chrono::microseconds(200));
+		}
+	}
 	void pushValue(int i, float plain)
 	{
 		const float n = param(i).toNormalised(plain);
 		if (pushed_[size_t(i)] == n) return;
 		pushed_[size_t(i)] = n;
 		values_[size_t(i)]->store(n, std::memory_order_relaxed);
+		pace();
 		t_pushing = i;
 		notifyHostParameterChanged(i);
 		t_pushing = -1;
@@ -600,8 +614,9 @@ private:
 				applyControl(s, c, get(slotControlParam(s, c)));
 			}
 		}
-		rebuildRack();
 		logf("slot %d: %s%s", s + 1, type == lay::kMissing ? "missing " : "", type ? slotId_[size_t(s)].c_str() : "empty");
+		if (bulk_) return;   // (a load: the rack, the focus and the screen are done once, after the last slot)
+		rebuildRack();
 		if (fromUser && type) setFocus(s, 0);
 		else if (s == focusSlot_) setFocus(s, 0);
 		syncAll();
@@ -1369,6 +1384,7 @@ private:
 				byId = havePending_ && haveIds_;
 				if (havePending_) { cables_.clear(); forgetHistory(); } // (the old ones must not hang on to the new modules)
 			}
+			bulk_ = true;
 			for (int s = 0; s < NS; ++s) {
 				std::string id = byId ? ids[size_t(s)] : std::string();
 				int w = byId ? widths[size_t(s)] : 2;
@@ -1383,6 +1399,7 @@ private:
 				if (const TypeInfo *ti = info(s))
 					for (int c = 0; c < int(ti->steps.size()); ++c) applyControl(s, c, get(slotControlParam(s, c)));
 			}
+			bulk_ = false;
 			{
 				std::lock_guard<std::mutex> l(patchMu_);
 				if (havePending_) {
@@ -1691,6 +1708,7 @@ private:
 
 	void workerMain()
 	{
+		workerId_ = std::this_thread::get_id();
 		long long lastStat = nowMs(), lastStatus = 0, lastLed = 0;
 		lastPump_ = lastStat;
 		bool first = true;
@@ -1796,6 +1814,10 @@ private:
 	std::atomic<bool> namesDirty_{false}, resync_{false};
 	std::atomic<unsigned> lamps_[NS] = {};
 	std::atomic<int> clearTaps_{0}, undoTaps_{0}, redoTaps_{0};
+	std::thread::id workerId_;
+	float paceTokens_ = 0.f;
+	long long paceAt_ = 0;
+	bool bulk_ = false;   // a whole rack is being placed (a load): the screen is synced once, at the end
 	long long lastDisplayMs_ = 0, lastBeat_ = 0, beatBlocks_ = 0;
 	int stalled_ = 0;   // (worker thread) when the host was last asked to re-read the names; the log's heartbeat
 	int displayCalls_ = 0, beatPushes_ = 0, beatCalls_ = 0;
