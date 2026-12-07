@@ -48,6 +48,20 @@ For each item: fine, or say what is wrong (what you tapped, what you saw, what y
 - [ ] MPC's own large value overlay (shows `v1_c01 0.394`): what exactly opens it, and is it a problem? It has no close control.
 - [ ] CV OUT testing is postponed (your call); say when.
 
+## 8. Big patch test (two presets already on the Live III)
+Open ModularMPC, go to SETTINGS, pick a preset, Load. They are in the preset list as **Stress A full rack** and **Stress B big cards**.
+Remove them when done: select, Delete (twice).
+- **A, full rack:** 15 small modules from all three families filling the whole rack (24 half-columns), 24 cables (the most that get a number),
+  a KEYS > VCO > VCF > VCA voice and a SYS-55 voice. Play a note: do you hear sound? Scroll the rack across all 24 columns.
+- **B, big cards:** the four big SYS-M100 cards (110, 112, 121, 130; most knobs and jacks), 48 cables: 24 get numbers, 24 do not.
+- [ ] Load time of each preset, and tab switching RACK <-> SETTINGS <-> MODULES with each loaded.
+- [ ] Scrolling the rack across the columns: smooth, or stuttering?
+- [ ] Drag a plug and pick a jack with each loaded: does the cable follow without a lag? Does the probe panel update?
+- [ ] CPU line in the Actions menu: note the number for A and B (and with an empty rack for comparison).
+- [ ] In B, cables past the 24th have no number: do they still draw and move properly?
+- [ ] Does anything flicker, drop out or stay blank (cables, rings, labels)?
+Make more with `python3 tests/stress/make_stress.py` (edit the lists at the top).
+
 ## Decisions for you
 1. Should the module tiles in the picker also use the new kit (flat cards), or keep each family's look?
 2. Should Patching (Drag / Tap / Both) stay in SETTINGS, or move into the Actions menu?

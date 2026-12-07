@@ -6,3 +6,5 @@ sysm-100/docs/ref/
 sys-55/docs/ref/
 sys-55/sys-55.log
 docs/site/out/
+tests/stress/make_preset
+tests/stress/out/
