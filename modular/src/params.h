@@ -3,7 +3,7 @@
 namespace prm {
 enum Kind { kInt, kChoice, kBool, kFloat, kFrame, kPuck };
 struct Def { const char *id; Kind kind; int count; };
-constexpr int kNum = 3247;
+constexpr int kNum = 3243;
 constexpr Def kDefs[kNum] = {
   {"status", kInt, 1024},
   {"patching", kChoice, 3},
@@ -3012,7 +3012,7 @@ constexpr Def kDefs[kNum] = {
   {"qnums", kBool, 0},
   {"pk_view", kInt, 64},
   {"pk_pick", kInt, 66},
-  {"md_sel", kInt, 9},
+  {"md_sel", kInt, 8},
   {"md_show", kInt, 5},
   {"md_fam", kInt, 5},
   {"md_type", kInt, 9},
@@ -3046,7 +3046,6 @@ constexpr Def kDefs[kNum] = {
   {"md_name4", kInt, 1024},
   {"md_name5", kInt, 1024},
   {"md_name6", kInt, 1024},
-  {"md_name7", kInt, 1024},
   {"md_meta0", kInt, 1024},
   {"md_meta1", kInt, 1024},
   {"md_meta2", kInt, 1024},
@@ -3054,7 +3053,6 @@ constexpr Def kDefs[kNum] = {
   {"md_meta4", kInt, 1024},
   {"md_meta5", kInt, 1024},
   {"md_meta6", kInt, 1024},
-  {"md_meta7", kInt, 1024},
   {"md_state0", kInt, 4},
   {"md_state1", kInt, 4},
   {"md_state2", kInt, 4},
@@ -3062,7 +3060,6 @@ constexpr Def kDefs[kNum] = {
   {"md_state4", kInt, 4},
   {"md_state5", kInt, 4},
   {"md_state6", kInt, 4},
-  {"md_state7", kInt, 4},
   {"md_tcol0", kInt, 9},
   {"md_tcol1", kInt, 9},
   {"md_tcol2", kInt, 9},
@@ -3070,7 +3067,6 @@ constexpr Def kDefs[kNum] = {
   {"md_tcol4", kInt, 9},
   {"md_tcol5", kInt, 9},
   {"md_tcol6", kInt, 9},
-  {"md_tcol7", kInt, 9},
   {"md_fname0", kInt, 1024},
   {"md_fname1", kInt, 1024},
   {"md_fname2", kInt, 1024},
@@ -3295,8 +3291,8 @@ constexpr int k_kb_k00 = 2963;
 constexpr int k_qnums = 3004;
 constexpr int k_pk_view = 3005;
 constexpr int k_pk_pick = 3006;
-constexpr int k_locked = 3102;
-constexpr int k_tg00ax = 3103;
+constexpr int k_locked = 3098;
+constexpr int k_tg00ax = 3099;
 constexpr int k_md_sel = 3007;
 constexpr int k_md_show = 3008;
 constexpr int k_md_fam = 3009;
@@ -3304,25 +3300,25 @@ constexpr int k_md_type = 3010;
 constexpr int k_md_b_prev = 3011;
 constexpr int k_md_t_allow = 3016;
 constexpr int k_md_name0 = 3034;
-constexpr int k_md_meta0 = 3042;
-constexpr int k_md_state0 = 3050;
-constexpr int k_md_tcol0 = 3058;
-constexpr int k_md_fname0 = 3066;
-constexpr int k_md_fcnt0 = 3071;
-constexpr int k_md_fcol0 = 3076;
-constexpr int k_md_tcnt0 = 3081;
-constexpr int k_md_bar = 3090;
-constexpr int k_md_thumb = 3091;
-constexpr int k_md_pending = 3092;
-constexpr int k_act_open = 3093;
-constexpr int k_act_b_undo = 3094;
-constexpr int k_act_b_redo = 3095;
-constexpr int k_act_undo_ok = 3096;
-constexpr int k_act_redo_ok = 3097;
-constexpr int k_probe_open = 3098;
-constexpr int k_probe_t1 = 3099;
-constexpr int k_probe_t2 = 3100;
-constexpr int k_act_t_cpu = 3101;
+constexpr int k_md_meta0 = 3041;
+constexpr int k_md_state0 = 3048;
+constexpr int k_md_tcol0 = 3055;
+constexpr int k_md_fname0 = 3062;
+constexpr int k_md_fcnt0 = 3067;
+constexpr int k_md_fcol0 = 3072;
+constexpr int k_md_tcnt0 = 3077;
+constexpr int k_md_bar = 3086;
+constexpr int k_md_thumb = 3087;
+constexpr int k_md_pending = 3088;
+constexpr int k_act_open = 3089;
+constexpr int k_act_b_undo = 3090;
+constexpr int k_act_b_redo = 3091;
+constexpr int k_act_undo_ok = 3092;
+constexpr int k_act_redo_ok = 3093;
+constexpr int k_probe_open = 3094;
+constexpr int k_probe_t1 = 3095;
+constexpr int k_probe_t2 = 3096;
+constexpr int k_act_t_cpu = 3097;
 constexpr int kSlotStride = 33, kViewStride = 97;
 constexpr int kViewJackOffset = 33, kViewLampOffset = 81, kViewLamps = 16;
 } // namespace prm

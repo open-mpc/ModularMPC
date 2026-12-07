@@ -27,6 +27,7 @@
 #include <cstdarg>
 #include <cstdio>
 #include <cstring>
+#include <map>
 #include <mutex>
 #include <string>
 #include <thread>
@@ -358,8 +359,13 @@ public:
 			const cm::Module *m = rack_.get(s);
 			lamps_[s].store(m ? m->lamps() : 0u, std::memory_order_relaxed);
 		}
-		if (namesDirty_.exchange(false))
-			requestDisplayUpdate(); // the Q-Links' names changed
+		if (namesDirty_.load(std::memory_order_relaxed)) { // names changed: ask the host to read them again, at most ten times a second
+			const auto t = std::chrono::steady_clock::now();
+			if (t - lastDisplay_ >= std::chrono::milliseconds(100) && namesDirty_.exchange(false)) {
+				lastDisplay_ = t;
+				requestDisplayUpdate();
+			}
+		}
 	}
 
 private:
@@ -1534,25 +1540,37 @@ private:
 		}
 		for (int f = 0; f < cm::ModulesUi::kFam; ++f) assertValue(prm::k_md_fcol0 + f, float(modules_.famColour(f)));
 		if (!modules_.takeChanged()) return;
-		mdCounter_ = (mdCounter_ + 1) % 1024;
-		for (int i = 0; i < cm::ModulesUi::kTexts; ++i) pushValue(prm::k_md_t_allow + i, float(mdCounter_));
+		// Only the texts that changed are pushed (a row picked changes the detail pane, not the list or the filters), and the host is asked
+		// to re-read names only if one did: that re-read walks every parameter of the plugin (3,000 and more), so it is the costly part.
+		bool texts = false;
+		auto text = [&](int first, int n) {
+			for (int i = first; i < first + n; ++i) {
+				std::string s;
+				formatModules(i, s);
+				std::string &shown = mdShown_[i];
+				if (s == shown) continue;
+				shown = s;
+				mdCounter_ = (mdCounter_ + 1) % 1024;
+				pushValue(i, float(mdCounter_));
+				texts = true;
+			}
+		};
+		text(prm::k_md_t_allow, cm::ModulesUi::kTexts);
+		text(prm::k_md_name0, cm::ModulesUi::kRows);
+		text(prm::k_md_meta0, cm::ModulesUi::kRows);
+		text(prm::k_md_fname0, cm::ModulesUi::kFam);
+		text(prm::k_md_fcnt0, cm::ModulesUi::kFam);
+		text(prm::k_md_tcnt0, cm::ModulesUi::kType);
 		for (int r = 0; r < cm::ModulesUi::kRows; ++r) {
-			pushValue(prm::k_md_name0 + r, float(mdCounter_));
-			pushValue(prm::k_md_meta0 + r, float(mdCounter_));
 			pushValue(prm::k_md_state0 + r, float(modules_.state(r)));
 			pushValue(prm::k_md_tcol0 + r, float(modules_.typeColour(r)));
 		}
-		for (int f = 0; f < cm::ModulesUi::kFam; ++f) {
-			pushValue(prm::k_md_fname0 + f, float(mdCounter_));
-			pushValue(prm::k_md_fcnt0 + f, float(mdCounter_));
-			pushValue(prm::k_md_fcol0 + f, float(modules_.famColour(f)));
-		}
-		for (int t = 0; t < cm::ModulesUi::kType; ++t) pushValue(prm::k_md_tcnt0 + t, float(mdCounter_));
+		for (int f = 0; f < cm::ModulesUi::kFam; ++f) pushValue(prm::k_md_fcol0 + f, float(modules_.famColour(f)));
 		pushValue(prm::k_md_sel, float(modules_.selRow()));
 		pushValue(prm::k_md_bar, float(modules_.bar()));
 		pushValue(prm::k_md_thumb, float(modules_.thumb()));
 		pushValue(prm::k_md_pending, float(modules_.pending()));
-		namesDirty_.store(true);
+		if (texts) namesDirty_.store(true);
 	}
 
 	void presetTick(long long now)
@@ -1697,6 +1715,8 @@ private:
 	std::atomic<bool> namesDirty_{false}, resync_{false};
 	std::atomic<unsigned> lamps_[NS] = {};
 	std::atomic<int> clearTaps_{0}, undoTaps_{0}, redoTaps_{0};
+	std::chrono::steady_clock::time_point lastDisplay_{};     // the host was last asked to re-read the names
+	std::map<int, std::string> mdShown_;                      // the Modules page text last pushed for each label (worker thread only)
 	std::atomic<long long> busyNs_{0}, frames_{0};            // the CPU readout: time spent in process() and frames rendered since last read
 	std::string cpuText_;
 	long long cpuAt_ = 0;

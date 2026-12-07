@@ -54,7 +54,7 @@ int main(int argc, char **argv)
 	e->dispatcher(e, effMainsChanged, 0, 1, nullptr, 0);
 	sleepMs(600);
 
-	check("the page's parameters exist", prm::k_md_sel >= 0 && lay::kMdRows == 8);
+	check("the page's parameters exist", prm::k_md_sel >= 0 && lay::kMdRows == 7);
 	check("the allowance: all 43 types installed", has(text("md_t_allow"), "43 of 64 types"), text("md_t_allow"));
 	check("the bar follows", num("md_bar") == 43);
 	check("rows use the common abbreviations; a long one is cut at 31", text("md_name0") == "110 - VCO, VCF and VCA" && text("md_t_title") == "110 - VCO, VCF and VCA" && text("md_name1") == "112 - Dual VCO" && text("md_name6") == "140 - Dual Envelope...", text("md_name0"));
@@ -72,11 +72,11 @@ int main(int argc, char **argv)
 	setInt("md_type", 2);
 	check("type Filters: nine modules, two pages", text("md_t_page") == "1 / 2", text("md_t_page"));
 	setInt("md_type", 0);
-	check("pages: 43 modules, 8 a page: 6 pages", text("md_t_page") == "1 / 6", text("md_t_page"));
+	check("pages: 43 modules, 7 a page: 7 pages", text("md_t_page") == "1 / 7", text("md_t_page"));
 	tap("md_b_next");
-	check("next page", text("md_t_page") == "2 / 6", text("md_t_page"));
+	check("next page", text("md_t_page") == "2 / 7", text("md_t_page"));
 	tap("md_b_prev");
-	check("previous page", text("md_t_page") == "1 / 6");
+	check("previous page", text("md_t_page") == "1 / 7");
 
 	// the queue: remove one, install none (all are in), then the count and apply
 	setInt("md_sel", 2);

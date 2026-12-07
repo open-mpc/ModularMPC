@@ -14,7 +14,7 @@ import studio
 from compose_skin import B_, image, button, label
 from uikit import lh, font, rr as _rr, tx as _tx, hair as _hair, fin as _fin, dim as _dim, chip_images, row_images, button_images, strip, colour_strip, hexcol
 
-ROWS = 8                       # modules per page
+ROWS = 7                       # modules per page
 NFAM = 5                       # family rows (All + up to four)
 NTYPE = 9                      # type rows (All + the eight types)
 SHOW = ("All", "Installed", "Available", "In rack", "Queued")
@@ -32,15 +32,15 @@ HEAD_H = 66
 FILTER = (32, 80, 236, 524)
 LIST = (280, 80, 440, 524)
 DETAIL = (732, 80, 516, 524)
-ROW = dict(x=292, y=128, w=416, h=48, pitch=52)
+ROW = dict(x=292, y=136, w=416, h=54, pitch=58)
 APPLY = (860, 10, 388, 46)
 CLEARQ = (716, 12, 132, 42)
 BAR = (190, 48, 256, 12)
-PREV = (296, 556, 84, 40)
-NEXT = (620, 556, 84, 40)
+PREV = (296, 552, 96, 44)
+NEXT = (608, 552, 96, 44)
 THUMB = (752, 100, 180, 262)
-ACT = (1080, 544, 148, 48)
-VAL_Y, VAL_PITCH = 402, 28                     # the detail pane's rows (Controls ... Size)
+ACT = (1068, 546, 160, 50)
+VAL_Y, VAL_PITCH = 392, 32                     # the detail pane's rows (Controls ... Size)
 
 FAMILY_COLOURS = {"SYS-M100": (214, 40, 40), "SYS-55": (236, 96, 40), "BASICS": (160, 160, 166)}
 def family_colour(name):
@@ -64,22 +64,22 @@ def parameters():
 # ---- the layout of the list's quick filters and the filter panel (shared by the background and the widgets) --------------------------------
 def show_chips():
     """[(label, x, y, w, h)]: the quick filters as chips in a row at the top of the list card."""
-    out, x = [], LIST[0] + 16
-    f = font("SemiBold", 15)
+    out, x = [], LIST[0] + 10
+    f = font("SemiBold", 17)
     for k in SHOW:
-        cw = int(f.getlength(k) / SS) + 28
-        out.append((k, x, LIST[1] + 12, cw, 36))
-        x += cw + 6
+        cw = int(f.getlength(k) / SS) + 22
+        out.append((k, x, LIST[1] + 10, cw, 40))
+        x += cw + 4
     return out
 
-FAM_H, TYPE_H = 34, 28
+FAM_H, TYPE_H = 38, 28
 def fam_rows():
-    y = FILTER[1] + 38
+    y = FILTER[1] + 34
     return [(FILTER[0] + 10, y + r * FAM_H, FILTER[2] - 20, FAM_H) for r in range(NFAM)]
 def type_y():
-    return fam_rows()[-1][1] + FAM_H + 28
+    return fam_rows()[-1][1] + FAM_H + 22
 def type_rows():
-    y = type_y() + 16
+    y = type_y() + 14
     return [(FILTER[0] + 10, y + r * TYPE_H, FILTER[2] - 20, TYPE_H) for r in range(NTYPE)]
 
 # ---- drawing --------------------------------------------------------------------------------------------------------------------------
@@ -93,18 +93,18 @@ def background(w=1280, h=628):
     for box in (FILTER, LIST, DETAIL):
         _rr(d, (box[0], box[1], box[0] + box[2], box[1] + box[3]), 10, fill=studio.PANEL, line=studio.LINE)
     x0 = FILTER[0] + 20
-    _tx(d, x0, FILTER[1] + 22, "FAMILY", "SemiBold", 13, studio.MUTED)
+    _tx(d, x0, FILTER[1] + 22, "FAMILY", "SemiBold", 14, studio.MUTED)
     _hair(d, x0, type_y() - 14, FILTER[0] + FILTER[2] - 20)
-    _tx(d, x0, type_y(), "TYPE", "SemiBold", 13, studio.MUTED)
+    _tx(d, x0, type_y(), "TYPE", "SemiBold", 14, studio.MUTED)
     for (x, y, rw, rh), name in zip(type_rows(), ("All types",) + tuple(t.capitalize() for t in TYPES)):
         if name != "All types":
             d.rounded_rectangle(((x + 14) * SS, (y + rh / 2 - 5) * SS, (x + 24) * SS, (y + rh / 2 + 5) * SS), 2 * SS, fill=studio.TYPE[name.lower()])
-        _tx(d, x + (38 if name != "All types" else 16), y + rh / 2, name, "Regular", 16, studio.TEXT)
+        _tx(d, x + (38 if name != "All types" else 16), y + rh / 2, name, "Regular", 18, studio.TEXT)
     # the detail card's printed labels
     dx = DETAIL[0] + 20
     _hair(d, dx, VAL_Y - 22, DETAIL[0] + DETAIL[2] - 20)
     for i, k in enumerate(("Controls", "Inputs", "Outputs", "In your rack", "Size")):
-        _tx(d, dx, VAL_Y + i * VAL_PITCH, k, "SemiBold", 15, studio.MUTED)
+        _tx(d, dx, VAL_Y + i * VAL_PITCH, k, "SemiBold", 17, studio.MUTED)
     _hair(d, dx, VAL_Y + 5 * VAL_PITCH - 8, DETAIL[0] + DETAIL[2] - 20)
     return _fin(im, w, h)
 
@@ -154,16 +154,16 @@ def tab(P, save, order, card_file, families, ind=None):
     txt, text2 = hexcol(studio.TEXT), hexcol(studio.MUTED)
     soft = hexcol((214, 214, 218))
     # header
-    out.append(label(P["md_t_allow"], B_(190, 10, 300, 32), lh(17), txt))
+    out.append(label(P["md_t_allow"], B_(190, 8, 300, 34), lh(20), txt))
     out.append(image("allowance bar", save(bar_strip(BAR[2], BAR[3]), "md_bar.png"), B_(*BAR), P["md_bar"], BAR_FRAMES))
-    out.append(label(P["md_t_note"], B_(440, 14, 264, 34), lh(16), hexcol(studio.ACCENT), just="horizontallyRight"))
+    out.append(label(P["md_t_note"], B_(440, 12, 264, 36), lh(18), hexcol(studio.ACCENT), just="horizontallyRight"))
     gi = button_images(CLEARQ[2], CLEARQ[3], "ghost", "Clear queue")
     out.append(button("md clear", save(gi[0], "md_ghost_clear_on.png"), save(gi[1], "md_ghost_clear.png"), "ResetOnGestureEnd/" + P["md_b_clear"],
                       B_(*CLEARQ), 1, 1, "Hold"))
     pi = button_images(APPLY[2], APPLY[3], "primary")
     out.append(button("md apply", save(pi[0], "md_apply_on.png"), save(pi[1], "md_apply.png"), "ResetOnGestureEnd/" + P["md_b_apply"], B_(*APPLY), 1, 1, "Hold"))
     out.append(image("apply disabled", save(pi[2], "md_apply_off.png"), B_(*APPLY), ind=["IndexedEnabling/0/2/" + P["md_pending"]]))
-    out.append(label(P["md_t_apply_txt"], B_(*APPLY), lh(18), hexcol((255, 255, 255)), just="horizontallyCentred"))
+    out.append(label(P["md_t_apply_txt"], B_(*APPLY), lh(20), hexcol((255, 255, 255)), just="horizontallyCentred"))
     # the list's quick filters
     for n, (k, x, y, w, h) in enumerate(show_chips()):
         on, off = chip_images(w, h, k)
@@ -177,12 +177,12 @@ def tab(P, save, order, card_file, families, ind=None):
         on, off = row_images(w, h)
         out.append(button("family %d" % n, save(on, "md_frow_on.png"), save(off, "md_frow_off.png"), P["md_fam"], B_(x, y, w, h), n, NFAM))
         out.append(image("family colour %d" % n, save(pip_strip(pal8, 16), "md_fcol.png"), B_(x + 12, y + (h - 16) // 2, 64, 16), P["md_fcol%d" % n], 9))
-        out.append(label(P["md_fname%d" % n], B_(x + 38, y, w - 90, h), lh(17), soft))
-        out.append(label(P["md_fcnt%d" % n], B_(x + w - 56, y, 46, h), lh(14), text2, just="horizontallyRight", weight="Regular"))
+        out.append(label(P["md_fname%d" % n], B_(x + 38, y, w - 90, h), lh(20), soft))
+        out.append(label(P["md_fcnt%d" % n], B_(x + w - 56, y, 46, h), lh(17), text2, just="horizontallyRight", weight="Regular"))
     for n, (x, y, w, h) in enumerate(type_rows()):
         on, off = row_images(w, h)
         out.append(button("type %d" % n, save(on, "md_trow_on.png"), save(off, "md_trow_off.png"), P["md_type"], B_(x, y, w, h), n, NTYPE))
-        out.append(label(P["md_tcnt%d" % n], B_(x + w - 56, y, 46, h), lh(14), text2, just="horizontallyRight", weight="Regular"))
+        out.append(label(P["md_tcnt%d" % n], B_(x + w - 56, y, 46, h), lh(17), text2, just="horizontallyRight", weight="Regular"))
     # the list
     lon, loff = row_images(ROW["w"], ROW["h"])
     pal = [studio.TYPE[t] for t in TYPES]
@@ -190,30 +190,30 @@ def tab(P, save, order, card_file, families, ind=None):
         y = ROW["y"] + r * ROW["pitch"]
         out.append(button("module row %d" % r, save(lon, "md_row_on.png"), save(loff, "md_row_off.png"), P["md_sel"], B_(ROW["x"], y, ROW["w"], ROW["h"]),
                           r + 1, ROWS + 1))
-        out.append(image("type colour %d" % r, save(pip_strip(pal, 28), "md_tcol.png"), B_(ROW["x"] + 10, y + 10, 64, 28), P["md_tcol%d" % r], len(pal) + 1))
-        out.append(label(P["md_name%d" % r], B_(ROW["x"] + 42, y + 2, ROW["w"] - 90, 26), lh(18), txt))
-        out.append(label(P["md_meta%d" % r], B_(ROW["x"] + 42, y + 26, ROW["w"] - 90, 20), lh(14), text2, weight="Regular"))
-        out.append(image("state %d" % r, save(state_strip(), "md_state.png"), B_(ROW["x"] + ROW["w"] - 70, y + 12, 64, 24), P["md_state%d" % r], STATES))
+        out.append(image("type colour %d" % r, save(pip_strip(pal, 28), "md_tcol.png"), B_(ROW["x"] + 10, y + 13, 64, 28), P["md_tcol%d" % r], len(pal) + 1))
+        out.append(label(P["md_name%d" % r], B_(ROW["x"] + 42, y + 1, ROW["w"] - 84, 31), lh(22), txt))
+        out.append(label(P["md_meta%d" % r], B_(ROW["x"] + 42, y + 31, ROW["w"] - 84, 22), lh(16), text2, weight="Regular"))
+        out.append(image("state %d" % r, save(state_strip(), "md_state.png"), B_(ROW["x"] + ROW["w"] - 70, y + 15, 64, 24), P["md_state%d" % r], STATES))
     for key, box, text in (("prev", PREV, "Prev"), ("next", NEXT, "Next")):
         gp = button_images(box[2], box[3], "ghost", text)
         out.append(button("md " + key, save(gp[0], "md_pg_on.png"), save(gp[1], "md_pg.png"), "ResetOnGestureEnd/" + P["md_b_" + key], B_(*box), 1, 1, "Hold"))
-    out.append(label(P["md_t_page"], B_(PREV[0] + 90, PREV[1], NEXT[0] - PREV[0] - 100, PREV[3]), lh(15), text2, just="horizontallyCentred", weight="Regular"))
+    out.append(label(P["md_t_page"], B_(PREV[0] + 90, PREV[1], NEXT[0] - PREV[0] - 100, PREV[3]), lh(18), text2, just="horizontallyCentred", weight="Regular"))
     # the detail pane
     for k, t in enumerate(order):
         f = save(thumb(card_file(t), THUMB[2:]), "md_thumb_%d.png" % k)
         out.append(image("thumb %s" % t, f, B_(*THUMB), ind=["IndexedEnabling/%d/%d/%s" % (k + 1, MAXMODS + 1, P["md_thumb"])]))
     tx = THUMB[0] + THUMB[2] + 18
     tw = DETAIL[0] + DETAIL[2] - 20 - tx
-    out.append(label(P["md_t_title"], B_(tx, 98, tw, 30), lh(19), txt))
-    out.append(label(P["md_t_title2"], B_(tx, 126, tw, 30), lh(19), txt))
-    out.append(label(P["md_t_sub"], B_(tx, 160, tw, 24), lh(15), text2, weight="Regular"))
+    out.append(label(P["md_t_title"], B_(tx, 96, tw, 34), lh(23), txt))
+    out.append(label(P["md_t_title2"], B_(tx, 128, tw, 34), lh(23), txt))
+    out.append(label(P["md_t_sub"], B_(tx, 166, tw, 28), lh(17), text2, weight="Regular"))
     for i in range(4):
-        out.append(label(P["md_t_text%d" % i], B_(tx, 192 + i * 26, tw, 26), lh(15), soft, weight="Regular"))
+        out.append(label(P["md_t_text%d" % i], B_(tx, 200 + i * 30, tw, 30), lh(18), soft, weight="Regular"))
     vx = DETAIL[0] + 148
     for i, key in enumerate(("ctl", "in", "out", "rack", "cost")):
-        out.append(label(P["md_t_" + key], B_(vx, VAL_Y + i * VAL_PITCH - 13, DETAIL[0] + DETAIL[2] - 20 - vx, 26), lh(15), soft, weight="Regular"))
-    out.append(label(P["md_t_state"], B_(DETAIL[0] + 20, ACT[1], 300, ACT[3]), lh(17), soft))
+        out.append(label(P["md_t_" + key], B_(vx, VAL_Y + i * VAL_PITCH - 15, DETAIL[0] + DETAIL[2] - 20 - vx, 30), lh(18), soft, weight="Regular"))
+    out.append(label(P["md_t_state"], B_(DETAIL[0] + 20, ACT[1], 300, ACT[3]), lh(20), soft))
     ai = button_images(ACT[2], ACT[3], "ghost")
     out.append(button("md act", save(ai[0], "md_act_on.png"), save(ai[1], "md_act.png"), "ResetOnGestureEnd/" + P["md_b_act"], B_(*ACT), 1, 1, "Hold"))
-    out.append(label(P["md_t_act_txt"], B_(*ACT), lh(18), txt, just="horizontallyCentred"))
+    out.append(label(P["md_t_act_txt"], B_(*ACT), lh(20), txt, just="horizontallyCentred"))
     return [w for w in out if w]
