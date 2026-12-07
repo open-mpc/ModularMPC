@@ -222,6 +222,10 @@ public:
 			if (getBool(index)) clearTaps_.fetch_add(1);
 			return;
 		}
+		if (prm::k_clear_mods >= 0 && index == prm::k_clear_mods) { // like Clear: counted, the button lets go at once
+			if (getBool(index)) clearModsTaps_.fetch_add(1);
+			return;
+		}
 		if (index == prm::k_tcx || index == prm::k_tcy) {
 			touchSeq_.fetch_add(1);
 			return;
@@ -414,6 +418,7 @@ private:
 		if (id == "scroll") { std::vector<std::string> v; for (int c = 0; c < NS; ++c) v.push_back("Slot " + std::to_string(c + 1)); return v; }
 		if (id == "drag_col") return {"Off", "Red", "Yellow", "Blue", "Green"};
 		if (id == "quality") return {"Eco", "HQ"};
+		if (id == "cable_col") return {"In turn", "Random", "By function"};
 		std::vector<std::string> v = {"Empty"};
 		for (int p = 0; p < lay::kTypes; ++p) v.push_back(lay::kType[p].name[0] ? std::string(lay::kType[p].name) : "-" + std::to_string(p + 1));
 		v.push_back("Missing");                      // a module the patch holds that is not installed
@@ -852,6 +857,52 @@ private:
 		x = std::clamp(px / lay::kPageW, 0.f, 1.f);
 		y = 1.f - std::clamp(py / lay::kPageH, 0.f, 1.f);
 	}
+	// What a cable carries, from the name of a jack: 0 audio, 1 CV, 2 gate or trigger, 3 pitch and keyboard. (A name is all a module gives.)
+	static int jackFunction(const std::string &name)
+	{
+		std::vector<std::string> t;
+		for (size_t i = 0; i < name.size();) {
+			const size_t e = name.find(' ', i);
+			t.push_back(name.substr(i, e == std::string::npos ? std::string::npos : e - i));
+			if (e == std::string::npos) break;
+			i = e + 1;
+		}
+		auto has = [&](std::initializer_list<const char *> w) {
+			for (const std::string &x : t)
+				for (const char *k : w)
+					if (x == k || (x.size() > 3 && x.compare(0, 4, "ENV-") == 0 && std::string(k) == "ENV-")) return true;
+			return false;
+		};
+		if (has({"GATE", "TRIG", "TRIGGER", "CLOCK", "START", "STOP", "SHIFT", "RUN", "RETRIG", "RESET", "SWITCH-ON"}) || name == "END PULSE OUT") return 2;
+		if (has({"V/OCT", "PITCH", "KYBD", "VELOCITY", "BEND"}) || name == "CV") return 3;
+		if (has({"CV", "MOD", "ENV", "ENV-", "LFO", "CONTROL", "STEP", "S&H", "LAG", "RATE", "TEMPO"})) return 1;
+		return 0;
+	}
+	int colourByFunction(int j) const // (colours: 0 red, 1 yellow, 2 blue, 3 green, as the held cable's names go)
+	{
+		static const int byFunction[4] = {2, 3, 0, 1}; // audio blue, CV green, gate red, pitch yellow
+		return jackExists(j) ? byFunction[jackFunction(info(j / NJ)->jackNames[size_t(j % NJ)])] : nextColour_;
+	}
+	int colourMode() const { return prm::k_cable_col >= 0 ? getInt(prm::k_cable_col) : 0; }
+	// The colour the next cable will have if it starts at jack j (-1: none yet): the setting's choice.
+	int previewColour(int j) const
+	{
+		const int mode = colourMode();
+		if (mode == 2 && j >= 0) return colourByFunction(j);
+		if (mode == 1) return randNext_;
+		return nextColour_;
+	}
+	int pickColour(int j)
+	{
+		const int c = previewColour(j);
+		if (colourMode() == 1) {
+			colourSeed_ = colourSeed_ * 1664525u + 1013904223u;
+			randNext_ = int((colourSeed_ >> 16) % uint32_t(lay::kColours));
+		} else if (colourMode() == 0) {
+			nextColour_ = (nextColour_ + 1) % lay::kColours;
+		}
+		return c;
+	}
 	bool allowed(int a, int b) const { return a != b && !(isOutput(a) && isOutput(b)); } // output to output is refused
 
 	void begin(float px, float py)
@@ -881,8 +932,7 @@ private:
 			cablesDirty_.store(true);
 		} else {
 			g_.fixedJack = j;
-			g_.colour = nextColour_;
-			nextColour_ = (nextColour_ + 1) % lay::kColours;
+			g_.colour = pickColour(j);
 		}
 		g_.lifted = true;
 		sel_ = -1;
@@ -992,8 +1042,7 @@ private:
 		}
 		if (sel_ == j) { sel_ = -1; return; }
 		if (allowed(sel_, j)) {
-			connect(sel_, j, nextColour_);
-			nextColour_ = (nextColour_ + 1) % lay::kColours;
+			connect(sel_, j, pickColour(isOutput(sel_) ? sel_ : j));
 		}
 		sel_ = -1;
 	}
@@ -1059,7 +1108,7 @@ private:
 			for (int o : far_) frame[size_t(o)] = lay::kFrHover;
 			// patching from a jack: every free jack of the other direction shows where the cable can go
 			const int from = sel_ >= 0 ? sel_ : g_.lifted ? g_.fixedJack : -1;
-			const int ringColour = g_.lifted ? g_.colour : nextColour_; // the colour the new cable will have
+			const int ringColour = g_.lifted ? g_.colour : previewColour(sel_); // the colour the new cable will have
 			if (from >= 0 && jackExists(from)) {
 				const bool out = isOutput(from);
 				for (int j = 0; j < kAll * NJ; ++j)
@@ -1297,6 +1346,18 @@ private:
 			far_.clear();
 			cablesDirty_.store(true);
 			logf("clear");
+		}
+		if (clearModsTaps_.exchange(0)) { // every module out of the rack (their cables go with them)
+			int n = 0;
+			for (int sl = 0; sl < NS; ++sl)
+				if (typeOf(sl) != 0) { setSlotModule(sl, 0, false); ++n; }
+			{
+				std::lock_guard<std::mutex> l(patchMu_);
+				cables_.clear();
+				forgetHistory();
+				cablesDirty_.store(true);
+			}
+			logf("clear modules: %d removed", n);
 		}
 		if (releaseAt_ && blocks_.load() - releaseAt_ >= 40) { // a loaded patch's held buttons (a sequencer left running) have been seen
 			releaseAt_ = 0;                                    // by the engine: let go
@@ -1825,7 +1886,7 @@ private:
 	std::atomic<int> qType_[lay::kQ] = {}, qCtl_[lay::kQ] = {}, prevTaps_{0}, nextTaps_{0};
 	std::atomic<bool> namesDirty_{false}, resync_{false};
 	std::atomic<unsigned> lamps_[NS] = {};
-	std::atomic<int> clearTaps_{0}, undoTaps_{0}, redoTaps_{0};
+	std::atomic<int> clearTaps_{0}, clearModsTaps_{0}, undoTaps_{0}, redoTaps_{0};
 	std::thread::id workerId_;
 	float paceTokens_ = 0.f;
 	long long paceAt_ = 0;
@@ -1871,6 +1932,8 @@ private:
 	float plugX_ = 0, plugY_ = 0, budget_ = 0;
 	bool framesDirty_ = true, chainsDirty_ = true, heldDirty_ = true, pumping_ = false, statusDirty_ = true, tagging_ = false;
 	int chunks_[lay::kColours] = {};
+	int randNext_ = 2;
+	uint32_t colourSeed_ = 0x2545F491u;                       // the Random cable colour (a fixed seed: a rack plays the same each time)
 	long long t0_ = 0, lastPump_ = 0, lastHeld_ = 0;
 	std::string status_ = pack::kName, logPath_, notice_;
 	long long noticeUntil_ = 0;

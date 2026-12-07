@@ -3,7 +3,7 @@
 namespace prm {
 enum Kind { kInt, kChoice, kBool, kFloat, kFrame, kPuck };
 struct Def { const char *id; Kind kind; int count; };
-constexpr int kNum = 3390;
+constexpr int kNum = 3392;
 constexpr Def kDefs[kNum] = {
   {"status", kInt, 1024},
   {"patching", kChoice, 3},
@@ -3395,6 +3395,8 @@ constexpr Def kDefs[kNum] = {
   {"tg47bx", kPuck, 0},
   {"tg47by", kPuck, 0},
   {"tv47b", kBool, 0},
+  {"clear_mods", kBool, 0},
+  {"cable_col", kChoice, 3},
 };
 constexpr int k_status = 0;
 constexpr int k_patching = 1;
@@ -3458,6 +3460,8 @@ constexpr int k_md_tcnt0 = 3077;
 constexpr int k_md_bar = 3086;
 constexpr int k_md_thumb = 3087;
 constexpr int k_md_pending = 3088;
+constexpr int k_clear_mods = 3390;
+constexpr int k_cable_col = 3391;
 constexpr int k_act_open = 3089;
 constexpr int k_act_b_undo = 3090;
 constexpr int k_act_b_redo = 3091;

@@ -8,6 +8,7 @@
 #include <cstring>
 #include <string>
 #include <thread>
+#include <vector>
 
 #include "mpc_vst2_abi.h"
 #include "layout.h"
@@ -88,6 +89,41 @@ int main(int argc, char **argv)
 	check("Clear removed the cable", chunk() != c2);
 	tapButton("act_b_undo");
 	check("and Undo brings it back", chunk() == c2);
+	// cable colours: by function, a cable takes the colour of what it carries (0 red, 1 yellow, 2 blue, 3 green)
+	auto colours = [&]() {
+		std::vector<int> v;
+		const std::string c = chunk();
+		for (size_t at = 0; at < c.size();) {
+			const size_t end = c.find(';', at);
+			if (end == std::string::npos) break;
+			int a = 0, b = 0, col = 0;
+			if (std::sscanf(c.c_str() + at, "%d,%d,%d", &a, &b, &col) == 3) v.push_back(col);
+			at = end + 1;
+		}
+		return v;
+	};
+	e->setParameter(e, idx("clear"), 1.f); sleepMs(30); e->setParameter(e, idx("clear"), 0.f); sleepMs(400);
+	e->setParameter(e, idx("cable_col"), 1.f);                // the last choice: By function
+	sleepMs(50);
+	tapJack(keys, 0, 0); tapJack(vco, 1, 1);                  // KEYS CV -> VCO V/OCT: pitch
+	tapJack(keys, 0, 1); tapJack(vco, 1, 0);                  // KEYS GATE -> VCO FM IN
+	sleepMs(200);
+	const std::vector<int> byFn = colours();
+	check("by function: pitch is yellow, a gate is red", byFn.size() == 2 && byFn[0] == 1 && byFn[1] == 0);
+	// random: a rack plays the same each time (a fixed seed), and the colours are in range
+	e->setParameter(e, idx("clear"), 1.f); sleepMs(30); e->setParameter(e, idx("clear"), 0.f); sleepMs(400);
+	e->setParameter(e, idx("cable_col"), 0.5f);               // Random
+	sleepMs(50);
+	for (int i = 0; i < 3; ++i) { tapJack(keys, 0, 0); tapJack(vco, 1, 1); }
+	const std::vector<int> rnd = colours();
+	bool inRange = !rnd.empty();
+	for (int c : rnd) inRange = inRange && c >= 0 && c < lay::kColours;
+	check("random: every colour is one of the four", inRange);
+	// the Clear modules button empties the rack, and its cables go
+	e->setParameter(e, idx("clear_mods"), 1.f); sleepMs(30); e->setParameter(e, idx("clear_mods"), 0.f); sleepMs(600);
+	const std::string after = chunk();
+	check("Clear modules: no module left in the rack", after.find("basics.") == std::string::npos);
+	check("and no cable", colours().empty());
 	e->dispatcher(e, effMainsChanged, 0, 0, nullptr, 0);
 	e->dispatcher(e, effClose, 0, 0, nullptr, 0);
 	dlclose(h);

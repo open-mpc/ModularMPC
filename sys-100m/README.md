@@ -120,7 +120,7 @@ output level can be automated.
 | CABLES | draw every cable in full |
 | MAP | CABLES with the panels dimmed behind them (both lock the controls) |
 | PATCHING | BOTH, DRAG only, or TAP only |
-| CLEAR | pull every cable out |
+| CLEAR | pull every cable out (in ModularMPC: Clear has Cables and Modules) |
 | Q-LINKS: NUMBERS | show or hide the numbered badges on the controls (on to begin with; the orange corners and Q-Link names stay) |
 
 **Presets** save the whole rack: modules, every control, cables and the Q-Link section.

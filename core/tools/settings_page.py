@@ -12,11 +12,14 @@ RIGHT = (624, 80, 624, 524)
 ROWS = 8
 ROW = dict(x=640, y=140, w=592, h=42, pitch=46)
 ITEMS = [("Patching", "Drag a plug, tap two jacks, or both", "segment"),
+         ("Cable colours", "Colour by what it carries", "colours"),
          ("Q-Link numbers", "Numbers on the controls", "toggle"),
-         ("Case", "Pulls every cable out", "ghost")]
+         ("Clear", "Pull out every cable, or empty the rack", "ghost")]
 ITEM_Y, ITEM_H = 128, 110
 SEG = (("Drag", 1), ("Tap", 2), ("Both", 0))              # the patching choice's values: Both 0, Drag 1, Tap 2
 SEG_W, SEG_H = 86, 40
+COL = (("In turn", 0), ("Random", 1), ("By function", 2))      # the cable_col choice
+COL_W = (96, 100, 128)
 
 def background(name, w=1280, h=628):
     im = Image.new("RGB", (w * SS, h * SS), studio.BG)
@@ -40,6 +43,9 @@ def background(name, w=1280, h=628):
         if kind == "segment":
             x = LEFT[0] + LEFT[2] - 20 - 3 * SEG_W - 6
             rr(d, (x, y + 36 - 24, x + 3 * SEG_W + 6, y + 36 + 24), 12, fill=studio.WELL, line=studio.LINE)
+        elif kind == "colours":
+            x = LEFT[0] + LEFT[2] - 20 - sum(COL_W) - 6
+            rr(d, (x, y + 36 - 24, x + sum(COL_W) + 6, y + 36 + 24), 12, fill=studio.WELL, line=studio.LINE)
     return fin(im, w, h)
 
 def tab(P, save, name, hide, kb_name="settings"):
@@ -58,10 +64,17 @@ def tab(P, save, name, hide, kb_name="settings"):
                 on, off = segment_images(SEG_W, SEG_H, text)
                 out.append(button("set patching %s" % text.lower(), save(on, "st_seg_%s_on.png" % text.lower()), save(off, "st_seg_%s_off.png" % text.lower()),
                                   P["patching"], B_(x0 + n * SEG_W, y + 36 - SEG_H // 2, SEG_W, SEG_H), value, 3, ind=hide))
+        elif kind == "colours":
+            x0 = right - sum(COL_W) - 3
+            for n, (text, value) in enumerate(COL):
+                on, off = segment_images(COL_W[n], SEG_H, text)
+                out.append(button("set colours %s" % text.lower().replace(" ", "_"), save(on, "st_col_%d_on.png" % n), save(off, "st_col_%d_off.png" % n),
+                                  P["cable_col"], B_(x0 + sum(COL_W[:n]), y + 36 - SEG_H // 2, COL_W[n], SEG_H), value, 3, ind=hide))
         else:
-            gon, goff, _ = button_images(130, 46, "ghost", "Clear")
-            out.append(button("set clear", save(gon, "st_clear_on.png"), save(goff, "st_clear.png"), "ResetOnGestureEnd/" + P["clear"],
-                              B_(right - 130, y + 14, 130, 46), 1, 1, "Hold", ind=hide))
+            for n, (text, key) in enumerate((("Cables", "clear"), ("Modules", "clear_mods"))):
+                gon, goff, _ = button_images(112, 46, "ghost", text)
+                out.append(button("set " + key, save(gon, "st_%s_on.png" % key), save(goff, "st_%s.png" % key), "ResetOnGestureEnd/" + P[key],
+                                  B_(right - 112 * (2 - n) - 8 * (1 - n), y + 14, 112, 46), 1, 1, "Hold", ind=hide))
     # presets
     rx = RIGHT[0] + RIGHT[2] - 20
     out.append(label(P["pr_info"], B_(rx - 270, RIGHT[1] + 6, 270, 30), lh(16), hexcol((200, 200, 206)), ind=hide, just="horizontallyRight", weight="Regular"))
