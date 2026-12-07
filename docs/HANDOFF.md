@@ -26,8 +26,10 @@ then `gh release create v0.9.0-beta.1 dist/ModularMPC-0.9.0-beta.1.zip --draft -
 - **Device:** a build from before the new settings was copied to `/nvme/VST2 Plugins` (MPC not restarted, so not yet loaded). The Live III then stopped answering on the network,
   so the final build is NOT installed. The old `sd88me - VST - SYS-M100` and `SYS-55` folders are still there.
 
+**2026-12-08:** the final ModularMPC is now on the Live III (library and skin checksums match the build). MPC not restarted yet, so it is not loaded.
+
 **Outstanding, in order:**
-1. When the Live III is reachable: stage the final ModularMPC (`.new` then `mv`), ask before restarting MPC, check the Settings page, cable colours, Clear, "All series",
+1. Ask before restarting MPC (stop it, clear `/var/volatile/tmp/filmstrips`, start it), check the Settings page, cable colours, Clear, "All series",
    descriptions and SYS-100M panels; then re-capture `settings-factory.png` and the other shots (`docs/site/capture.py`; the Settings shot on the site is the old layout).
 2. Publication gate (user), then the draft release and posts (`docs/LAUNCH.md`).
 3. Community module downloads. Not started: module DSP is compiled into the plugin, so "download" today could only mean card art. It needs a design first (how third-party
