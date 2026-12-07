@@ -1583,7 +1583,7 @@ def main():
         bottom_top.append(button(key, on, clear_img, "ResetOnGestureEnd/" + P[key], B_(x, STRIP_Y + 7, 44, 52), 1, 1, "Hold"))
     if getattr(PACK, "UI_KIT", False):       # ACTIONS: a menu with Patch mode, Undo and Redo (core/tools/actions_menu.py); no lamp
         on, off = cap_files("actions", "cables", "ACTIONS", size=13)
-        bottom.append(image("actions cap", off, B_(CABLES_X, STRIP_Y + 22, CABLES_W, 38)))
+        bottom.append(image("actions cap", off, B_(CABLES_X, STRIP_Y + 14, CABLES_W, 38)))
         bottom_top.append(button("actions", on, clear_img, P["act_open"], B_(CABLES_X, STRIP_Y + 14, CABLES_W, 38), 1, 1))
         bottom_top += actions_menu.probe_widgets(P, save)
         bottom_top += actions_menu.widgets(P, save, CABLES_X + CABLES_W, STRIP_Y)

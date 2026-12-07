@@ -41,6 +41,13 @@ Device notes: the Live III's remote server is on port 6720 (`ssh -L 6721:127.0.0
 
 ## Remaining plan, in order
 
+**Decisions (user, 2026-12-07, after the first review round):** (1) picker tiles keep each family's look; (2) Patching (Drag / Tap / Both) stays in
+SETTINGS; (3) module updates are manual when downloads exist, and a pack counts against the 64 as its modules; (4) Modules-page search and downloads
+come before anything else there, and **the manual stays out of the plugin** (it is on the website); (5) SYS-55's own look for these pages stays
+parked; (6) the website is reviewed from a preview once it has screenshots. Review-round changes made the same day: ACTIONS centred in the bottom
+row, probe panel split (module, patch point, voltage, range), Star renamed Fav, 48 cable numbers in ModularMPC (family plugins keep 24), MIDI-CV
+starts with 0 V at C4 in the combined rack (`PACK_PITCH_C4`; the family plugins keep C2), MIDI-CV card art re-rendered with its REFERENCE switch.
+
 **Build policy (user, 2026-12-07):** while iterating, build and test only ModularMPC (`modular/build.sh test`). SYS-M100 and SYS-55 are rebuilt
 at a final point, with `tests/stale_check.sh`, before any release or review of them: shared `core/` changes since the last full rebuild are
 untested there (last full rebuild: commit `a1be1e4`).
