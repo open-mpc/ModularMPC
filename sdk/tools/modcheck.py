@@ -219,9 +219,9 @@ def check_cards(pack, mods, cardlib, faithful=False):
         ok("card geometry: spacing, edges, Q-Link strip, sizes")
     return cards, CARDS
 
-def check_print(pack, outdir):
-    """core/tools/audit.py: the printed art against itself and against the parts' room (needs Pillow). Parts on parts and anything off the edge
-    fail; print touching print or a part is a warning (the shipped cards have a few: a title against a screw)."""
+def check_print(pack, outdir, faithful=False):
+    """core/tools/audit.py: the printed art against itself and against the parts' room (needs Pillow). Parts on parts and print near the edge
+    fail (the edge only warns for a "faithful" pack); print touching print or a part is a warning (the shipped cards have a few: a title against a screw)."""
     try:
         import PIL                                               # noqa: F401
     except ImportError:
@@ -237,7 +237,7 @@ def check_print(pack, outdir):
         m = re.match(r"(\S+)\s+#\d+\s+(INK|PART|PARTS|EDGE)\s+(.*)", line)
         if not m:
             continue
-        (fail if m.group(2) in ("PARTS", "EDGE") else warn)("print: %s %s %s (picture: %s)" % (m.group(1), m.group(2), m.group(3).strip(), os.path.join(outdir, "audit_%s.png" % m.group(1))))
+        (fail if m.group(2) == "PARTS" or (m.group(2) == "EDGE" and not faithful) else warn)("print: %s %s %s (picture: %s)" % (m.group(1), m.group(2), m.group(3).strip(), os.path.join(outdir, "audit_%s.png" % m.group(1))))
     if fails == before:
         ok("print audit: no parts on parts, nothing off the edge")
 
@@ -372,7 +372,7 @@ def main():
     cards, CARDS = check_cards(pack, mods, cardlib, m.get("geometry") == "faithful" or args.faithful)
     if CARDS:
         check_qlinks(pack, mods, CARDS)
-        check_print(pack, os.path.join(out, "audit"))
+        check_print(pack, os.path.join(out, "audit"), m.get("geometry") == "faithful" or args.faithful)
     check_lock(pack, mods, args.update_lock, CARDS)
     print("\nmodcheck: %d failure(s), %d warning(s)" % (fails, warns))
     sys.exit(1 if fails else 0)

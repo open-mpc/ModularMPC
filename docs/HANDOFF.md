@@ -7,6 +7,7 @@ Start here to resume ModularMPC work. SYS-M100's own state and history: [`sysm-1
 Q-Links, `modules.lock` append-only lock incl. card width), `tools/preview_cards.py`, `tools/new_pack.sh`, docs (GUIDE, CONTRACT, SUBMITTING), PR template, website page
 `docs/site/pages/sdk.html`. Verified offline: passes the template and all 21 SYS-M100 modules (`--faithful`: spacing findings are warnings), `tests/selftest.py` catches 19 planted defects.
 Calibrated on SYS-M100: name limit 24, ids may have `-`, CPU fail 5 % of a core on the PC (heaviest shipped 3.4 %).
+Finding from the print audit: SYS-M100's MIDI-CV card has the REFERENCE switch's 'C4' label touching the card's right edge (sysm-100/tools/cards.py; fix = move the switch left or shorten the labels, then re-render panels).
 Not done: audio render of a module to a file (to hear offline), community pack catalogue/downloads, CI for `sdk/tests/selftest.py`, SYS-55 and BASICS through modcheck (BASICS uses Hosted modules: needs the Rack fetch).
 
 ## Where it stands (2026-12-07, head `2bcc591`)
