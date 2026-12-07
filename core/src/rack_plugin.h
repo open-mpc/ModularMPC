@@ -361,13 +361,8 @@ public:
 			const cm::Module *m = rack_.get(s);
 			lamps_[s].store(m ? m->lamps() : 0u, std::memory_order_relaxed);
 		}
-		if (namesDirty_.load(std::memory_order_relaxed)) { // names changed: ask the host to read them again, at most ten times a second
-			const auto t = std::chrono::steady_clock::now();
-			if (t - lastDisplay_ >= std::chrono::milliseconds(100) && namesDirty_.exchange(false)) {
-				lastDisplay_ = t;
-				requestDisplayUpdate();
-			}
-		}
+		// (names changed: the worker thread asks the host to read them again, never this one: a host callback from the audio thread can wait
+		// on the host's message thread, which may be waiting on the audio thread)
 	}
 
 private:
@@ -1696,6 +1691,19 @@ private:
 				statusCounter_ = (statusCounter_ + 1) % 1024;
 				pushValue(prm::k_status, float(statusCounter_));
 			}
+			if (namesDirty_.load(std::memory_order_relaxed) && now - lastDisplayMs_ >= 100) { // names changed: the host reads them again, at most ten times a second
+				namesDirty_.store(false);
+				lastDisplayMs_ = now;
+				++displayCalls_;
+				requestDisplayUpdate();
+			}
+			if (now - lastBeat_ >= 5000) { // a heartbeat in the log, only when something happened: what the host was told, and whether audio still runs
+				lastBeat_ = now;
+				const long long b = blocks_.load(std::memory_order_relaxed);
+				if (pushes_ != beatPushes_ || displayCalls_ != beatCalls_ || b == beatBlocks_)
+					logf("5 s: %d pushes, %d name reads, audio blocks %lld%s", pushes_ - beatPushes_, displayCalls_ - beatCalls_, b - beatBlocks_, b == beatBlocks_ ? "  (AUDIO NOT RUNNING)" : "");
+				beatPushes_ = pushes_; beatCalls_ = displayCalls_; beatBlocks_ = b;
+			}
 			if (log_) std::fflush(log_);
 			loopEnd = nowMs();
 		}
@@ -1725,7 +1733,8 @@ private:
 	std::atomic<bool> namesDirty_{false}, resync_{false};
 	std::atomic<unsigned> lamps_[NS] = {};
 	std::atomic<int> clearTaps_{0}, undoTaps_{0}, redoTaps_{0};
-	std::chrono::steady_clock::time_point lastDisplay_{};     // the host was last asked to re-read the names
+	long long lastDisplayMs_ = 0, lastBeat_ = 0, beatBlocks_ = 0;   // (worker thread) when the host was last asked to re-read the names; the log's heartbeat
+	int displayCalls_ = 0, beatPushes_ = 0, beatCalls_ = 0;
 	std::map<int, std::string> mdShown_;                      // the Modules page text last pushed for each label (worker thread only)
 	std::atomic<long long> busyNs_{0}, frames_{0};            // the CPU readout: time spent in process() and frames rendered since last read
 	std::string cpuText_;
