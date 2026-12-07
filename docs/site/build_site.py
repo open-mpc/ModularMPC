@@ -3,7 +3,7 @@
     python3 docs/site/build_site.py [out dir]        (default docs/site/out, not committed)
 Reads modular/store/store.json (names, sentences, widths, jacks, controls, families, types) and the card pictures the skin build writes
 (modular/skins/card_*.png: run modular/build.sh first). Plain HTML and one small script (the listing's filter); fonts are the plugins' (SIL OFL).
-Pages: index, modules/ (the listing and a page per module), features, manual. The manual and features texts are in pages/*.html."""
+Pages: index, modules/ (the listing and a page per module), features, manual, sdk (the module kit). The manual and features texts are in pages/*.html."""
 import html, json, os, shutil, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -42,6 +42,7 @@ main{max-width:1120px;margin:0 auto;padding:36px 24px 80px}h1{font-size:40px;lin
 .two img{width:100%%;background:#141314;border-radius:10px;border:1px solid var(--line)}
 dl{margin:0}dt{color:var(--muted);font-weight:600;font-size:14px;margin-top:14px;text-transform:uppercase;letter-spacing:.04em}dd{margin:2px 0 0}
 figure{margin:18px 0}figure img{display:block;max-width:100%%;border:1px solid var(--line);border-radius:10px;background:#000}figcaption{color:var(--muted);font-size:14px;margin-top:6px}
+pre{background:#141314;border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow-x:auto;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;color:#d6d6da}table.t{border-collapse:collapse;width:100%%;margin:14px 0}table.t td{border-top:1px solid var(--line);padding:10px 12px;vertical-align:top}table.t td:first-child{white-space:nowrap;width:1%%;padding-right:22px}code{font:14px ui-monospace,Menlo,Consolas,monospace;background:#141314;padding:1px 6px;border-radius:5px}
 .shot{border:1px dashed var(--line);border-radius:10px;color:var(--muted);padding:60px 20px;text-align:center;margin:14px 0}
 footer{border-top:1px solid var(--line);color:var(--muted);padding:24px;text-align:center;font-size:14px}
 """
@@ -50,7 +51,7 @@ def esc(s):
     return html.escape(str(s), quote=True)
 
 def page(title, body, root, nav=""):
-    links = [("Modules", "modules/"), ("Features", "features.html"), ("Manual", "manual/")]
+    links = [("Modules", "modules/"), ("Features", "features.html"), ("Manual", "manual/"), ("Build", "sdk.html")]
     body = body.replace("{{r}}", root)    # (pages say {{r}} for the way back to the top of the site)
     nav_html = "".join('<a href="%s%s"%s>%s</a>' % (root, u, ' class="on"' if n == nav else "", n) for n, u in links)
     return ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
@@ -122,7 +123,8 @@ def home(mods):
             ' Add the modules you want from the Modules page, up to 64 types at a time.</p>'
             '<div class="grid" style="margin-top:28px"><div class="card"><h3>%d modules</h3><p class="muted">In %d families: %s.</p><a href="modules/">Browse the modules</a></div>'
             '<div class="card"><h3>Patch like hardware</h3><p class="muted">Drag a plug or tap two jacks. Numbered cables, coloured rings on the jacks a cable can go to, undo and redo.</p><a href="features.html">Features</a></div>'
-            '<div class="card"><h3>Read the manual</h3><p class="muted">What each module models, how the rack works, and the levels between systems.</p><a href="manual/">Manual</a></div></div>'
+            '<div class="card"><h3>Read the manual</h3><p class="muted">What each module models, how the rack works, and the levels between systems.</p><a href="manual/">Manual</a></div>'
+            '<div class="card"><h3>Build your own modules</h3><p class="muted">A kit with a template, a contract and a checker, so contributed modules behave like every other module in the rack.</p><a href="sdk.html">The module kit</a></div></div>'
             % (len(mods), len(fams), ", ".join(fams)))
     return page(NAME, body, "")
 
@@ -156,6 +158,7 @@ def main():
     for m in mods:
         write(os.path.join(OUT, "modules", m["slug"] + ".html"), detail(m, "../"))
     write(os.path.join(OUT, "features.html"), static_page("features.html", "Features", "", "Features"))
+    write(os.path.join(OUT, "sdk.html"), static_page("sdk.html", "Build modules", "", "Build"))
     chapters = []
     for f in sorted(os.listdir(os.path.join(HERE, "pages"))):
         if f.startswith("manual-"):

@@ -1,0 +1,9 @@
+{
+  "pack": "example",
+  "family": "EXAMPLE",
+  "add": "addExample",
+  "entries": "cm/entries.h",
+  "author": "Your name or handle",
+  "licence": "AGPL-3.0-only",
+  "third_party": []
+}

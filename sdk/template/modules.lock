@@ -1,0 +1,21 @@
+# modules.lock: written by sdk/tools/modcheck.py --update-lock. Order matters: saved patches hold jack and control numbers.
+# Never edit by hand. A change that breaks a saved patch fails the check; appending (new modules, jacks, controls at the end) is allowed.
+MODULE ATTEN
+I example.atten
+W 0.5
+J IN|0
+J OUT|1
+J INV|1
+C GAIN|0
+C OFFSET|0
+MODULE LFO
+I example.lfo
+W 1
+J RATE|0
+J RESET|0
+J OUT|1
+J UNI|1
+C RATE|0
+C SHAPE|3
+C DEPTH|0
+L RATE

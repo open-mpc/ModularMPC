@@ -2,6 +2,13 @@
 
 Start here to resume ModularMPC work. SYS-M100's own state and history: [`sysm-100/docs/HANDOFF.md`](../sysm-100/docs/HANDOFF.md).
 
+## Module SDK (2026-12-07)
+`sdk/`: template pack (ATTEN, LFO), `tools/modcheck.py` (manifest, `conform.cpp` behaviour tests, catalogue clashes, cards vs engine and geometry, print audit,
+Q-Links, `modules.lock` append-only lock incl. card width), `tools/preview_cards.py`, `tools/new_pack.sh`, docs (GUIDE, CONTRACT, SUBMITTING), PR template, website page
+`docs/site/pages/sdk.html`. Verified offline: passes the template and all 21 SYS-M100 modules (`--faithful`: spacing findings are warnings), `tests/selftest.py` catches 19 planted defects.
+Calibrated on SYS-M100: name limit 24, ids may have `-`, CPU fail 5 % of a core on the PC (heaviest shipped 3.4 %).
+Not done: audio render of a module to a file (to hear offline), community pack catalogue/downloads, CI for `sdk/tests/selftest.py`, SYS-55 and BASICS through modcheck (BASICS uses Hosted modules: needs the Rack fetch).
+
 ## Where it stands (2026-12-07, head `2bcc591`)
 
 Three plugins ship and build from one core: SYS-M100 (`sysm-100/`), SYS-55 (`sys-55/`) and **ModularMPC** (`modular/`, manufacturer and

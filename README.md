@@ -11,6 +11,10 @@ Shared by every family: [`core/`](core/README.md).
 ## The combined plugin
 [`modular/`](modular/README.md): **ModularMPC**, one rack for every family's modules, with a filtered module picker.
 
+## Module SDK
+[`sdk/`](sdk/README.md): write modules for the rack, check them against the module contract (signals, saved state, cost, cards, licences) and
+send them as a pull request. A template pack, a checker, a card preview, and the rules in [`sdk/docs/CONTRACT.md`](sdk/docs/CONTRACT.md).
+
 ## Families
 
 | Folder | Plugin | Modelled on | State |
