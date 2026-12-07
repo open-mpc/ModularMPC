@@ -15,8 +15,9 @@ installed at a time; the page shows how many are left.</p>
 
 <h2 id="interface">The interface</h2>
 <p>Everything is done by touch on the MPC's screen. The plugin has three tabs, and the rack tab is where you play and patch. Each interaction below is a short recording of the real thing.</p>
-<ul>
+<figure><img src="{{r}}img/shots/patched-rack.png" alt="A finished SYS-55 voice in Patch Mode: the mixer, filter, amplifier and envelope, wired with numbered cables in four colours." loading="lazy"><figcaption>A finished SYS-55 voice in Patch Mode: the mixer, filter, amplifier and envelope, wired with numbered cables in four colours.</figcaption></figure><ul>
 <li><a href="#tabs">The three tabs</a></li>
+<li><a href="#build">Building a voice</a></li>
 <li><a href="#scroll">Scrolling the rack</a></li>
 <li><a href="#add">Adding a module</a></li>
 <li><a href="#drag">Making a cable by dragging</a></li>
@@ -33,17 +34,20 @@ installed at a time; the page shows how many are left.</p>
 <p><b>RACK</b> is the instrument: modules, cables and the bottom row. <b>SETTINGS</b> holds the rack's options and your presets. <b>MODULES</b> is where you choose which module types are installed. Tap a tab name along the bottom of the screen to switch.</p>
 <figure><img src="{{r}}img/shots/tour.gif" alt="The three tabs: RACK, SETTINGS and MODULES." loading="lazy"><figcaption>The three tabs: RACK, SETTINGS and MODULES.</figcaption></figure>
 
+<h3 id="build">Building a voice</h3>
+<p>Start from an empty rack: add modules from the picker, patch them, and the voice is ready to play. This is the whole path for a SYS-55 voice, sped up to the interesting parts: oscillators and a mixer in, two cables dragged between them, then the filter, amplifier and envelope added.</p>
+<figure><img src="{{r}}img/shots/build-voice.gif" alt="From an empty rack to a patched SYS-55 voice." loading="lazy"><figcaption>From an empty rack to a patched SYS-55 voice.</figcaption></figure>
 <h3 id="scroll">Scrolling the rack</h3>
 <p>The rack is a row of module places and only a few show at a time. The arrow buttons in the rack bar at the bottom move along it, and the small strip between them lists the modules in order. Past the last module are empty places, each with an ADD MODULE bar; the cables run behind the panels.</p>
 <figure><img src="{{r}}img/shots/scroll.gif" alt="Scrolling to the end of the rack and back: the empty places and the cable bundle behind them." loading="lazy"><figcaption>Scrolling to the end of the rack and back: the empty places and the cable bundle behind them.</figcaption></figure><figure><img src="{{r}}img/shots/scroll-wide.gif" alt="Wide cards scroll the same way: here, the sequential controller's two rows of steps." loading="lazy"><figcaption>Wide cards scroll the same way: here, the sequential controller's two rows of steps.</figcaption></figure>
 
 <h3 id="add">Adding a module</h3>
 <p>Tap an empty place and the module picker opens. The first row of chips filters by family (All and each installed family), the second by type (oscillators, filters, amplifiers and so on). Each tile shows the module's model, name, description and width; where a family offers more than one size, the tile has a button for each (for example a dual or a single). The first tile, EMPTY, leaves the place empty. Next pages through the tiles, and the cross closes the picker.</p>
-<figure><img src="{{r}}img/shots/add-module.gif" alt="Tap an empty place, filter by family, pick a module: any family, side by side." loading="lazy"><figcaption>Tap an empty place, filter by family, pick a module: any family, side by side.</figcaption></figure>
+<figure><img src="{{r}}img/shots/add-module.gif" alt="Tap an empty place, switch family, pick a module: a SYS-55 envelope joins SYS-M100 modules." loading="lazy"><figcaption>Tap an empty place, switch family, pick a module: a SYS-55 envelope joins SYS-M100 modules.</figcaption></figure>
 
 <h3 id="drag">Making a cable by dragging</h3>
 <p>Touch a jack and drag: a plug follows your finger and the cable is drawn while you hold it. Let go on another jack to connect. An output goes to an input; an input can take several cables, and an output can feed several inputs. Touch a plug that is already in a jack and drag it to move that end; drop it on empty panel to remove the cable.</p>
-<figure><img src="{{r}}img/shots/drag-cable.gif" alt="Drag a plug from one jack to another." loading="lazy"><figcaption>Drag a plug from one jack to another.</figcaption></figure>
+<figure><img src="{{r}}img/shots/drag-cable.gif" alt="Dragging plugs between a SYS-M100 filter and amplifier and a SYS-55 envelope." loading="lazy"><figcaption>Dragging plugs between a SYS-M100 filter and amplifier and a SYS-55 envelope.</figcaption></figure>
 
 <h3 id="tap">Making a cable by tapping, and where it can go</h3>
 <p>You can also tap one jack and then another. Tapping a jack picks it, and every free jack of the other direction is ringed in the colour the new cable will have, so you can see where it can go. Cables take their colours in turn and each end carries the same number, which makes a cable easy to follow across the rack. Dragging and tapping work together by default; Settings can limit the rack to one of them.</p>
@@ -55,14 +59,15 @@ installed at a time; the page shows how many are left.</p>
 
 <h3 id="patchmode">Patch Mode</h3>
 <p>Patch Mode locks the controls and dims the panels except for the jacks and their labels, so you can reach every jack without turning a knob by accident. Every cable is drawn in full, and a banner reminds you the controls are locked. Switch it on from the Actions menu; tap bare panel to play with the controls again.</p>
-<figure><img src="{{r}}img/shots/patch-mode.gif" alt="Patch Mode: switch it on from Actions, tap two jacks to make a cable, then switch it off." loading="lazy"><figcaption>Patch Mode: switch it on from Actions, tap two jacks to make a cable, then switch it off.</figcaption></figure>
+<figure><img src="{{r}}img/shots/patch-mode.gif" alt="Patch Mode on a mixed rack: switch it on from Actions, tap jacks to make a blue and a long green cable across three modules." loading="lazy"><figcaption>Patch Mode on a mixed rack: switch it on from Actions, tap jacks to make a blue and a long green cable across three modules.</figcaption></figure>
 
 <h3 id="actions">Undo, redo and the Actions menu</h3>
 <p>The Actions button at the bottom right opens a menu with the Patch mode switch, Undo and Redo. They step back and forward through your cable changes (adding, moving, removing and Clear) and are greyed when there is nothing to step to. The last line shows how much of the audio time the plugin is using.</p>
 <figure><img src="{{r}}img/shots/actions.png" alt="The Actions menu: Patch mode, Undo, Redo and the CPU reading." loading="lazy" style="max-width:420px"><figcaption>The Actions menu: Patch mode, Undo, Redo and the CPU reading.</figcaption></figure>
 
 <h3 id="controls">Turning controls and the Q-Links</h3>
-<p>Knobs, faders and switches are touched directly on the card. Touching a module also hands the MPC's sixteen Q-Links to it, so you can turn its main controls with the hardware knobs; numbered badges on the card show which Q-Link turns which control. The badges can be switched off in Settings.</p>
+<p>Knobs, faders and switches are touched directly on the card. Touching a module also hands the MPC's sixteen Q-Links to it, so you can turn its main controls with the hardware knobs; numbered badges on the card show which Q-Link turns which control. The badges can be switched off in Settings. While you turn a Q-Link the MPC shows the values of the four it is giving the module, on the right of the screen.</p>
+<figure><img src="{{r}}img/shots/controls.gif" alt="Touching the mixer's knobs; the MPC's overlay shows the four Q-Link values." loading="lazy"><figcaption>Touching the mixer's knobs; the MPC's overlay shows the four Q-Link values.</figcaption></figure>
 
 <h3 id="presets">Presets</h3>
 <p>The SETTINGS tab lists presets in two views: User, the racks you saved, and Factory, the ones that ship with the plugin. Pick one and press Load. In your own list, Fav floats a preset to the top, Delete removes it, and Save preset opens a naming keyboard.</p>

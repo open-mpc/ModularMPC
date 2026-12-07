@@ -10,16 +10,22 @@ VIDS = os.path.join(HERE, "..", "..", "vids")
 OUT = os.path.join(HERE, "shots")
 FFMPEG = os.environ.get("FFMPEG", "ffmpeg")
 WIDTH, FPS = 800, 8
+WIDTHS = {"build-voice": 720, "controls": 720}      # the sharp full-screen source needs less to look the same
 
+R6 = "Video Project 8.mp4"         # an edited full-screen capture (1920x1080, pillarboxed): a SYS-55 voice built and patched; no sound on it
+CROP = {R6: "1728:848:96:149"}     # the plugin page inside it (the others are the device's 1280x800 screen: 1280:628:0:110)
+R5 = "Remote Screen 2026-12-07 21.32.22.mov"       # a rack built from SYS-M100 and SYS-55 modules, then patched across them
 R1, R2, R3, R4 = ("Remote Screen 2026-12-07 21.13.26.mov", "Remote Screen 2026-12-07 21.14.18.mov",
                   "Remote Screen 2026-12-07 21.14.43.mov", "Remote Screen 2026-12-07 21.15.22.mov")
 GIFS = {
-    "drag-cable":  [(R1, 1.2, 5.6)],                                          # pick up a plug, drop it on a jack
-    "patch-mode":  [(R1, 7.3, 9.9), (R1, 13.3, 15.9), (R1, 18.4, 20.6)],      # Actions > Patch mode, tap two jacks, back out
+    "drag-cable":  [(R5, 36.4, 42.6)],                                        # two cables dragged between SYS-M100 and SYS-55 modules
+    "patch-mode":  [(R5, 44.8, 47.2), (R5, 48.8, 51.2), (R5, 52.4, 56.8)],    # Actions > Patch mode, a blue cable, a long green one across three modules
     "probe":       [(R1, 22.8, 29.9)],                                        # the probe panel reading each picked jack
     "scroll":      [(R2, 0.2, 5.8)],                                          # to the end of the rack and back
-    "add-module":  [(R4, 4.6, 6.4), (R4, 11.4, 17.6)],                        # the picker, its family chips, a module added
+    "add-module":  [(R5, 28.6, 35.4)],                                        # the picker, SYS-M100 then SYS-55 chips, a SYS-55 envelope added
     "scroll-wide": [(R4, 21.0, 28.5)],                                        # across a wide card
+    "build-voice": [(R6, 1.0, 2.8), (R6, 8.6, 10.2), (R6, 15.8, 17.6), (R6, 22.0, 23.4), (R6, 33.2, 37.2)],   # picker, oscillators and mixer in, two cables, filter, amplifier, envelope in
+    "controls":    [(R6, 110.2, 116.0), (R6, 118.0, 124.6)],                  # touching the mixer's knobs; the MPC's Q-Link value overlay
 }
 
 def make(name):
@@ -30,7 +36,9 @@ def make(name):
         chains.append("[%d:v]trim=%g:%g,setpts=PTS-STARTPTS[v%d]" % (i, a, b, i))
         tags.append("[v%d]" % i)
     graph = ";".join(chains) + ";" + "".join(tags) + "concat=n=%d:v=1[c];" % len(pieces)
-    graph += "[c]fps=%d,crop=1280:628:0:110,scale=%d:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle" % (FPS, WIDTH)
+    crop = CROP.get(pieces[0][0], "1280:628:0:110")
+    graph += ("[c]fps=%d,crop=%s,scale=%d:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96:stats_mode=diff[p];"
+              "[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle") % (FPS, crop, WIDTHS.get(name, WIDTH))
     out = os.path.join(OUT, name + ".gif")
     subprocess.run([FFMPEG, "-hide_banner", "-loglevel", "error", "-y", *inputs, "-filter_complex", graph, "-loop", "0", out], check=True)
     print("%-12s %5.1f s  %4d KB" % (name, sum(b - a for _, a, b in pieces), os.path.getsize(out) // 1024))
