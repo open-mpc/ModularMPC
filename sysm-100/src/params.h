@@ -3,7 +3,7 @@
 namespace prm {
 enum Kind { kInt, kChoice, kBool, kFloat, kFrame, kPuck };
 struct Def { const char *id; Kind kind; int count; };
-constexpr int kNum = 2797;
+constexpr int kNum = 2798;
 constexpr Def kDefs[kNum] = {
   {"status", kInt, 1024},
   {"patching", kChoice, 3},
@@ -2615,6 +2615,7 @@ constexpr Def kDefs[kNum] = {
   {"pr_load", kBool, 0},
   {"pr_del", kBool, 0},
   {"pr_save", kBool, 0},
+  {"pr_star", kBool, 0},
   {"kb_k00", kBool, 0},
   {"kb_k01", kBool, 0},
   {"kb_k02", kBool, 0},
@@ -2841,12 +2842,12 @@ constexpr int k_pr_sel = 2595;
 constexpr int k_pr_info = 2596;
 constexpr int k_pr_row0 = 2597;
 constexpr int k_pr_prev = 2605;
-constexpr int k_kb_k00 = 2610;
-constexpr int k_qnums = 2651;
+constexpr int k_kb_k00 = 2611;
+constexpr int k_qnums = 2652;
 constexpr int k_pk_view = -1;
 constexpr int k_pk_pick = -1;
-constexpr int k_locked = 2652;
-constexpr int k_tg00ax = 2653;
+constexpr int k_locked = 2653;
+constexpr int k_tg00ax = 2654;
 constexpr int k_md_sel = -1;
 constexpr int k_md_show = -1;
 constexpr int k_md_fam = -1;
@@ -2869,6 +2870,10 @@ constexpr int k_act_b_undo = -1;
 constexpr int k_act_b_redo = -1;
 constexpr int k_act_undo_ok = -1;
 constexpr int k_act_redo_ok = -1;
+constexpr int k_probe_open = -1;
+constexpr int k_probe_t1 = -1;
+constexpr int k_probe_t2 = -1;
+constexpr int k_act_t_cpu = -1;
 constexpr int kSlotStride = 26, kViewStride = 74;
 constexpr int kViewJackOffset = 26, kViewLampOffset = 66, kViewLamps = 8;
 } // namespace prm

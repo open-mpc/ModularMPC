@@ -21,6 +21,7 @@ For each item: fine, or say what is wrong (what you tapped, what you saw, what y
 ## 3. ModularMPC: SETTINGS tab
 - [ ] Text and controls are big enough: Patching (Drag / Tap / Both), Q-Link numbers switch, Clear.
 - [ ] Preset list: names show, the selected row is outlined; Prev, Next, Load, Delete, Save preset work and are easy to hit.
+- [ ] **Star** (new): select a preset, tap Star; it moves to the top with "* " in front. Tap Star again to unstar. Starred presets stay starred after a restart.
 - [ ] Save preset opens the naming keyboard in the new look (flat keys, Save in crimson, Cancel outlined).
 
 ## 4. ModularMPC: MODULES tab

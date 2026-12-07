@@ -71,9 +71,10 @@ def tab(P, save, name, hide, kb_name="settings"):
         out.append(button("pr row %d" % r, save(on, "pr_row_on.png"), save(off, "pr_row_off.png"), P["pr_sel"], B_(ROW["x"], y, ROW["w"], ROW["h"]), r + 1, ROWS + 1, ind=hide))
         out.append(label(P["pr_row%d" % r], B_(ROW["x"] + 20, y, ROW["w"] - 40, ROW["h"]), lh(18), hexcol((236, 236, 240)), ind=hide, weight="Regular"))
     by = RIGHT[1] + RIGHT[3] - 58
-    for n, (text, key, kind) in enumerate((("Prev", "pr_prev", "ghost"), ("Next", "pr_next", "ghost"), ("Load", "pr_load", "ghost"), ("Delete", "pr_del", "ghost"), ("Save preset", "pr_save", "primary"))):
-        w = 156 if kind == "primary" else 92
-        x = rx - w if kind == "primary" else RIGHT[0] + 16 + n * 100
+    for n, (text, key, kind) in enumerate((("Prev", "pr_prev", "ghost"), ("Next", "pr_next", "ghost"), ("Load", "pr_load", "ghost"), ("Delete", "pr_del", "ghost"),
+                                           ("Star", "pr_star", "ghost"), ("Save preset", "pr_save", "primary"))):
+        w = 156 if kind == "primary" else 80
+        x = rx - w if kind == "primary" else RIGHT[0] + 16 + n * 86
         bon, boff, _ = button_images(w, 46, kind, text)
         out.append(button(key, save(bon, "st_%s_on.png" % key), save(boff, "st_%s.png" % key), "ResetOnGestureEnd/" + P[key], B_(x, by, w, 46), 1, 1, "Hold", ind=hide))
     return out

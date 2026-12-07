@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <functional>
 #include <mutex>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -18,7 +19,7 @@ public:
 	static constexpr const char *kChars = "1234567890QWERTYUIOPASDFGHJKLZXCVBNM";
 	static constexpr int kNumChars = 36, kSpace = kNumChars, kDelete = kSpace + 1, kShift = kDelete + 1, kCancel = kShift + 1,
 	                     kSave = kCancel + 1, kKeys = kSave + 1;
-	enum Button { kPrev, kNext, kLoad, kDel, kSaveAs, kButtons };
+	enum Button { kPrev, kNext, kLoad, kDel, kSaveAs, kStar, kButtons };
 	enum Text { kRow0 = 0, kInfo = kRows, kName, kTexts };
 
 	std::function<std::vector<uint8_t>()> snapshot;         // the plugin's state chunk as it is now
@@ -28,6 +29,7 @@ public:
 	{
 		m_info = info;
 		m_dir = xplkit::userDir(info.folder, info.instrument);
+		loadFav();
 	}
 
 	// Look at the folder (every few seconds: the MPC's save icon writes there too).
@@ -48,6 +50,7 @@ public:
 				::closedir(d);
 			}
 		std::sort(names.begin(), names.end(), [](const std::string &a, const std::string &b) { return ::strcasecmp(a.c_str(), b.c_str()) < 0; });
+		std::stable_partition(names.begin(), names.end(), [&](const std::string &n) { return m_fav.count(n) > 0; }); // starred ones first
 		for (const std::string &n : names) {
 			struct stat st {};
 			::stat(path(n).c_str(), &st);
@@ -102,11 +105,25 @@ public:
 			} else {
 				const std::string n = m_names[size_t(m_sel)];
 				const bool ok = std::remove(path(n).c_str()) == 0;
+				if (m_fav.erase(n)) saveFav();
 				m_confirm = 0;
 				m_sel = -1;
 				scan(now, true);
 				say((ok ? "Deleted " : "Could not delete ") + n, now);
 			}
+		} else if (b == kStar) {
+			if (m_sel < 0)
+				say("Tap a preset first", now);
+			else {
+				const std::string n = m_names[size_t(m_sel)];
+				const bool on = m_fav.insert(n).second;
+				if (!on) m_fav.erase(n);
+				saveFav();
+				scan(now, true);
+				select(n);
+				say((on ? "Starred " : "Unstarred ") + n, now);
+			}
+			m_confirm = 0;
 		} else if (b == kSaveAs) {
 			if (m_dir.empty()) {
 				say("No preset folder here", now);
@@ -193,6 +210,35 @@ public:
 	}
 
 private:
+	// starred presets: their names, one a line, in favourites.txt beside the presets (the MPC's own menu ignores it)
+	std::string favPath() const { return m_dir + "/favourites.txt"; }
+	void loadFav()
+	{
+		m_fav.clear();
+		if (m_dir.empty()) return;
+		const std::string all = xplkit::readAll(favPath());
+		size_t at = 0;
+		while (at < all.size()) {
+			size_t end = all.find('\n', at);
+			if (end == std::string::npos) end = all.size();
+			std::string line = all.substr(at, end - at);
+			while (!line.empty() && (line.back() == '\r' || line.back() == ' ')) line.pop_back();
+			if (!line.empty()) m_fav.insert(line);
+			at = end + 1;
+		}
+	}
+	void saveFav() const
+	{
+		if (m_dir.empty()) return;
+		std::string all;
+		for (const std::string &n : m_fav) all += n + "\n";
+		const std::string tmp = favPath() + ".new";
+		if (FILE *f = std::fopen(tmp.c_str(), "wb")) {
+			std::fwrite(all.data(), 1, all.size(), f);
+			std::fclose(f);
+			std::rename(tmp.c_str(), favPath().c_str());
+		}
+	}
 	std::string path(const std::string &name) const { return m_dir + "/" + name + ".xpl"; }
 	int pages() const { return std::max(1, (int(m_names.size()) + kRows - 1) / kRows); }
 	std::string selected() const { return m_sel >= 0 && m_sel < int(m_names.size()) ? m_names[size_t(m_sel)] : std::string(); }
@@ -254,7 +300,7 @@ private:
 		std::lock_guard<std::mutex> l(m_mu);
 		for (int r = 0; r < kRows; ++r) {
 			const int i = m_page * kRows + r;
-			m_text[r] = i < int(m_names.size()) ? m_names[size_t(i)] : std::string(" ");
+			m_text[r] = i < int(m_names.size()) ? (m_fav.count(m_names[size_t(i)]) ? "* " : "") + m_names[size_t(i)] : std::string(" ");
 		}
 		if (!m_message.empty())
 			m_text[kInfo] = m_message;
@@ -268,6 +314,7 @@ private:
 	xplkit::Info m_info;
 	std::string m_dir, m_sig, m_message, m_name, m_from, m_kbNote, m_text[kTexts];
 	std::vector<std::string> m_names;
+	std::set<std::string> m_fav;
 	mutable std::mutex m_mu;
 	int m_page = 0, m_sel = -1, m_confirm = 0;
 	long long m_scanned = -10000, m_messageUntil = 0, m_confirmUntil = 0;

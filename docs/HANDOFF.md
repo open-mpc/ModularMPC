@@ -44,9 +44,11 @@ Device notes: the Live III's remote server is on port 6720 (`ssh -L 6721:127.0.0
 1. **Device check of the last round** (`2bcc591`): ACTIONS menu size and no lamp, SETTINGS and MODULES sizes, the Modules page's selection,
    bar, card preview and chips, label fonts (Titillium Web Regular / SemiBold may not exist on MPC), load time and memory with the new tab.
    Then fix what is off.
-2. **Rack features** (below), in this order: signal probe, picker context (recent, favourites, thumbnails, counts, search), preset list that
-   scales, empty-state starter patches, cable tidy-up (needs jack tags), CPU readout. Undo and redo are done (ModularMPC only: the family
-   plugins get the kit and these once ModularMPC has them).
+2. **Rack features** (below). Done in ModularMPC (family plugins get the kit and these once ModularMPC has them): undo and redo, the signal probe
+   (`probe_open`, `probe_t1/t2`; a picked jack's name and live voltage, min and max), the CPU readout (a line in the Actions menu), starred
+   presets (Star button; `favourites.txt` beside the presets; `core/tests/preset_fav_test.cpp`). Still to do: picker context (recent,
+   favourites, counts, search), preset search, empty-state starter patches, cable tidy-up (needs jack tags). Not yet on the device: the review
+   checklist is `docs/REVIEW.md`.
 3. **Modules page next steps:** search (the naming keyboard), the Manual button, downloads (catalog JSON, hash, resume), packs and a starter
    pack banner, the real CV/thumbnail cost per module.
 4. **Signals follow-ups** (`core/SIGNALS.md`): REFERENCE named on tiles and manuals; family presets set it; jack-kind tags and tinted rings.

@@ -3,7 +3,7 @@
 namespace prm {
 enum Kind { kInt, kChoice, kBool, kFloat, kFrame, kPuck };
 struct Def { const char *id; Kind kind; int count; };
-constexpr int kNum = 3246;
+constexpr int kNum = 3247;
 constexpr Def kDefs[kNum] = {
   {"status", kInt, 1024},
   {"patching", kChoice, 3},
@@ -2967,6 +2967,7 @@ constexpr Def kDefs[kNum] = {
   {"pr_load", kBool, 0},
   {"pr_del", kBool, 0},
   {"pr_save", kBool, 0},
+  {"pr_star", kBool, 0},
   {"kb_k00", kBool, 0},
   {"kb_k01", kBool, 0},
   {"kb_k02", kBool, 0},
@@ -3290,38 +3291,38 @@ constexpr int k_pr_sel = 2947;
 constexpr int k_pr_info = 2948;
 constexpr int k_pr_row0 = 2949;
 constexpr int k_pr_prev = 2957;
-constexpr int k_kb_k00 = 2962;
-constexpr int k_qnums = 3003;
-constexpr int k_pk_view = 3004;
-constexpr int k_pk_pick = 3005;
-constexpr int k_locked = 3101;
-constexpr int k_tg00ax = 3102;
-constexpr int k_md_sel = 3006;
-constexpr int k_md_show = 3007;
-constexpr int k_md_fam = 3008;
-constexpr int k_md_type = 3009;
-constexpr int k_md_b_prev = 3010;
-constexpr int k_md_t_allow = 3015;
-constexpr int k_md_name0 = 3033;
-constexpr int k_md_meta0 = 3041;
-constexpr int k_md_state0 = 3049;
-constexpr int k_md_tcol0 = 3057;
-constexpr int k_md_fname0 = 3065;
-constexpr int k_md_fcnt0 = 3070;
-constexpr int k_md_fcol0 = 3075;
-constexpr int k_md_tcnt0 = 3080;
-constexpr int k_md_bar = 3089;
-constexpr int k_md_thumb = 3090;
-constexpr int k_md_pending = 3091;
-constexpr int k_act_open = 3092;
-constexpr int k_act_b_undo = 3093;
-constexpr int k_act_b_redo = 3094;
-constexpr int k_act_undo_ok = 3095;
-constexpr int k_act_redo_ok = 3096;
-constexpr int k_probe_open = 3097;
-constexpr int k_probe_t1 = 3098;
-constexpr int k_probe_t2 = 3099;
-constexpr int k_act_t_cpu = 3100;
+constexpr int k_kb_k00 = 2963;
+constexpr int k_qnums = 3004;
+constexpr int k_pk_view = 3005;
+constexpr int k_pk_pick = 3006;
+constexpr int k_locked = 3102;
+constexpr int k_tg00ax = 3103;
+constexpr int k_md_sel = 3007;
+constexpr int k_md_show = 3008;
+constexpr int k_md_fam = 3009;
+constexpr int k_md_type = 3010;
+constexpr int k_md_b_prev = 3011;
+constexpr int k_md_t_allow = 3016;
+constexpr int k_md_name0 = 3034;
+constexpr int k_md_meta0 = 3042;
+constexpr int k_md_state0 = 3050;
+constexpr int k_md_tcol0 = 3058;
+constexpr int k_md_fname0 = 3066;
+constexpr int k_md_fcnt0 = 3071;
+constexpr int k_md_fcol0 = 3076;
+constexpr int k_md_tcnt0 = 3081;
+constexpr int k_md_bar = 3090;
+constexpr int k_md_thumb = 3091;
+constexpr int k_md_pending = 3092;
+constexpr int k_act_open = 3093;
+constexpr int k_act_b_undo = 3094;
+constexpr int k_act_b_redo = 3095;
+constexpr int k_act_undo_ok = 3096;
+constexpr int k_act_redo_ok = 3097;
+constexpr int k_probe_open = 3098;
+constexpr int k_probe_t1 = 3099;
+constexpr int k_probe_t2 = 3100;
+constexpr int k_act_t_cpu = 3101;
 constexpr int kSlotStride = 33, kViewStride = 97;
 constexpr int kViewJackOffset = 33, kViewLampOffset = 81, kViewLamps = 16;
 } // namespace prm
