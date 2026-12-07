@@ -1,7 +1,7 @@
 # Review checklist (2026-12-07)
 
-Everything built and installed that still needs your eyes, in the order that is quickest to go through. Builds on the Live III are at
-commit `33b9bd8` plus the CPU line (SYS-M100, SYS-55, ModularMPC). **After any install, remove the plugin from its track and add it again.**
+Everything built and installed that still needs your eyes, in the order that is quickest to go through. ModularMPC on the Live III is the build of
+commit `2031a77` (its code is `805d540`); SYS-M100 and SYS-55 are older builds. **After any install, remove the plugin from its track and add it again.**
 For each item: fine, or say what is wrong (what you tapped, what you saw, what you expected). A screenshot helps most for layout.
 
 ## 1. ModularMPC: the bottom row and the Actions menu
@@ -50,14 +50,14 @@ For each item: fine, or say what is wrong (what you tapped, what you saw, what y
 
 ## 8. Big patch test (two presets already on the Live III)
 Open ModularMPC, go to SETTINGS, pick a preset, Load. They are in the preset list as **Stress A full rack** and **Stress B big cards**.
-Remove them when done: select, Delete (twice).
-- **A, full rack:** 15 small modules from all three families filling the whole rack (24 half-columns), 24 cables (the most that get a number),
-  a KEYS > VCO > VCF > VCA voice and a SYS-55 voice. Play a note: do you hear sound? Scroll the rack across all 24 columns.
-- **B, big cards:** the four big SYS-M100 cards (110, 112, 121, 130; most knobs and jacks), 48 cables: 24 get numbers, 24 do not.
-- [ ] Load time of each preset, and tab switching RACK <-> SETTINGS <-> MODULES with each loaded.
-- [ ] Scrolling the rack across the columns: smooth, or stuttering?
+Remove them when done: select, Delete (twice). They test load and speed, not sound: neither plays a note yet (A is mis-wired for sound and
+is being fixed; B drones quietly without a note).
+- **A, full rack:** 24 small modules from all three families in all 24 places, 24 cables (the most that get a number).
+- **B, big cards:** 12 dense cards (110, 112, 121, 130, 140, 150, 172, 182, 132, 131, 165, 173), 48 cables: 24 get numbers, 24 do not.
+- [ ] Load time of each preset, and tab switching RACK <-> SETTINGS <-> MODULES with each loaded (measured: RACK 1.2 s, the others 0.5 s with B).
+- [ ] Scrolling the rack across the modules (the arrows at the bottom): smooth, or stuttering?
 - [ ] Drag a plug and pick a jack with each loaded: does the cable follow without a lag? Does the probe panel update?
-- [ ] CPU line in the Actions menu: note the number for A and B (and with an empty rack for comparison).
+- [ ] CPU line in the Actions menu: note the number for A and B (measured: A 28 %, B 20 %, idle) and with an empty rack for comparison.
 - [ ] In B, cables past the 24th have no number: do they still draw and move properly?
 - [ ] Does anything flicker, drop out or stay blank (cables, rings, labels)?
 Make more with `python3 tests/stress/make_stress.py` (edit the lists at the top).
