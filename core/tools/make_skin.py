@@ -183,6 +183,7 @@ def full_params(types):
         P += [("pk_view", "int", (0, PK_VIEWS - 1, 0)), ("pk_pick", "int", (0, len(types) + 1, 0))]
         P += modules_page.parameters()
         P += actions_menu.parameters()
+        P.append(("pr_src", "int", (0, 1, 0)))       # the SETTINGS preset list: your own (0) or the factory presets (1)
     P.append(("locked", "bool", 0))              # set by the plugin: the cable views are on, the controls under them are not
     for n in range(NTAG):                        # the number tags on a cable's two ends: where, and whether shown
         for e in "ab":
@@ -1688,7 +1689,7 @@ def main():
     h.append("};")
     for name in ("status", "patching", "cables", "map", "scroll", "prev", "next", "tcx", "tcy", "drag_x", "drag_y", "drag_col", "clear", "quality",
                  "pv00", "hv0", "out_level", "limit", "focus_req", "bv00", "cnv", "bg00x", "cn0x", "q01", "w00", "s00_module", "v0_module", "x_j01",
-                 "p0_000x", "h0_00x", "ui_open", "pview", "kb_open", "kb_name", "pr_sel", "pr_info", "pr_row0", "pr_prev", "kb_k00", "qnums", "pk_view", "pk_pick", "locked", "tg00ax",
+                 "p0_000x", "h0_00x", "ui_open", "pview", "kb_open", "kb_name", "pr_sel", "pr_src", "pr_info", "pr_row0", "pr_prev", "kb_k00", "qnums", "pk_view", "pk_pick", "locked", "tg00ax",
                  "md_sel", "md_show", "md_fam", "md_type", "md_b_prev", "md_t_allow", "md_name0", "md_meta0", "md_state0", "md_tcol0", "md_fname0", "md_fcnt0",
                  "md_fcol0", "md_tcnt0", "md_bar", "md_thumb", "md_pending",
                  "act_open", "act_b_undo", "act_b_redo", "act_undo_ok", "act_redo_ok", "probe_open", "probe_t1", "probe_t2", "probe_t3", "probe_t4", "act_t_cpu"):

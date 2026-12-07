@@ -4,6 +4,8 @@
 //   Owned by the plugin's worker thread; text() and the getters are safe from any thread.
 #pragma once
 
+#include <sys/statvfs.h>
+
 #include <algorithm>
 #include <atomic>
 #include <cctype>
@@ -219,10 +221,19 @@ private:
 		else if (!m_mgr->queueInstall(m->id)) { m_note = "No room: " + std::to_string(m_mgr->limit()) + " types installed"; return; }
 		m_note.clear();
 	}
+	// How full the RAM disk is where MPC keeps its decoded skin images (0..1; -1: this system has none). Every add of a plugin to a track
+	// decodes its skin there and nothing frees it until MPC restarts: a re-skin and a re-add on a full one froze a Live III (2026-12-07).
+	std::function<double()> ramUse = [] {
+		struct statvfs v {};
+		if (::statvfs("/var/volatile", &v) != 0 || v.f_blocks == 0) return -1.0;
+		return 1.0 - double(v.f_bavail) / double(v.f_blocks);
+	};
 	void apply()
 	{
 		if (m_mgr->pending() == 0) return;
-		if (m_mgr->apply()) m_note = "Re-add the plugin on its track";
+		const double use = ramUse ? ramUse() : -1.0;
+		if (use >= 0.85) { m_note = "RAM nearly full: restart MPC"; return; }   // (nothing is changed)
+		if (m_mgr->apply()) m_note = use >= 0.5 ? "Re-add it. Restart MPC soon" : "Re-add the plugin on its track";
 		else m_note = "Could not apply the changes";
 	}
 

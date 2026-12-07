@@ -1339,6 +1339,8 @@ private:
 				if (getInt(i) != first_) scrollTo(getInt(i));
 			} else if (i == prm::k_pr_sel) {
 				presets_.pickRow(getInt(i) - 1);
+			} else if (prm::k_pr_src >= 0 && i == prm::k_pr_src) {
+				presets_.setSource(getInt(i));   // your own presets or the factory ones
 			} else if (prm::k_md_sel >= 0 && i == prm::k_md_sel) {
 				modules_.pickRow(getInt(i));
 			} else if (prm::k_md_sel >= 0 && i == prm::k_md_show) {
@@ -1639,6 +1641,7 @@ private:
 			pushValue(prm::k_pr_info, float(presetCounter_));
 			pushValue(prm::k_kb_name, float(presetCounter_));
 			pushValue(prm::k_pr_sel, float(presets_.selectedRow() + 1));
+			if (prm::k_pr_src >= 0) pushValue(prm::k_pr_src, float(presets_.source()));
 			pushValue(prm::k_kb_open, presets_.keyboardOpen() ? 1.f : 0.f);
 			namesDirty_.store(true); // the labels' texts
 		}

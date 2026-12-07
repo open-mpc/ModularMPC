@@ -5,7 +5,7 @@ from PIL import Image, ImageDraw
 
 import studio
 from compose_skin import B_, image, button, label
-from uikit import (lh, SS, rr, tx, hair, fin, dim, button_images, row_images, toggle_images, segment_images, hexcol)
+from uikit import (chip_images, lh, SS, rr, tx, hair, fin, dim, button_images, row_images, toggle_images, segment_images, hexcol)
 
 LEFT = (32, 80, 568, 524)
 RIGHT = (624, 80, 624, 524)
@@ -65,6 +65,12 @@ def tab(P, save, name, hide, kb_name="settings"):
     # presets
     rx = RIGHT[0] + RIGHT[2] - 20
     out.append(label(P["pr_info"], B_(rx - 260, RIGHT[1] + 6, 260, 30), lh(14), hexcol(studio.MUTED), ind=hide, just="horizontallyRight", weight="Regular"))
+    for n, text in enumerate(("User", "Factory")):       # which list: your own presets, or the ones the plugin ships
+        w, h, x, y = 84 if n == 0 else 96, 32, RIGHT[0] + 112 + (0 if n == 0 else 88), RIGHT[1] + 5
+        con, coff = chip_images(w, h, text)
+        out.append(image("source %s off" % text.lower(), save(coff, "st_src_%d_off.png" % n), B_(x, y, w, h), ind=hide))
+        out.append(button("source %s" % text.lower(), save(con, "st_src_%d_on.png" % n), save(Image.new("RGBA", (w, h), (255, 255, 255, 3)), "st_src_touch_%d.png" % n),
+                          P["pr_src"], B_(x, y, w, h), n, 2, ind=hide))
     on, off = row_images(ROW["w"], ROW["h"])
     for r in range(ROWS):
         y = ROW["y"] + r * ROW["pitch"]

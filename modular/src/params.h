@@ -3,7 +3,7 @@
 namespace prm {
 enum Kind { kInt, kChoice, kBool, kFloat, kFrame, kPuck };
 struct Def { const char *id; Kind kind; int count; };
-constexpr int kNum = 3389;
+constexpr int kNum = 3390;
 constexpr Def kDefs[kNum] = {
   {"status", kInt, 1024},
   {"patching", kChoice, 3},
@@ -3105,6 +3105,7 @@ constexpr Def kDefs[kNum] = {
   {"probe_t3", kInt, 1024},
   {"probe_t4", kInt, 1024},
   {"act_t_cpu", kInt, 1024},
+  {"pr_src", kInt, 2},
   {"locked", kBool, 0},
   {"tg00ax", kPuck, 0},
   {"tg00ay", kPuck, 0},
@@ -3430,6 +3431,7 @@ constexpr int k_pview = 2944;
 constexpr int k_kb_open = 2945;
 constexpr int k_kb_name = 2946;
 constexpr int k_pr_sel = 2947;
+constexpr int k_pr_src = 3100;
 constexpr int k_pr_info = 2948;
 constexpr int k_pr_row0 = 2949;
 constexpr int k_pr_prev = 2957;
@@ -3437,8 +3439,8 @@ constexpr int k_kb_k00 = 2963;
 constexpr int k_qnums = 3004;
 constexpr int k_pk_view = 3005;
 constexpr int k_pk_pick = 3006;
-constexpr int k_locked = 3100;
-constexpr int k_tg00ax = 3101;
+constexpr int k_locked = 3101;
+constexpr int k_tg00ax = 3102;
 constexpr int k_md_sel = 3007;
 constexpr int k_md_show = 3008;
 constexpr int k_md_fam = 3009;

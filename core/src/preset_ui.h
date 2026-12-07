@@ -29,6 +29,7 @@ public:
 	{
 		m_info = info;
 		m_dir = xplkit::userDir(info.folder, info.instrument);
+		m_fdir = info.folder + "/Presets";   // the factory presets (what the MPC's own PRESET field lists)
 		loadFav();
 	}
 
@@ -38,29 +39,39 @@ public:
 		if (!force && now - m_scanned < 3000)
 			return;
 		m_scanned = now;
-		std::vector<std::string> names;
+		std::vector<std::string> files; // the file names without ".xpl"; what the list shows is `names`
 		std::string sig;
-		if (!m_dir.empty())
-			if (DIR *d = ::opendir(m_dir.c_str())) {
+		const std::string &dir = m_factory ? m_fdir : m_dir;
+		if (!dir.empty())
+			if (DIR *d = ::opendir(dir.c_str())) {
 				while (dirent *e = ::readdir(d)) {
 					const std::string n = e->d_name;
-					if (n.size() > 4 && ::strcasecmp(n.c_str() + n.size() - 4, ".xpl") == 0)
-						names.push_back(n.substr(0, n.size() - 4));
+					if (n.size() > 4 && ::strcasecmp(n.c_str() + n.size() - 4, ".xpl") == 0 && !(m_factory && n.compare(0, 9, "100-User-") == 0)) // (the user's own are mirrored there for the MPC)
+						files.push_back(n.substr(0, n.size() - 4));
 				}
 				::closedir(d);
 			}
-		std::sort(names.begin(), names.end(), [](const std::string &a, const std::string &b) { return ::strcasecmp(a.c_str(), b.c_str()) < 0; });
-		std::stable_partition(names.begin(), names.end(), [&](const std::string &n) { return m_fav.count(n) > 0; }); // favourites first
-		for (const std::string &n : names) {
+		if (m_factory) { // in the order they were made (their names start with a number)
+			std::sort(files.begin(), files.end());
+		} else {
+			std::sort(files.begin(), files.end(), [](const std::string &a, const std::string &b) { return ::strcasecmp(a.c_str(), b.c_str()) < 0; });
+			std::stable_partition(files.begin(), files.end(), [&](const std::string &n) { return m_fav.count(n) > 0; }); // favourites first
+		}
+		for (const std::string &n : files) {
 			struct stat st {};
-			::stat(path(n).c_str(), &st);
+			::stat((dir + "/" + n + ".xpl").c_str(), &st);
 			sig += n + ":" + std::to_string(static_cast<long long>(st.st_mtime)) + "/";
 		}
 		if (sig == m_sig && !force)
 			return;
 		m_sig = sig;
-		xplkit::mirrorUser(m_info.folder, m_info.instrument); // for the MPC's PRESET picker (it reads them at the next load)
+		if (!m_factory)
+			xplkit::mirrorUser(m_info.folder, m_info.instrument); // for the MPC's PRESET picker (it reads them at the next load)
 		const std::string was = selected();
+		std::vector<std::string> names;
+		for (const std::string &f : files)
+			names.push_back(m_factory ? factoryName(f) : f);
+		m_files = files;
 		m_names = names;
 		select(was);
 		m_changed = true;
@@ -90,13 +101,15 @@ public:
 		} else if (b == kLoad) {
 			if (m_sel < 0)
 				say("Tap a preset first", now);
-			else if (loadFile && loadFile(path(m_names[size_t(m_sel)])))
+			else if (loadFile && loadFile(fileOf(m_sel)))
 				say("Loaded " + m_names[size_t(m_sel)], now);
 			else
 				say("Could not load it", now);
 			m_confirm = 0;
 		} else if (b == kDel) {
-			if (m_sel < 0)
+			if (m_factory)
+				say("Factory presets cannot be deleted", now);
+			else if (m_sel < 0)
 				say("Tap a preset first", now);
 			else if (m_confirm != 1 || now > m_confirmUntil) { // two taps
 				m_confirm = 1;
@@ -104,7 +117,7 @@ public:
 				say("Tap DELETE again to remove " + m_names[size_t(m_sel)], now);
 			} else {
 				const std::string n = m_names[size_t(m_sel)];
-				const bool ok = std::remove(path(n).c_str()) == 0;
+				const bool ok = std::remove(fileOf(m_sel).c_str()) == 0;
 				if (m_fav.erase(n)) saveFav();
 				m_confirm = 0;
 				m_sel = -1;
@@ -112,7 +125,9 @@ public:
 				say((ok ? "Deleted " : "Could not delete ") + n, now);
 			}
 		} else if (b == kFav) {
-			if (m_sel < 0)
+			if (m_factory)
+				say("Only your own presets can be favourites", now);
+			else if (m_sel < 0)
 				say("Tap a preset first", now);
 			else {
 				const std::string n = m_names[size_t(m_sel)];
@@ -129,6 +144,7 @@ public:
 				say("No preset folder here", now);
 				return;
 			}
+			if (m_factory) setSource(0); // (a save goes to your own presets)
 			std::lock_guard<std::mutex> l(m_mu);
 			m_name = selected();
 			if (m_name.size() > kNameMax)
@@ -201,6 +217,20 @@ public:
 		return c;
 	}
 	bool keyboardOpen() const { return m_open; }
+	// The list: 0 your own presets, 1 the factory ones (<plugin folder>/Presets).
+	int source() const { return m_factory ? 1 : 0; }
+	void setSource(int s)
+	{
+		const bool f = s == 1 && !m_fdir.empty();
+		if (f == m_factory) return;
+		m_factory = f;
+		m_page = 0;
+		m_sel = -1;
+		m_confirm = 0;
+		m_message.clear();
+		scan(0, true);
+		m_changed = true;
+	}
 	int selectedRow() const { return m_sel >= 0 && m_sel / kRows == m_page ? m_sel % kRows : -1; }
 	int count() const { return int(m_names.size()); }
 	std::string text(int t) const
@@ -240,6 +270,18 @@ private:
 		}
 	}
 	std::string path(const std::string &name) const { return m_dir + "/" + name + ".xpl"; }
+	// the file of row `i` of the list now (a factory file's name is not what the list shows)
+	std::string fileOf(int i) const { return (m_factory ? m_fdir : m_dir) + "/" + m_files[size_t(i)] + ".xpl"; }
+	// "037-SYS-55 Bass-Ladder Bass" -> "SYS-55 Bass - Ladder Bass": the number off, the last hyphen (the folder from the name) spaced
+	static std::string factoryName(std::string f)
+	{
+		size_t d = 0;
+		while (d < f.size() && f[d] >= '0' && f[d] <= '9') ++d;
+		if (d > 0 && d < f.size() && f[d] == '-') f.erase(0, d + 1);
+		const size_t h = f.rfind('-');
+		if (h != std::string::npos && h > 0 && h + 1 < f.size()) f = f.substr(0, h) + " - " + f.substr(h + 1);
+		return f.substr(0, 31);
+	}
 	int pages() const { return std::max(1, (int(m_names.size()) + kRows - 1) / kRows); }
 	std::string selected() const { return m_sel >= 0 && m_sel < int(m_names.size()) ? m_names[size_t(m_sel)] : std::string(); }
 	void select(const std::string &name)
@@ -300,20 +342,21 @@ private:
 		std::lock_guard<std::mutex> l(m_mu);
 		for (int r = 0; r < kRows; ++r) {
 			const int i = m_page * kRows + r;
-			m_text[r] = i < int(m_names.size()) ? (m_fav.count(m_names[size_t(i)]) ? "* " : "") + m_names[size_t(i)] : std::string(" ");
+			m_text[r] = i < int(m_names.size()) ? (!m_factory && m_fav.count(m_names[size_t(i)]) ? "* " : "") + m_names[size_t(i)] : std::string(" ");
 		}
 		if (!m_message.empty())
 			m_text[kInfo] = m_message;
 		else if (m_names.empty())
-			m_text[kInfo] = "No saved presets yet";
+			m_text[kInfo] = m_factory ? "No factory presets here" : "No saved presets yet";
 		else
-			m_text[kInfo] = std::to_string(m_names.size()) + " saved    page " + std::to_string(m_page + 1) + " of " + std::to_string(pages());
+			m_text[kInfo] = std::to_string(m_names.size()) + (m_factory ? " factory" : " saved") + "    page " + std::to_string(m_page + 1) + " of " + std::to_string(pages());
 		m_text[kName] = m_open ? (m_kbNote.empty() ? m_name + "_" : m_name + "_      " + m_kbNote) : std::string(" ");
 	}
 
 	xplkit::Info m_info;
-	std::string m_dir, m_sig, m_message, m_name, m_from, m_kbNote, m_text[kTexts];
-	std::vector<std::string> m_names;
+	std::string m_dir, m_fdir, m_sig, m_message, m_name, m_from, m_kbNote, m_text[kTexts];
+	std::vector<std::string> m_names, m_files;
+	bool m_factory = false;
 	std::set<std::string> m_fav;
 	mutable std::mutex m_mu;
 	int m_page = 0, m_sel = -1, m_confirm = 0;
