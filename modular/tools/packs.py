@@ -1,7 +1,7 @@
 """The packs ModularMPC is made of, and their Python files loaded under names of their own (each calls its own cards and pack)."""
 import importlib.util, os, sys
 
-PACKS = ("sysm-100", "basics", "sys-55")       # (a module name two packs share is the first's: MIDI-CV is SYS-M100's)
+PACKS = ("sys-100m", "basics", "sys-55")       # (a module name two packs share is the first's: MIDI-CV is SYS-100M's)
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 def load(pack, name):

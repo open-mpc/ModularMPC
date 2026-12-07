@@ -1,5 +1,5 @@
 {
-  "name": "SYS-M100",
+  "name": "SYS-100M",
   "manufacturer": "sd88me",
   "version": "0.1.0",
   "format": "vst2",
@@ -8,8 +8,8 @@
   "numInputs": 0,
   "numOutputs": 2,
   "category": "Synth",
-  "file32": "VST/sysm-100-arm32.so",
-  "file64": "VST/sysm-100-arm64.so",
+  "file32": "VST/sys-100m-arm32.so",
+  "file64": "VST/sys-100m-arm64.so",
   "description": "Modular synthesizer after the System 100M: circuit-modelled modules in patchable cases.",
   "author": "sd88me",
   "license": "AGPL-3.0-only"

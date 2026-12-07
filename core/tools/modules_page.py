@@ -42,7 +42,7 @@ THUMB = (752, 100, 180, 262)
 ACT = (1068, 546, 160, 50)
 VAL_Y, VAL_PITCH = 392, 32                     # the detail pane's rows (Controls ... Size)
 
-FAMILY_COLOURS = {"SYS-M100": (214, 40, 40), "SYS-55": (236, 96, 40), "BASICS": (160, 160, 166)}
+FAMILY_COLOURS = {"SYS-100M": (214, 40, 40), "SYS-55": (236, 96, 40), "BASICS": (160, 160, 166)}
 def family_colour(name):
     return FAMILY_COLOURS.get(name, (150, 150, 156))
 
@@ -93,7 +93,7 @@ def background(w=1280, h=628):
     for box in (FILTER, LIST, DETAIL):
         _rr(d, (box[0], box[1], box[0] + box[2], box[1] + box[3]), 10, fill=studio.PANEL, line=studio.LINE)
     x0 = FILTER[0] + 20
-    _tx(d, x0, FILTER[1] + 22, "FAMILY", "SemiBold", 14, studio.MUTED)
+    _tx(d, x0, FILTER[1] + 22, "SERIES", "SemiBold", 14, studio.MUTED)
     _hair(d, x0, type_y() - 14, FILTER[0] + FILTER[2] - 20)
     _tx(d, x0, type_y(), "TYPE", "SemiBold", 14, studio.MUTED)
     for (x, y, rw, rh), name in zip(type_rows(), ("All types",) + tuple(t.capitalize() for t in TYPES)):

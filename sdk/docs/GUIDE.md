@@ -14,17 +14,17 @@ Three small things, plus one line that lists it:
 | **Q-Links** | `tools/pack.py` | Which controls the MPC's 16 Q-Link knobs take when the card is touched. |
 | **Entry** | `src/cm/entries.h` | One line: id, name, categories, description, and how to make it. |
 
-A group of modules is a **pack** (a family): `pack.json` says who made it and under what licence.
+A group of modules is a **pack** (a series): `pack.json` says who made it and under what licence.
 
 ## 1. Start a pack
 
 ```sh
-sdk/tools/new_pack.sh my-pack "MY FAMILY" "Your name"     # a folder ./my-pack/ with two working modules
+sdk/tools/new_pack.sh my-pack "MY SERIES" "Your name"     # a folder ./my-pack/ with two working modules
 python3 sdk/tools/modcheck.py my-pack --update-lock        # builds, checks, writes modules.lock
 python3 sdk/tools/preview_cards.py my-pack                 # my-pack/build/sdk/cards/cards.png
 ```
 
-`my-pack/` now holds the ATTEN and LFO example modules under your family's name. Keep them as models while you write your own, then delete them (their lines in `entries.h`, `cards.py`, `pack.py`, and `modules.lock`).
+`my-pack/` now holds the ATTEN and LFO example modules under your series' name. Keep them as models while you write your own, then delete them (their lines in `entries.h`, `cards.py`, `pack.py`, and `modules.lock`).
 
 ## 2. Write the engine
 
@@ -64,10 +64,10 @@ Things to know (each is in CONTRACT.md):
 
 ## 3. Register it
 
-In `src/cm/entries.h`, add the header and one entry (the id is permanent: `<family>.<module>`):
+In `src/cm/entries.h`, add the header and one entry (the id is permanent: `<series>.<module>`):
 
 ```cpp
-{"my-family.mymod", "MYMOD", "filters", "A ONE-LINE DESCRIPTION", []() -> std::unique_ptr<Module> { return std::make_unique<MyModule>(); }},
+{"my-series.mymod", "MYMOD", "filters", "A ONE-LINE DESCRIPTION", []() -> std::unique_ptr<Module> { return std::make_unique<MyModule>(); }},
 ```
 
 Categories: `oscillators filters amplifiers envelopes modulators utilities sequencers effects` (one or more, comma separated). The description is for the picker: 31 characters at most.

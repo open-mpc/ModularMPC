@@ -26,7 +26,7 @@ constexpr int kMaxControls = 32, kMaxJacks = 48, kMaxLamps = 16;  // what a card
 constexpr size_t kMaxName = 24, kMaxDesc = 31, kMaxId = 40;       // a label, the picker's line (the MPC shows 31 characters), an id
 constexpr double kHostRate = 48000;                               // the rack runs at the host's rate times oversample()
 constexpr double kTypicalBound = 30, kExtremeBound = 100;         // volts: outputs with +-5 V in; with +-12 V in (finite, no blow-up)
-constexpr double kWarnPercent = 1.0, kFailPercent = 5.0;          // CPU of one core per module at the PC's speed (SYS-M100's heaviest circuit model: 3.4)
+constexpr double kWarnPercent = 1.0, kFailPercent = 5.0;          // CPU of one core per module at the PC's speed (SYS-100M's heaviest circuit model: 3.4)
 constexpr double kDenormalRatio = 10;                             // silence after a burst may cost this much more per tick before it fails
 const char *kCategories[] = {"oscillators", "filters", "amplifiers", "envelopes", "modulators", "utilities", "sequencers", "effects"};
 
@@ -167,7 +167,7 @@ void testEntry(const cm::Entry &e, std::set<std::string> &ids, std::set<std::str
 	const std::string type = m.type();
 
 	// ---- the entry ----------------------------------------------------------------------------------------------------------------
-	report(idValid(id), id, "id is <family>.<module>: lowercase letters, digits, _ and -, one dot", "(got '" + id + "')");
+	report(idValid(id), id, "id is <series>.<module>: lowercase letters, digits, _ and -, one dot", "(got '" + id + "')");
 	report(ids.insert(id).second, id, "id is unique in the pack");
 	report(type == e.type, id, "type() equals the entry's type", "(" + type + " vs " + e.type + ")");
 	report(types.insert(type).second, id, "type is unique in the pack", type);

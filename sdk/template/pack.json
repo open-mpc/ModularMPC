@@ -1,6 +1,6 @@
 {
   "pack": "example",
-  "family": "EXAMPLE",
+  "series": "EXAMPLE",
   "add": "addExample",
   "entries": "cm/entries.h",
   "author": "Your name or handle",

@@ -1,7 +1,7 @@
-"""What makes the cards this family's (core/tools/make_skin.py reads it): names and the Q-Link layouts."""
+"""What makes the cards this series' (core/tools/make_skin.py reads it): names and the Q-Link layouts."""
 from cards import PX, UNIT_PX
 
-NAME = "EXAMPLE"                        # the family name printed on every panel (no trademarks: sdk/docs/CONTRACT.md 6)
+NAME = "EXAMPLE"                        # the series name printed on every panel (no trademarks: sdk/docs/CONTRACT.md 6)
 UNIT = UNIT_PX
 THEME = "studio"                        # the rack's own parts (core/tools/studio.py)
 CARD_STYLE = "studio"                   # and the cards: drawn in the theme, a type colour each

@@ -1,4 +1,4 @@
-// SYS-M100: a modular synthesizer after the System 100M. The circuit models are in src/cm, the identity and first patch in
+// SYS-100M: a modular synthesizer after the System 100M. The circuit models are in src/cm, the identity and first patch in
 // src/pack.h, the rack and the plugin itself in ../core.
 #include "pack.h"
 #include "../../core/src/rack_plugin.h"

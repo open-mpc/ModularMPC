@@ -57,16 +57,16 @@ int main(int argc, char **argv)
 	check("the page's parameters exist", prm::k_md_sel >= 0 && lay::kMdRows == 7);
 	check("the allowance: all 43 types installed", has(text("md_t_allow"), "43 of 64 types"), text("md_t_allow"));
 	check("the bar follows", num("md_bar") == 43);
-	check("rows use the common abbreviations; a long one is cut at 31", text("md_name0") == "110 - VCO, VCF and VCA" && text("md_t_title") == "110 - VCO, VCF and VCA" && text("md_name1") == "112 - Dual VCO" && text("md_name6") == "140 - Dual Envelope...", text("md_name0"));
-	check("its meta line: family, type, width", text("md_meta0") == "SYS-M100 / Oscillators / 3 u", text("md_meta0"));
-	check("the first module is selected and described", num("md_sel") == 1 && has(text("md_t_title"), "110 - VCO") && has(text("md_t_text0"), "complete voice"), text("md_t_title"));
+	check("rows use the common abbreviations; a long one is cut at 31", text("md_name0") == "110 - VCO, VCF and VCA" && text("md_t_title") == "110 - VCO, VCF and VCA" && text("md_name1") == "112 - Dual VCO" && text("md_name6") == "140 - Dual envelope...", text("md_name0"));
+	check("its meta line: series, type, width", text("md_meta0") == "SYS-100M / Oscillators / 3 u", text("md_meta0"));
+	check("the first module is selected and described", num("md_sel") == 1 && has(text("md_t_title"), "110 - VCO") && has(text("md_t_text1"), "complete voice"), text("md_t_title"));
 	check("its action is Remove", text("md_t_act_txt") == "Remove", text("md_t_act_txt"));
-	check("the family list: All, then each family with a count", text("md_fname0") == "All families" && text("md_fname1") == "SYS-M100" && text("md_fcnt1") == "21" && text("md_fname2") == "BASICS" && text("md_fname3") == "SYS-55", text("md_fname1") + " " + text("md_fcnt1"));
+	check("the series list: All, then each series with a count", text("md_fname0") == "All series" && text("md_fname1") == "SYS-100M" && text("md_fcnt1") == "21" && text("md_fname2") == "BASICS" && text("md_fname3") == "SYS-55", text("md_fname1") + " " + text("md_fcnt1"));
 	check("the type counts", text("md_tcnt0") == "43" && text("md_tcnt2") == "9", text("md_tcnt2"));
 
 	// filters: family, then type
 	setInt("md_fam", 2);
-	check("family BASICS: its first module", has(text("md_name0"), "KEYS - Poly MIDI to CV"), text("md_name0"));
+	check("series BASICS: its first module", has(text("md_name0"), "KEYS - Poly MIDI to CV"), text("md_name0"));
 	check("and a page of six", text("md_t_page") == "1 / 1" && text("md_name5") != "" && text("md_name6") == "", text("md_t_page"));
 	setInt("md_fam", 0);
 	setInt("md_type", 2);

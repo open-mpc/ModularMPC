@@ -2,10 +2,10 @@
 """modcheck: everything that decides whether a pack of modules will behave in ModularMPC, without a device.
 
     python3 sdk/tools/modcheck.py <pack folder> [--update-lock] [--budget PERCENT] [--skip-run]
-    python3 sdk/tools/modcheck.py --add addSysm100 --entries cm/entries.h sysm-100        (a pack without a pack.json: its registry function)
+    python3 sdk/tools/modcheck.py --add addSysm100 --entries cm/entries.h sys-100m        (a pack without a pack.json: its registry function)
 
 What it does, in order (each is a rule of sdk/docs/CONTRACT.md):
-  1. pack.json: the manifest (family, author, licence, third-party code).
+  1. pack.json: the manifest (series, author, licence, third-party code).
   2. builds sdk/tools/conform.cpp against the pack's registry and runs it: names, limits, finite and bounded outputs, determinism,
      reset, sample rates, lamps, CPU, denormals (CONTRACT 1, 3, 4).
   3. names against the catalogue (modular/store/store.json): ids and types may not repeat another pack's (CONTRACT 2).
@@ -55,8 +55,8 @@ def manifest(pack, args):
         m["add"] = args.add
     if args.entries:
         m["entries"] = args.entries
-    for k in ("pack", "family", "add", "entries", "author", "licence"):
-        if not m.get(k) and not (k in ("pack", "family", "author", "licence") and args.add):
+    for k in ("pack", "series", "add", "entries", "author", "licence"):
+        if not m.get(k) and not (k in ("pack", "series", "author", "licence") and args.add):
             fail("pack.json lacks '%s'" % k)
     if m.get("licence") and m["licence"] not in ALLOWED_LICENCES:
         fail("licence '%s' is not one this AGPL-3.0 project can take (allowed: %s)" % (m["licence"], ", ".join(sorted(ALLOWED_LICENCES))))
@@ -68,10 +68,10 @@ def manifest(pack, args):
             fail("third-party code '%s' is under '%s', which this project cannot take" % (t.get("name"), t["licence"]))
     if m.get("pack") and not re.fullmatch(r"[a-z0-9][a-z0-9-]*", m["pack"]):
         fail("pack name '%s' must be lowercase letters, digits and hyphens" % m["pack"])
-    if m.get("family") and any(b in m["family"].lower() + " " for b in BRANDS):
-        warn("family name '%s' looks like a trade name: no trademarks in names (CONTRACT 6)" % m["family"])
+    if m.get("series") and any(b in m["series"].lower() + " " for b in BRANDS):
+        warn("series name '%s' looks like a trade name: no trademarks in names (CONTRACT 6)" % m["series"])
     if not fails:
-        ok("manifest: %s by %s, %s" % (m.get("family", "?"), m.get("author", "?"), m.get("licence", "?")))
+        ok("manifest: %s by %s, %s" % (m.get("series", "?"), m.get("author", "?"), m.get("licence", "?")))
     return m
 
 # ---- 2. build and run conform -------------------------------------------------------------------------------------------------------

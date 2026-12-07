@@ -1,7 +1,7 @@
 # Review checklist (2026-12-07)
 
 Everything built and installed that still needs your eyes, in the order that is quickest to go through. ModularMPC on the Live III is the build of
-commit `2031a77` (its code is `805d540`); SYS-M100 and SYS-55 are older builds. **After any install, remove the plugin from its track and add it again.**
+commit `2031a77` (its code is `805d540`); SYS-100M and SYS-55 are older builds. **After any install, remove the plugin from its track and add it again.**
 For each item: fine, or say what is wrong (what you tapped, what you saw, what you expected). A screenshot helps most for layout.
 
 ## 1. ModularMPC: the bottom row and the Actions menu
@@ -26,9 +26,9 @@ For each item: fine, or say what is wrong (what you tapped, what you saw, what y
 
 ## 4. ModularMPC: MODULES tab
 - [ ] Opens without a long wait; switching tabs does not lag. (Skin is about 27 MB, 6,700 widgets.)
-- [ ] Rows show "110 - VCO, VCF and VCA" style names, family / type / width underneath, a type colour square at the left, a state dot at the right.
+- [ ] Rows show "110 - VCO, VCF and VCA" style names, series / type / width underneath, a type colour square at the left, a state dot at the right.
 - [ ] The first row is selected on opening; the detail pane shows the card picture, full name, sentence, controls, inputs, outputs.
-- [ ] Chips (All, Installed, Available, In rack, Queued) have their words and filter the list; the Family and Type lists on the left filter and show counts.
+- [ ] Chips (All, Installed, Available, In rack, Queued) have their words and filter the list; the Series and Type lists on the left filter and show counts.
 - [ ] The allowance reads "43 of 64 types - 21 free" with a bar.
 - [ ] Install / Remove queues a change (row mark, "1 change waiting"); Keep or Cancel undoes it; Clear queue empties it.
 - [ ] **Apply and re-skin** (top right): after it, "Re-add the plugin on its track"; after re-adding, the removed module is gone from the picker.
@@ -37,12 +37,12 @@ For each item: fine, or say what is wrong (what you tapped, what you saw, what y
 
 ## 5. ModularMPC: module picker
 - [ ] Tapping an empty slot opens the picker: card panel, header "Choose a module", pill chips for filters, outlined Prev / Next and close.
-- [ ] Module tiles keep each family's own look (decision below).
+- [ ] Module tiles keep each series' own look (decision below).
 
-## 6. SYS-55 and SYS-M100 (family plugins)
+## 6. SYS-55 and SYS-100M (series plugins)
 - [ ] SYS-55: knobs and text are readable and operable (knobs at least 13 mm, text at least 2 mm); the widened cards (902, 911, 995, 911A, MIDI-CV, 907, 914, 960) fit.
-- [ ] SYS-55 and SYS-M100 MIDI-CV: the REFERENCE switch (C2 / C4) is there and moves the pitch two octaves.
-- [ ] SYS-M100 shows under that name in the plugin list (MPC was restarted).
+- [ ] SYS-55 and SYS-100M MIDI-CV: the REFERENCE switch (C2 / C4) is there and moves the pitch two octaves.
+- [ ] SYS-100M shows under that name in the plugin list (MPC was restarted).
 
 ## 7. Known and open
 - [ ] MPC's own large value overlay (shows `v1_c01 0.394`): what exactly opens it, and is it a problem? It has no close control.
@@ -55,7 +55,7 @@ Remove them when done: select, Delete (twice). Stress B is starred, so it is lis
   note (checked on the PC through the same Load path: peak 0.17). If you hear nothing, tell me; I could not confirm a played note on the device
   (the remote driver's MIDI does not reach the track; a pad hold registered only once).
 - **B drones quietly** without a note (it is a wiring and load test, not a voice).
-- **A, full rack:** 24 small modules from all three families in all 24 places, 24 cables (the most that get a number).
+- **A, full rack:** 24 small modules from all three series in all 24 places, 24 cables (the most that get a number).
 - **B, big cards:** 12 dense cards (110, 112, 121, 130, 140, 150, 172, 182, 132, 131, 165, 173), 48 cables: 24 get numbers, 24 do not.
 - [ ] Load time of each preset, and tab switching RACK <-> SETTINGS <-> MODULES with each loaded (measured: RACK 1.2 s, the others 0.5 s with B).
 - [ ] Scrolling the rack across the modules (the arrows at the bottom): smooth, or stuttering?
@@ -66,11 +66,11 @@ Remove them when done: select, Delete (twice). Stress B is starred, so it is lis
 Make more with `python3 tests/stress/make_stress.py` (edit the lists at the top).
 
 ## Done for you on the device (2026-12-07, by the remote driver; so no need to repeat)
-- Stress A and B load without freezing; presets select and Load; the Modules page selects rows, families and types in 0 to 3 ms; the Actions menu opens and shows the CPU line.
+- Stress A and B load without freezing; presets select and Load; the Modules page selects rows, series and types in 0 to 3 ms; the Actions menu opens and shows the CPU line.
 - Still for you: how it feels (sizes, taps, scrolling), the Modules page's text size, and the cable behaviour with a big patch in your hands.
 
 ## Decisions for you
-1. Should the module tiles in the picker also use the new kit (flat cards), or keep each family's look?
+1. Should the module tiles in the picker also use the new kit (flat cards), or keep each series' look?
 2. Should Patching (Drag / Tap / Both) stay in SETTINGS, or move into the Actions menu?
 3. Modules page: should **Update** be automatic or manual when downloads exist? Do packs count against the 64 as their modules (the design says yes)?
 4. Search on the Modules page, and a Manual button per module: build now, or after downloads?

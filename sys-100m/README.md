@@ -1,9 +1,8 @@
-# SYS-M100
+# SYS-100M
 
 A patchable modular synthesizer for Akai MPC OS standalone devices, modelled circuit by circuit from the 1980s Roland System 100M
 service notes. A 24-slot rack, 21 module types, real patch cables on the touchscreen, Q-Links that follow whichever section you
-tap, and MPC presets. (Named SYSM-100 until 2026-12-06: the folder `sysm-100/`, the uid and the module ids `sysm100.*` keep
-that spelling, so saved patches still load.)
+tap, and MPC presets. (Named SYSM-100, then SYS-M100, until 2026-12-07. The module ids `sysm100.*` and the uid keep the old spelling, so saved patches still load.)
 
 ![The rack as it starts: MIDI-CV, the 110 voice and an envelope / LFO](docs/img/rack.jpg)
 
@@ -32,14 +31,14 @@ Version 0.1.0, in development.
 
 Needs an MPC OS version that loads plugins from `VST2 Plugins` folders. The preset files need the newer OS with MPC preset support.
 
-1. Build (see [Building](#building)). The result is the folder `build/sd88me - VST - SYS-M100/`.
+1. Build (see [Building](#building)). The result is the folder `build/sd88me - VST - SYS-100M/`.
 2. Copy that folder into `VST2 Plugins/` on one of the device's drives, or use the SDK's installer:
-   `python3 $SDK/tools/mpc_remote.py <device> --drive <n> update "build/sd88me - VST - SYS-M100"`
+   `python3 $SDK/tools/mpc_remote.py <device> --drive <n> update "build/sd88me - VST - SYS-100M"`
 3. A first install needs MPC restarted. After an update, removing the plugin from its track and adding it again is enough.
 
 ## Quick start
 
-Load SYS-M100 on a plugin track and play. The starting patch is one voice that needs no other setup:
+Load SYS-100M on a plugin track and play. The starting patch is one voice that needs no other setup:
 
 | Slot | Module | Job |
 | --- | --- | --- |
@@ -322,11 +321,11 @@ Without the renders, the skin falls back to flat artwork. `./build.sh` also rewr
 | Path | Contents |
 | --- | --- |
 | `src/cm/` | the engine: one header per module and the circuit parts they share (`rack.h`, `module.h`, `midicv.h`, `output.h` forward to the core). No MPC dependency |
-| `src/pack.h`, `src/CentumPlugin.cpp` | what makes the shared rack plugin SYS-M100: identity and first patch |
+| `src/pack.h`, `src/CentumPlugin.cpp` | what makes the shared rack plugin SYS-100M: identity and first patch |
 | `tools/cards.py` | every module's panel layout, in millimetres |
 | `tools/pack.py` | names, descriptions and Q-Link layouts |
 | `tools/factory_presets.h` | the factory bank |
-| [`../core/`](../core/README.md) | shared with other families: rack, plugin (patching, scrolling, Q-Links, state, presets), skin builder and renders |
+| [`../core/`](../core/README.md) | shared with other series: rack, plugin (patching, scrolling, Q-Links, state, presets), skin builder and renders |
 
 ## Licence and credits
 

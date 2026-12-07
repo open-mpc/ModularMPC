@@ -1,7 +1,7 @@
 # The shared rack core
 
-Everything a module family's plugin needs apart from its modules. How families' cables agree (volts, pitch, gates, where
-0 V is): [`SIGNALS.md`](SIGNALS.md). A **pack** is a folder (the first is [`../sysm-100`](../sysm-100)):
+Everything a module series' plugin needs apart from its modules. How series' cables agree (volts, pitch, gates, where
+0 V is): [`SIGNALS.md`](SIGNALS.md). A **pack** is a folder (the first is [`../sys-100m`](../sys-100m)):
 
 | In the pack | What |
 | --- | --- |
@@ -53,14 +53,14 @@ A module that is not installed leaves its slot **Missing**: its width, settings 
 show a "missing module" plate, the status line names it, and choosing another module or Empty replaces it.
 
 ## Profiles
-`tools/pack.py`'s `PROFILE` is a family plugin's own table. `make_skin.py`'s `RACK` is the combined rack's: 64 places, 32
+`tools/pack.py`'s `PROFILE` is a series plugin's own table. `make_skin.py`'s `RACK` is the combined rack's: 64 places, 32
 controls, 48 jacks and 16 lamps per module, so its parameters are the same whatever is installed, and cards of 3 units or more
 start only on whole-unit columns (a free half column goes before them). `RACK_PROFILE=1 [INSTALLED=id,...] GEN=<dir>` builds a
 pack that way; `tests/rack.sh` (run in a pack's folder after its build) checks it. Cable ends are saved as slot x jacks-per-module
 + jack, so a profile's bounds must never change once saves exist.
 
-The rack profile's picker is paged: one set of widgets with filters by family and type (`pk_view`: the page shown, `pk_pick`:
-the choice for the column in `ui_open`). Families keep one page per column. A pack whose build needs open-source modules sources
+The rack profile's picker is paged: one set of widgets with filters by series and type (`pk_view`: the page shown, `pk_pick`:
+the choice for the column in `ui_open`). Series keep one page per column. A pack whose build needs open-source modules sources
 `tools/stage.sh` (see [`../modular/build.sh`](../modular/build.sh)); the combined plugin takes each pack's `src/cm/entries.h`,
 `tools/cards.py` and `tools/pack.py`.
 

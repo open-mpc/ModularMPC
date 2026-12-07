@@ -1,4 +1,4 @@
-// What makes this plugin SYS-M100: identity, its modules and the patch a new instance holds.
+// What makes this plugin SYS-100M: identity, its modules and the patch a new instance holds.
 #pragma once
 #include <vector>
 
@@ -7,7 +7,7 @@
 
 namespace pack {
 
-constexpr const char *kName = "SYS-M100", *kVendor = "sd88me", *kUid = "CnM1";
+constexpr const char *kName = "SYS-100M", *kVendor = "sd88me", *kUid = "CnM1";
 constexpr const char *kLog = "centum.log";
 constexpr const char *kState = "centum1;"; // the extra state's first bytes (the plugin's working name: saved projects hold it)
 

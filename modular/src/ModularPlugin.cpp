@@ -1,4 +1,4 @@
-// ModularMPC: one rack for every pack's modules (../core, ../sysm-100, ../basics).
+// ModularMPC: one rack for every pack's modules (../core, ../sys-100m, ../basics).
 #include "pack.h"
 #include "../../core/src/rack_plugin.h"
 

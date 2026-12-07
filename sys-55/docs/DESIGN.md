@@ -32,10 +32,10 @@ shifter (see `circuit.md`).
 ## No wiring inside
 Nothing is normalled except the keyboard bus (bottom row): as on the originals, every signal is a cable. The first patch (and each
 factory preset) therefore carries its cables: MIDI-CV -> 921 and 904A, the gate -> 911, 921 -> 904A -> 902, the 911 -> 904A and 902.
-This is a difference from SYS-M100 (the 100M's modules have normals) and means a user needs to patch to hear anything; the
+This is a difference from SYS-100M (the 100M's modules have normals) and means a user needs to patch to hear anything; the
 picker and "cables" settings of the rack carry that.
 
 ## In the combined plugin
-Every module has an id (`sys55.*`), a category and a description (`src/cm/entries.h`), so the picker lists SYS-55 as a family
-by itself. Pitch convention: MIDI-CV is 0 V at C2 (as SYS-M100's), BASICS' KEYS 0 V at C4: retune across families (documented in
+Every module has an id (`sys55.*`), a category and a description (`src/cm/entries.h`), so the picker lists SYS-55 as a series
+by itself. Pitch convention: MIDI-CV is 0 V at C2 (as SYS-100M's), BASICS' KEYS 0 V at C4: retune across series (documented in
 `../modular/README.md`).

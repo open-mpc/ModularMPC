@@ -1,7 +1,7 @@
 // The factory presets: MPC preset files (.xpl) written from the plugin's own fresh state. The SDK's presets.json carries parameter
 // values only, and a patch is also its cables (the extra state), so the files are made here instead.
 //   (in a pack folder) g++ -std=c++17 -O1 -I $SDK/framework -I src -I ../core/src -I tools ../core/tools/gen_presets.cpp -o build/gen_presets -ldl
-//   ./build/gen_presets build/native/sysm-100.so "build/sd88me - VST - SYS-M100/Presets"
+//   ./build/gen_presets build/native/sys-100m.so "build/sd88me - VST - SYS-100M/Presets"
 #include <dlfcn.h>
 #include <cmath>
 #include <cstdio>

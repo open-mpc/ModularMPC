@@ -3,7 +3,7 @@
 #include <string>
 
 #define bank sysmBank
-#include "../../sysm-100/tools/factory_presets.h"
+#include "../../sys-100m/tools/factory_presets.h"
 #undef bank
 #define bank basicsBank
 #include "../../basics/tools/factory_presets.h"
@@ -24,7 +24,7 @@ std::vector<Preset> bank()
 			p.folder = "Basics";
 	const std::vector<Preset> s = sysmBank();
 	b.insert(b.end(), s.begin(), s.end());
-	static std::vector<std::string> folders; // SYS-55's under folders of their own (its names repeat SYS-M100's: Squelch, Pulse Sub)
+	static std::vector<std::string> folders; // SYS-55's under folders of their own (its names repeat SYS-100M's: Squelch, Pulse Sub)
 	std::vector<Preset> g = sys55Bank();
 	folders.reserve(g.size());
 	for (Preset &p : g) {

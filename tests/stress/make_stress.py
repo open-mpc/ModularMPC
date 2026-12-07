@@ -3,8 +3,8 @@
 (modular/build/modules.txt and modular/store/store.json), so they follow the modules. The rack has 24 places (slots), one module in each,
 in order; a place left empty is drawn as a one-unit gap, so these fill places 1, 2, 3 ... with no gaps.
 
-  A  "Stress A full rack":    24 small modules (SYS-M100, SYS-55 and open-source families), 24 cables; play a note: KEYS > VCO > VCF > VCA sounds
-  B  "Stress B big cards":    12 dense cards (the big SYS-M100 ones and the sequencers), 48 cables (past the 24 numbers, so tags run out)
+  A  "Stress A full rack":    24 small modules (SYS-100M, SYS-55 and open-source families), 24 cables; play a note: KEYS > VCO > VCF > VCA sounds
+  B  "Stress B big cards":    12 dense cards (the big SYS-100M ones and the sequencers), 48 cables (past the 24 numbers, so tags run out)
 
   python3 tests/stress/make_stress.py [out dir]      then copy the .xpl files to <drive>/MPC Documents/Plugin Presets/Instruments/<plugin folder>/
 """

@@ -34,9 +34,9 @@ int main(int argc, char **argv)
 	check("the allowance is 40 here and 3 over", m.free() == -3);
 
 	for (const mm::Module &x : m.modules())
-		if (x.family != "SYS-M100" && x.installed) m.queueRemove(x.id);
+		if (x.family != "SYS-100M" && x.installed) m.queueRemove(x.id);
 	int sys = 0;
-	for (const mm::Module &x : m.modules()) sys += x.family == "SYS-M100";
+	for (const mm::Module &x : m.modules()) sys += x.family == "SYS-100M";
 	check("removals queue", m.pending() == 43 - sys && m.afterCount() == sys);
 	check("apply writes the set", m.apply());
 	check("the installed count follows", m.installedCount() == sys && m.pending() == 0 && m.needsReadd());

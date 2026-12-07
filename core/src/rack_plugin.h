@@ -5,7 +5,7 @@
 // s<nn>_module and s<nn>_c01... The RACK tab shows 8 half-unit columns from the slot `scroll` on, above the fixed bottom row
 // (output and keyboard bus: engine slot 24). The skin's controls and jacks are bound to "view" parameters (v<k>_*) that the
 // plugin keeps in step with what is on screen. Cables live in the extra state. Patching: a full-page XYPad under the controls is
-// the touch pad (drag a plug, or tap two jacks; hold a plug at a side to scroll), as proven in Patch Lab (sysm-100/spike/).
+// the touch pad (drag a plug, or tap two jacks; hold a plug at a side to scroll), as proven in Patch Lab (sys-100m/spike/).
 // Q-Links: q01..q16 follow the module section last tapped; numbered badges (pucks placed from here) show which is which.
 #pragma once
 #include "mpc_plugin.h"

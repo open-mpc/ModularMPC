@@ -1,4 +1,4 @@
-# SYS-M100 (was Centum-M) handoff (2026-12-05)
+# SYS-100M (was Centum-M) handoff (2026-12-05)
 
 **2026-12-05: split into `../core` and this pack** (see `../core/README.md`). Older sections below name files at their old
 places: `CentumPlugin.cpp` is now `core/src/rack_plugin.h`; `make_skin.py`, `draw.py`, `audit.py`, `preview_skin.py`,
@@ -77,7 +77,7 @@ bit bigger; check every panel for clashes; Q-Links next.
 - Device verdict: size usable, tile picker and patching work, lighting OK, page response not bad.
 - Fixed (offline tested only): full cables drawn behind knobs (now over the controls while CABLES / MAP / a lifted plug; knobs not
   touchable then; hidden param `pview` + a second touch pad); tails mixed with full cables (bead pool 128 per colour, no fallback).
-- Renamed to SYS-M100 (uid CnM1 kept, folder "sd88me - VST - SYS-M100"; old folder moved aside on the Live III). The name is close
+- Renamed to SYS-100M (uid CnM1 kept, folder "sd88me - VST - SYS-100M"; old folder moved aside on the Live III). The name is close
   to Roland's: revisit before publishing.
 - Empty positions render as the open case (rails, black inside, supply wiring), 3 variants.
 - Proposed, waiting for the user: half-unit widths (MIDI-CV one CV / gate pair, poly via an expander); a 191J-style bottom row with
@@ -89,7 +89,7 @@ Read `docs/DESIGN.md` first (design plus the device results so far). This file i
 
 ## State
 
-- Repo: `~/ModularMPC`; SYS-M100 lives in its `sysm-100/` folder (2026-12-05), and every path and command in this file is
+- Repo: `~/ModularMPC`; SYS-100M lives in its `sys-100m/` folder (2026-12-05), and every path and command in this file is
   relative to that folder. Pushed to the **private** GitHub repo `sd88me/ModularMPC` (2026-12-05; renamed twice). Not to be made public
   (preview SDK material, name). `README.md` is the user manual; its pictures: `./tools/screenshots.sh`.
 - Name: **Centum-M** (user, "for now"). Never "System-100M" or the Roland logo on panels or in names.

@@ -1,7 +1,7 @@
-"""What makes the skin SYS-M100's (core/tools/make_skin.py imports this and cards.py): names, descriptions, Q-Link layouts."""
+"""What makes the skin SYS-100M's (core/tools/make_skin.py imports this and cards.py): names, descriptions, Q-Link layouts."""
 from cards import CARDS, PX, UNIT_PX
 
-NAME = "SYS-M100"                       # printed on every panel
+NAME = "SYS-100M"                       # printed on every panel
 UNIT = UNIT_PX
 PICKER_TILE = "100m"                    # in a combined rack's picker: the grey plate and cream buttons of this plugin
 # this plugin's own table: a place per module, bounds that fit its largest card (core/tools/make_skin.py RACK: the combined one's)

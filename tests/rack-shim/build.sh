@@ -7,7 +7,7 @@ C=../../core/rack-compat
 $C/fetch.sh
 mkdir -p build
 R=$C/build/Rack
-INC="-I$C/stand-ins -I$C/build/inc -I$R/include -I../../sysm-100/src"
+INC="-I$C/stand-ins -I$C/build/inc -I$R/include -I../../sys-100m/src"
 for d in nanovg/src nanosvg/src simde glfw/include pffft speexdsp/include filesystem/include oui-blendish osdialog fuzzysearchdatabase/src rtaudio rtmidi tinyexpr; do
 	INC="$INC -I$R/dep/$d"
 done

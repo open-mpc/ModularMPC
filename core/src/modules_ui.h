@@ -104,9 +104,8 @@ private:
 	mutable std::mutex m_mu;
 	std::atomic<bool> m_changed{false};
 
-	static std::string titleCase(const std::string &s)
+	static std::string sentenceCase(const std::string &s)
 	{
-		static const char *small[] = {"a", "an", "and", "of", "to", "the", "or", "on", "in", "for"};
 		std::string out, word;
 		bool first = true;
 		auto flush = [&] {
@@ -115,11 +114,9 @@ private:
 			for (char c : word) if (std::isalpha(static_cast<unsigned char>(c))) { anyLetter = true; allCaps = allCaps && std::isupper(static_cast<unsigned char>(c)); }
 			std::string w = word;
 			bool keep = anyLetter && allCaps && w.size() > 1;
-			bool isSmall = false;
-			for (const char *sm : small) if (w == sm) isSmall = true;
 			if (!keep) {
 				for (char &c : w) c = char(std::tolower(static_cast<unsigned char>(c)));
-				if (first || !isSmall) w[0] = char(std::toupper(static_cast<unsigned char>(w[0])));
+				if (first) w[0] = char(std::toupper(static_cast<unsigned char>(w[0])));   // sentence case: only the first word; acronyms (all capitals) stay
 			}
 			if (!out.empty() && out.back() != ' ') out += ' ';
 			out += w;
@@ -277,7 +274,7 @@ private:
 			const mm::Module &m = *view[k];
 			m_page_ids.push_back(m.id);
 			if (m.id == m_selected) m_selRow = r + 1;
-			m_name[r] = fit(m.type + " - " + titleCase(abbreviate(m.name.empty() ? m.type : m.name)));
+			m_name[r] = fit(m.type + " - " + sentenceCase(abbreviate(m.name.empty() ? m.type : m.name)));
 			m_meta[r] = m.family + " / " + typeName(m) + " / " + units(m.units);
 			m_state[r] = m.installed ? (m.queued ? 3 : 1) : (m.queued ? 2 : 0);
 			const int ti = m.categories.empty() ? -1 : typeIndex(m.categories[0]);
@@ -285,7 +282,7 @@ private:
 		}
 		// the filter panel's counts
 		for (int i = 0; i < kFam; ++i) { m_fname[i].clear(); m_fcnt[i].clear(); m_fcol[i] = 0; }
-		m_fname[0] = "All families";
+		m_fname[0] = "All series";
 		m_fcnt[0] = std::to_string(m_mods.size());
 		for (size_t f = 0; f < fams.size() && f + 1 < size_t(kFam); ++f) {
 			m_fname[f + 1] = fams[f];
@@ -309,7 +306,7 @@ private:
 		m_thumb = 0;
 		if (sel) {
 			for (size_t i = 0; i < m_mods.size(); ++i) if (m_mods[i].id == sel->id) m_thumb = int(i) + 1;
-			const auto title = wrap(sel->type + " - " + titleCase(abbreviate(sel->name.empty() ? sel->type : sel->name)), 30, 2);
+			const auto title = wrap(sel->type + " - " + sentenceCase(abbreviate(sel->name.empty() ? sel->type : sel->name)), 30, 2);
 			t[kTitle] = title[0];
 			t[kTitle2] = title[1];
 			t[kSub] = fit(sel->family + " / " + typeName(*sel));

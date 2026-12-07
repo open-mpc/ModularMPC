@@ -19,7 +19,7 @@ used only to say what is modelled). No source file is in this repository: downlo
    175, 250, 350, 500, 700, 1000, 1400, 2000, 2800, 4000, 5600 Hz.
 
 Voltage conventions in the rack: audio about +-5 V, control 1 V per octave, gates +13.6 V / -0.96 V on the keyboard bus. Triggers the
-modules make are 5 V (the original RTL gives +3.6 V V-triggers; 5 V so that every family's inputs see them). The original's
+modules make are 5 V (the original RTL gives +3.6 V V-triggers; 5 V so that every series' inputs see them). The original's
 S-triggers (switch to ground) are plain gates here: a module that wants one takes a gate.
 
 ## Built (engine, tested offline: `tests/engine_test.cpp`)

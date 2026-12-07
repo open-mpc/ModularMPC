@@ -1,5 +1,5 @@
 ## Pack
-Name / family: 
+Name / series: 
 Modules (type, id, one sentence, what it is modelled on):
 
 ## Checks

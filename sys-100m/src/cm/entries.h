@@ -1,4 +1,4 @@
-// SYS-M100's modules: one entry each, in the order of its menu (append only). The id is what saved patches hold and never
+// SYS-100M's modules: one entry each, in the order of its menu (append only). The id is what saved patches hold and never
 // changes. OUTPUT and STRIP (the fixed bottom row) are not on the menu. Used by this plugin (all.h) and by ModularMPC.
 #pragma once
 

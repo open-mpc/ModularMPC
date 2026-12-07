@@ -18,14 +18,14 @@ SINGLES = tuple(s for p in _PACKS for s in p.SINGLES)
 SHORT = {k: v for p in _PACKS for k, v in p.SHORT.items()}
 
 def picker_style(t):
-    """A module's picker tile wears its family's looks (its pack.py PICKER_TILE)."""
+    """A module's picker tile wears its series' looks (its pack.py PICKER_TILE)."""
     return getattr(_OF[t], "PICKER_TILE", None) if t in _OF else None
 
 def card_style(t):
     return getattr(_OF[t], "CARD_STYLE", None) if t in _OF else None
 
 def card_art(t, items, units, px):
-    """A family that draws its own cards (SYS-55)."""
+    """A series that draws its own cards (SYS-55)."""
     f = getattr(_OF[t], "card_art", None) if t in _OF else None
     return f(t, items, units, px) if f else None
 
