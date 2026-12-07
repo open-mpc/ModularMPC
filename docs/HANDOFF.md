@@ -86,7 +86,9 @@ untested there (last full rebuild: commit `a1be1e4`).
      for By function goes under the segment (or in the Actions menu). Test: colour-assignment unit test per mode (deterministic for a seed; a cable
      moved to another jack keeps or takes the function colour as decided), then the device. Docs when built: the patching chapter and the website
      Features page (ring and cable colours).
-   Open for the user: the four function groups, and whether a mode change should recolour the cables already in the rack.
+   **Decided (user, 2026-12-07, "yes ok" to my suggestions):** the four function groups are **audio, CV, gate/trigger, and pitch/other**, and **changing the
+   mode recolours the cables already in the rack** (so the colour of a cable is derived from the mode and, for By function, from its output jack's kind; for Random
+   it is re-rolled once at the switch and then stored). Still open: the colour of each group, and the legend's place.
 3. **Modules page next steps:** search (the naming keyboard), the Manual button, downloads (catalog JSON, hash, resume), packs and a starter
    pack banner, the real CV/thumbnail cost per module.
 4. **Signals follow-ups** (`core/SIGNALS.md`): REFERENCE named on tiles and manuals; family presets set it; jack-kind tags and tinted rings.
