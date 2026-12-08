@@ -3,6 +3,16 @@
 A modular synthesizer plugin for Akai MPC OS standalone devices. This is the first beta. It needs **MPC OS 3.10.1 or later** and has been tested on an
 **MPC Live III** only. Save your project before you try it.
 
+## A note before you dive in
+
+This one is for the synth heads and the modular heads, the people who love to noodle: patch something odd, turn a knob, and lose an evening.
+
+It's inspired by VCV Rack and the others that made modular open to anyone with a computer. ModularMPC is built from the ground up around what the MPC already does well. You patch with your finger, the Q-Links follow whatever module you touch, and you play it from the pads.
+
+I see it as an ecosystem more than a single synth. There's the rack, the series that live in it, the presets people build with them, and an SDK so you can add modules of your own. Today it's 43 modules in three series. Where it goes next depends a lot on what you patch, ask for and build. Downloading modules from inside the plugin is on the way.
+
+Have a play, and tell me what you make.
+
 ## What you get
 
 - **A rack of up to 64 module places**, patched with real cables on the touchscreen. Drag a plug from a jack to a jack, or tap two jacks. Cables are numbered at both ends and coloured, and the jacks a cable can reach light up.
