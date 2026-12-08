@@ -46,7 +46,7 @@ figure{margin:18px 0}figure img{display:block;max-width:100%%;box-shadow:0 22px 
 .cta{margin-top:30px;display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
 .bleed{margin-left:calc(50%% - 50vw);margin-right:calc(50%% - 50vw)}
 .hero{text-align:center;padding:46px 0 44px;position:relative}.hero:before{content:'';position:absolute;inset:-36px calc(50%% - 50vw) -40px;background:radial-gradient(60%% 75%% at 50%% 18%%,#d3114530,transparent 70%%);z-index:-1}
-.hero h1{font-size:54px;line-height:1.08;letter-spacing:-.015em;margin:0 auto 18px;max-width:900px}.hero .lead{margin:0 auto}
+.hero h1{font-size:54px;line-height:1.08;letter-spacing:-.015em;margin:0 auto 18px;max-width:900px;text-wrap:balance}.hero .lead{margin:0 auto}
 .wall{overflow:hidden;background:#0d0c0e;padding:0;box-shadow:0 30px 60px #0008}
 .rail{height:22px;background:linear-gradient(#5b5a60,#37363a 45%%,#222124);position:relative}.rail:after{content:'';position:absolute;inset:7px 0;background:radial-gradient(circle,#0b0a0c 3.5px,#77767c 4.5px,transparent 5.5px) 0 50%%/64px 12px repeat-x}
 .lane{display:flex;width:max-content;animation:drift 150s linear infinite}.lane.back{animation-direction:reverse;animation-duration:180s}.wall:hover .lane{animation-play-state:paused}
