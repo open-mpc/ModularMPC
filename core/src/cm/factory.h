@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "output.h"
+#include "pack_host.h"
 #include "registry.h"
 
 namespace cm {
@@ -32,6 +33,7 @@ inline std::unique_ptr<Module> makeModule(const std::string &type)
 
 inline std::unique_ptr<Module> makeById(const std::string &id)
 {
+	if (auto m = makeFromPack(id)) return m; // (module packs, pack_host.h: a pack's module takes a built-in one's place)
 	for (const Entry &e : registry())
 		if (id == e.id)
 			return e.make();

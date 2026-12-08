@@ -148,6 +148,7 @@ class RackPlugin : public mpc::Plugin {
 public:
 	RackPlugin() : mpc::Plugin(makeInfo())
 	{
+		cm::loadPacks(mpc::detail::computePluginFolder());
 		loadRackset(mpc::detail::computePluginFolder());
 		for (int i = 0; i < prm::kNum; ++i) {
 			const prm::Def &d = prm::kDefs[i];
@@ -178,6 +179,7 @@ public:
 		logPath_ = mpc::detail::computePluginFolder() + std::string("/") + pack::kLog;
 		log_ = std::fopen(logPath_.c_str(), "w");
 		t0_ = nowMs();
+		for (const std::string &line : cm::packs().log) logf("%s", line.c_str());
 		defaultPatch();
 		initPresets();
 		worker_ = std::thread(&RackPlugin::workerMain, this);
@@ -1872,6 +1874,7 @@ private:
 				++displayCalls_;
 				requestDisplayUpdate();
 			}
+			if (!packSaid_ && cm::packs().audio.load()) { packSaid_ = true; logf("pack audio: a module from a pack is running"); }
 			if (now - lastBeat_ >= 5000) { // a heartbeat in the log, only when something happened: what the host was told, and whether audio still runs
 				lastBeat_ = now;
 				const long long b = blocks_.load(std::memory_order_relaxed);
@@ -1912,6 +1915,7 @@ private:
 	std::atomic<int> clearTaps_{0}, clearModsTaps_{0}, undoTaps_{0}, redoTaps_{0};
 	static constexpr long long kClearArmMs = 4000;
 	long long clearArmedAt_ = 0;   // (worker thread) Clear modules was tapped once
+	bool packSaid_ = false;
 	std::thread::id workerId_;
 	float paceTokens_ = 0.f;
 	long long paceAt_ = 0;

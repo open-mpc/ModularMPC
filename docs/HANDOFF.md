@@ -1,55 +1,39 @@
-# ModularMPC: plan and handoff (updated 2026-12-07, evening)
+# ModularMPC: plan and handoff (updated 2026-12-09)
 
 Start here to resume ModularMPC work. SYS-100M's own state and history: [`sys-100m/docs/HANDOFF.md`](../sys-100m/docs/HANDOFF.md).
 
-## Beta 0.9.0-beta.1 and where the plan stands (2026-12-07)
-**Done and in the repo:** the combined plugin (43 modules, 3 series), module store and Modules page (Apply and re-skin), factory presets with User/Factory chips,
-the SDK (template, `modcheck`, `conform`, card preview, 19-defect selftest), the website (landing, Features with The interface, Modules with 43 real card pictures,
-Manual, Build), the SYS-100M rename, descriptions as circuit models, "series" wording.
-**Beta package:** `cd modular && ./build.sh test && ./release.sh 0.9.0-beta.1` -> `dist/ModularMPC-0.9.0-beta.1.zip` (+ `SHA256SUMS`; zip holds the plugin folder,
-LICENSE, NOTICE.md, INSTALL.txt). Release text: `docs/RELEASE_NOTES_0.9.0-beta.1.md`. Social posts (drafts, not posted): `docs/LAUNCH.md`. Licence: AGPL-3.0-only (GPL family),
-third-party in `NOTICE.md`. **No GitHub release has been created**: the gate in `docs/LAUNCH.md` is not met (repo private until MPC OS 3.11 is public; Akai's preview-SDK
-terms for sharing binaries; trademark look at SYS-100M / SYS-55 / "System-100M"; a clean-Live-III install by someone else). When it is: make the repo public or host the zip,
-then `gh release create v0.9.0-beta.1 dist/ModularMPC-0.9.0-beta.1.zip --draft --prerelease --notes-file docs/RELEASE_NOTES_0.9.0-beta.1.md`, check it, publish, post.
-**Not verified:** the beta zip has not been installed on the Live III (the device still has an older ModularMPC and the old SYS-M100 folder); install only after the user says so.
+## The plan: done and still to come (2026-12-09)
 
-**Update, later on 2026-12-07 (user: "install, clear the publication gate by me, 3 do now, then 5, then 6, republish preview"):**
-- **The publication gate is the user's** to clear. Do not create a release or post until the user says it is cleared.
-- **Settings, done (offline, all suites pass; not seen on a device):** Cable colours In turn / Random / By function (audio blue, CV green, gate red, pitch yellow; from the
-  jack's NAME, `jackFunction` in `core/src/rack_plugin.h`, so a new module's jack names decide its colour) and Clear: Cables / Modules (modules: no undo, no confirm).
-  New parameters `clear_mods`, `cable_col` are LAST in `full_params` (`core/tools/make_skin.py`): anything new goes there, or saved projects scramble.
-- **SDK:** `sdk/tools/render_module.py` renders a module to WAV (GUIDE.md, "Hearing a module without an MPC").
-- **Series plugins rebuilt and tested:** SYS-100M, SYS-55, BASICS (params regenerated). BASICS' table had already drifted before today (187 indices moved since
-  its last rebuild, from the favourites parameters): a project saved with the old BASICS plugin may load wrongly. Never released; not on the Live III. None of the three is
-  in the beta zip or installed.
-- **Beta zip rebuilt** with the above: `dist/ModularMPC-0.9.0-beta.1.zip`, sha256 starts `ad73d36f`. Test leftovers (log files) are now left out.
-- **Device:** a build from before the new settings was copied to `/nvme/VST2 Plugins` (MPC not restarted, so not yet loaded). The Live III then stopped answering on the network,
-  so the final build is NOT installed. The old `sd88me - VST - SYS-M100` and `SYS-55` folders are still there.
+### Done
+**Beta 1, public since 2026-12-08** (owner cleared publication)
+- The combined plugin: 43 modules in three series, patching on the touchscreen, Modules page, factory and user presets, cable colour modes
+  with a key, Clear cables / modules.
+- SDK (template, checker, card preview, render to WAV).
+- Source `open-mpc/modularmpc`; release `v0.9.0-beta.1` (zip with arm32 and arm64); website https://open-mpc.github.io/modularmpc/ (the
+  `gh-pages` branch, `docs/site/publish.sh`); ModularMPC listed on the sd88me site under Open MPC; announcement drafts in `docs/LAUNCH.md`.
 
-**2026-12-08:** the final ModularMPC is now on the Live III (library and skin checksums match the build). MPC not restarted yet, so it is not loaded.
+**Since beta 1, on `master`, installed on the Live III 2026-12-09, not released**
+- Clear modules takes a second tap.
+- Modules page: Controls / Inputs / Outputs open a full list; Prev no longer reads "Next" (a beta 1 bug).
+- MIDI-CV reference switch clear of the card edge.
+- Module packs, plan A, first half of the trial: [`PACKS.md`](PACKS.md).
 
-**2026-12-08, user's device test (Live III):** after the restart, Settings, the Modules page and the cards look right.
-- Colour key under Cable colours (shown when "By function" is on): on the Live III since the restart (files match the build), **not yet seen
-  on screen**. The user's three saved presets live in the plugin folder's `Presets/`, so copy over that folder, never replace it.
-
-**2026-12-08, published.** The owner cleared the gate (names are a nod, not the same; 3.10.1 is the SDK's minimum). Repo public, release
-`v0.9.0-beta.1`, site at https://open-mpc.github.io/modularmpc/ (the repo's `gh-pages` branch;
-republish with `docs/site/publish.sh`). The repo moved from `sd88me` to `open-mpc/modularmpc` the same day.
-Device testing so far was on a Live III running MPC OS 3.11.0.12 preview: public text says "needs 3.10.1 or later", not "tested on 3.10.1".
-The released zip is installed on the Live III and the stills were retaken from it (mixed patches too). Still to do: new screen recordings for
-the demo GIFs (they show the old SYS-M100 name), module downloads.
-
-**After beta 1 (2026-12-08, built and tested offline, on `master`, NOT released, not on a device):** Clear modules takes a second tap; MIDI-CV's
-reference switch is clear of the card edge; the Modules page's Controls / Inputs / Outputs rows open a full list; Prev no longer reads "Next"
-(a beta 1 bug). New parameters are appended (none of beta 1's moved). The manual pages describe these, so **do not run
-`docs/site/publish.sh` until they are released**. The series' own plugins are not rebuilt.
-
-**Outstanding, in order:**
-1. Install the above on the Live III (ask first), check it on screen, then release it as beta 2.
-2. Community module downloads: design first (loadable pack libraries built by the project from reviewed source, or packs bundled in releases).
+### Still to come, in order
+1. **Owner checks the installed build** on screen, then release it as beta 2 (`modular/release.sh`, `gh release create`, then
+   `docs/site/publish.sh`: the manual pages already describe the new features, so do not publish the site before that).
+2. **Packs trial inside MPC** (`PACKS.md` step 1; ask before restarting), then new modules from a pack, then downloading. **Fallback: plan B**,
+   modules bundled in releases that the Modules page fetches.
 3. New screen recordings for the demo GIFs (they show the old SYS-M100 name).
-4. 32-bit build: untested on any device.
-5. Parked: pedalrack licence work.
+4. 32-bit build: shipped in the zip, never run on a device. Find testers.
+5. A device-side module search; Force and other MPC models.
+6. Parked: pedalrack licence work.
+
+### Things to know
+- **New parameters go last** in `full_params` (`core/tools/make_skin.py`), or saved projects scramble. Check against the released tag.
+- Public text says "needs MPC OS 3.10.1 or later, tested on MPC Live III". Device testing was on a 3.11 preview.
+- Install over the plugin folder on the device, never replace it; user presets live in MPC's own preset folder. Install from a
+  `release.sh` zip, not the build folder (test runs write this computer's paths into the build's presets).
+- The series' own plugins (`sys-100m`, `sys-55`, `basics`) are not rebuilt since beta 1 and are not shipped.
 
 ## Naming and website pass (user's requests, 2026-12-07)
 - **SYS-M100 is now SYS-100M** in every name a person sees (plugin name, panels, store, docs, site). The folder is now `sys-100m/` (was `sysm-100/`; `.so` and the
