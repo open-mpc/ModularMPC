@@ -4,7 +4,7 @@
 Loads the PC build of ModularMPC (modular/build.sh makes it) with one module in the first place, dumps every parameter (tools/card_dump.cpp),
 and has core/tools/preview_skin.py draw the page from the skin the build wrote (modular/skins). A card wider than the screen's eight columns is
 filled out from its artwork (the screen shows eight columns). Offline: nothing here touches a device."""
-import json, os, subprocess, sys
+import filecmp, json, os, subprocess, sys
 from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -25,6 +25,10 @@ def run(cmd, **kw):
 def main():
     if not os.path.exists(SO):
         sys.exit("no PC build of the plugin at %s: run modular/build.sh first" % SO)
+    built = os.path.join(FOLDER, "Plugin Skins", "TUI.json")     # a plugin and a skin from two builds draw the neighbouring module's card
+    if not os.path.exists(built) or not filecmp.cmp(built, os.path.join(MOD, "skins", "TUI.json"), shallow=False) \
+            or os.path.getmtime(SO) < os.path.getmtime(built):
+        sys.exit("modular/skins and the PC build are not from the same run: run modular/build.sh, then this")
     os.makedirs(WORK, exist_ok=True)
     os.makedirs(OUT, exist_ok=True)
     tool = os.path.join(SITE, "build", "card_dump")
