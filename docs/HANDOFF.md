@@ -33,7 +33,8 @@ then `gh release create v0.9.0-beta.1 dist/ModularMPC-0.9.0-beta.1.zip --draft -
   on screen**. The user's three saved presets live in the plugin folder's `Presets/`, so copy over that folder, never replace it.
 
 **2026-12-08, published.** The owner cleared the gate (names are a nod, not the same; 3.10.1 is the SDK's minimum). Repo public, release
-`v0.9.0-beta.1`, site at https://open-mpc.github.io/modularmpc/ (built output only, repo `open-mpc/modularmpc`; republish: `python3 docs/site/build_site.py`, push `docs/site/out`).
+`v0.9.0-beta.1`, site at https://open-mpc.github.io/modularmpc/ (the repo's `gh-pages` branch;
+republish with `docs/site/publish.sh`). The repo moved from `sd88me` to `open-mpc/modularmpc` the same day.
 Device testing so far was on a Live III running MPC OS 3.11.0.12 preview: public text says "needs 3.10.1 or later", not "tested on 3.10.1".
 Still to do: retake the screenshots (old SYS-M100 name and Settings layout), module downloads.
 
