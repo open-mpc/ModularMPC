@@ -36,7 +36,8 @@ then `gh release create v0.9.0-beta.1 dist/ModularMPC-0.9.0-beta.1.zip --draft -
 `v0.9.0-beta.1`, site at https://open-mpc.github.io/modularmpc/ (the repo's `gh-pages` branch;
 republish with `docs/site/publish.sh`). The repo moved from `sd88me` to `open-mpc/modularmpc` the same day.
 Device testing so far was on a Live III running MPC OS 3.11.0.12 preview: public text says "needs 3.10.1 or later", not "tested on 3.10.1".
-Still to do: retake the screenshots (old SYS-M100 name and Settings layout), module downloads.
+The released zip is installed on the Live III and the stills were retaken from it (mixed patches too). Still to do: new screen recordings for
+the demo GIFs (they show the old SYS-M100 name), module downloads.
 
 **Outstanding, in order:**
 1. Ask before restarting MPC (stop it, then start it), check the Settings page, cable colours, Clear, "All series",

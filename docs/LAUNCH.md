@@ -6,6 +6,68 @@ Which picture to attach: `docs/site/shots/patched-rack.png` for any single post;
 
 ---
 
+## Pre-release announcement (2026-12-08)
+
+Pictures to attach: `docs/site/shots/mix-3-patched.png` (cables), `mix-3.png` or `mix-2.png` (the rack).
+
+### Discord
+
+**ModularMPC beta is up** 🎛️
+A modular synth for the MPC that you patch on the touchscreen. It's a pre-release, so expect rough edges.
+
+• Drag patch cables from jack to jack, or tap two jacks
+• 43 modules so far in three series: SYS-100M, SYS-55 and BASICS, all in one rack
+• Q-Links follow the module you touch
+• Presets save the whole rack, with factory ones to start from
+• SDK to write your own modules, no MPC needed to test them
+• Downloading modules from inside the plugin is coming
+
+**Needs** MPC OS 3.10.1 or later with External Plugin Support turned on. Only tested on the **Live III** so far.
+Save your project before you try it.
+
+Download: <https://github.com/open-mpc/modularmpc/releases/tag/v0.9.0-beta.1>
+Site and manual: https://open-mpc.github.io/modularmpc/
+
+If you try it on another model, tell me how it goes. Bugs and module ideas welcome here.
+
+### Facebook
+
+I've been building a modular synth for the MPC, and the first beta is ready to try.
+
+It's called ModularMPC. You add modules to a rack and patch them with cables on the touchscreen, then play it from the pads and shape it with the Q-Links. There are 43 modules so far, from three series, and they all patch into each other. Presets save the whole rack.
+
+It's meant to be a community project: there's a kit for writing your own modules. Downloading new modules from inside the plugin is on the way.
+
+This is a pre-release. It needs MPC OS 3.10.1 or later, and I've only tested it on the MPC Live III, so save your project first and let me know what breaks.
+
+Download and manual: https://open-mpc.github.io/modularmpc/
+
+### Reddit
+
+**Title:** I made a modular synth for the MPC, with patch cables on the touchscreen (free beta)
+
+I've been working on ModularMPC, a modular synth that runs on the MPC standalone as a plugin. It's free and open source (AGPL), and the first beta is out.
+
+**What it does**
+- Patch cables on the touchscreen: drag from jack to jack, or tap two jacks. Cables are numbered, and Patch Mode dims the panels so you can read the whole patch.
+- 43 modules so far: 21 modelled on the System-100M, 16 on a 1970s studio modular, and 6 polyphonic ones built on VCV Fundamental code. They share one rack.
+- Touch a module and the Q-Links switch to its controls.
+- Presets save the whole rack, with factory presets included.
+
+**What it doesn't do yet**
+- Downloading community modules from inside the plugin. For now they ship with releases.
+- It has only been tested on the MPC Live III. It needs MPC OS 3.10.1 or later with External Plugin Support turned on.
+
+If you write DSP, there's an SDK with a template and a checker that runs on your computer: https://open-mpc.github.io/modularmpc/sdk.html
+
+Site and manual: https://open-mpc.github.io/modularmpc/
+Download: https://github.com/open-mpc/modularmpc/releases/tag/v0.9.0-beta.1
+Source: https://github.com/open-mpc/modularmpc
+
+It's a beta, so save your project before trying it. I'd like to hear how it runs on other models.
+
+---
+
 ## Short posts (X, Bluesky, Mastodon)
 
 **A: the plain one**
