@@ -46,7 +46,7 @@ figure{margin:18px 0}figure img{display:block;max-width:100%%;box-shadow:0 22px 
 .cta{margin-top:30px;display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
 .bleed{margin-left:calc(50%% - 50vw);margin-right:calc(50%% - 50vw)}
 .hero{text-align:center;padding:46px 0 44px;position:relative}.hero:before{content:'';position:absolute;inset:-36px calc(50%% - 50vw) -40px;background:radial-gradient(60%% 75%% at 50%% 18%%,#d3114530,transparent 70%%);z-index:-1}
-.hero h1{font-size:66px;line-height:1.04;letter-spacing:-.015em;margin:0 auto 18px;max-width:820px}.hero .lead{margin:0 auto}
+.hero h1{font-size:54px;line-height:1.08;letter-spacing:-.015em;margin:0 auto 18px;max-width:900px}.hero .lead{margin:0 auto}
 .wall{overflow:hidden;background:#0d0c0e;padding:0;box-shadow:0 30px 60px #0008}
 .rail{height:22px;background:linear-gradient(#5b5a60,#37363a 45%%,#222124);position:relative}.rail:after{content:'';position:absolute;inset:7px 0;background:radial-gradient(circle,#0b0a0c 3.5px,#77767c 4.5px,transparent 5.5px) 0 50%%/64px 12px repeat-x}
 .lane{display:flex;width:max-content;animation:drift 150s linear infinite}.lane.back{animation-direction:reverse;animation-duration:180s}.wall:hover .lane{animation-play-state:paused}
@@ -204,13 +204,13 @@ def home(mods):
         return '<div class="card rise" style="--c:%s"><br><h3>%s</h3><p>%s</p></div>' % (colour, title, text)
     stat = lambda c, big, small: '<div style="--c:%s"><b>%s</b><span>%s</span></div>' % (c, big, small)
     body = ('<script>document.documentElement.className="js"</script>'
-            '<section class="hero"><h1>A modular synthesizer for your MPC</h1>'
-            '<p class="lead">Patch modules together with cables, right on the touchscreen. Built in the open, so anyone can add a module to the rack.</p>'
+            '<section class="hero"><h1>A community modular synth ecosystem, built from the ground up for MPC</h1>'
+            '<p class="lead">Patch cables, move around the rack, play it from the Q-Links, save presets and manage your modules. Module downloads are coming.</p>'
             '<div class="cta"><a class="btn primary" href="#screen">See it working</a><a class="btn" href="#community">Build a module</a></div></section>'
             + wall
-            + '<div class="stats">' + stat("#d31145", n, "modules to patch") + stat("#f2c230", k, "series in one rack") + stat("#4a9be8", "64", "module types at once, for now")
+            + '<div class="stats">' + stat("#d31145", n, "modules so far") + stat("#f2c230", k, "series so far") + stat("#4a9be8", "64", "module types at once, for now")
             + stat("#4fc36b", "Open", "SDK for your own modules") + '</div>'
-            + '<div id="screen">' + sec("One rack, on the screen you already have", "Swipe along the rack, touch a module and the Q-Links take its controls, plug a cable and play from the pads.")
+            + '<div id="screen">' + sec("A touch interface built for patching", "Drag cables and scroll the rack with your finger. Touch a module and the Q-Links switch to it, with each control numbered on the panel so you know which knob does what.")
             + '<div class="screen rise"><img src="img/shots/rack.png" alt="A voice in the rack on an MPC screen" loading="lazy"></div></div>'
             + feat("Patch it like hardware", "Drag a plug from one jack to another, or tap two jacks. The jacks a cable can reach light up while you hold it, and undo is one tap away.",
                    "drag-cable.gif", "More on patching", "features.html#drag")
@@ -224,7 +224,7 @@ def home(mods):
             + tile("BASICS", "basics-vco", "Open-source building blocks for the jobs every patch has.")
             + '</div>'
             + '<section id="community" class="community bleed"><div>'
-            + sec("Build a module. Put it in someone else's rack.", "ModularMPC is a community project. The SDK is the same kit the built-in series are checked with, and you do not need an MPC to use it.")
+            + sec("Build your own modules", "ModularMPC is a community project. The SDK is the same kit the built-in series are checked with, and you do not need an MPC to use it.")
             + '<div class="steps">'
             + step("#f2c230", "Write it", "Copy the template. A module is a C++ class for the sound, a card for its face, its Q-Link layout and one line of description.")
             + step("#4a9be8", "Check and hear it", "One command tests it against the rules every module follows. Preview the card, and render its sound to a WAV file.")
