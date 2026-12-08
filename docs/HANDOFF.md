@@ -39,16 +39,17 @@ Device testing so far was on a Live III running MPC OS 3.11.0.12 preview: public
 The released zip is installed on the Live III and the stills were retaken from it (mixed patches too). Still to do: new screen recordings for
 the demo GIFs (they show the old SYS-M100 name), module downloads.
 
+**After beta 1 (2026-12-08, built and tested offline, on `master`, NOT released, not on a device):** Clear modules takes a second tap; MIDI-CV's
+reference switch is clear of the card edge; the Modules page's Controls / Inputs / Outputs rows open a full list; Prev no longer reads "Next"
+(a beta 1 bug). New parameters are appended (none of beta 1's moved). The manual pages describe these, so **do not run
+`docs/site/publish.sh` until they are released**. The series' own plugins are not rebuilt.
+
 **Outstanding, in order:**
-1. Ask before restarting MPC (stop it, then start it), check the Settings page, cable colours, Clear, "All series",
-   descriptions and SYS-100M panels; then re-capture `settings-factory.png` and the other shots (`docs/site/capture.py`; the Settings shot on the site is the old layout).
-2. Owner posts the announcements (`docs/LAUNCH.md`).
-3. Community module downloads. Not started: module DSP is compiled into the plugin, so "download" today could only mean card art. It needs a design first (how third-party
-   DSP is delivered and trusted: a plugin release that bundles reviewed packs is the simple answer; loading module libraries at run time is the other). A text search on the
-   device's Modules page is also not built (the website has one).
-4. Device Modules page: scrollable sentence-case list of controls, inputs and outputs.
-5. Clear modules: consider a confirm step or undo. MIDI-CV "C4" label touching the card edge. "Apply and re-skin" untested by the user.
-6. Parked: pedalrack licence work, Force and other MPC models.
+1. Install the above on the Live III (ask first), check it on screen, then release it as beta 2.
+2. Community module downloads: design first (loadable pack libraries built by the project from reviewed source, or packs bundled in releases).
+3. New screen recordings for the demo GIFs (they show the old SYS-M100 name).
+4. 32-bit build: untested on any device.
+5. Parked: pedalrack licence work.
 
 ## Naming and website pass (user's requests, 2026-12-07)
 - **SYS-M100 is now SYS-100M** in every name a person sees (plugin name, panels, store, docs, site). The folder is now `sys-100m/` (was `sysm-100/`; `.so` and the

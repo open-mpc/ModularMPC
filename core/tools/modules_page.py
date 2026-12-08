@@ -105,6 +105,8 @@ def background(w=1280, h=628):
     _hair(d, dx, VAL_Y - 22, DETAIL[0] + DETAIL[2] - 20)
     for i, k in enumerate(("Controls", "Inputs", "Outputs", "In your rack", "Size")):
         _tx(d, dx, VAL_Y + i * VAL_PITCH, k, "SemiBold", 17, studio.MUTED)
+        if i < 3:      # these three open the full list
+            _tx(d, DETAIL[0] + DETAIL[2] - 24, VAL_Y + i * VAL_PITCH - 2, "\u203a", "SemiBold", 22, studio.ACCENT, "r")
     _hair(d, dx, VAL_Y + 5 * VAL_PITCH - 8, DETAIL[0] + DETAIL[2] - 20)
     return _fin(im, w, h)
 
@@ -150,6 +152,39 @@ def touch(name, save, handle, box):
     """A clear button over a labelled one: a label bound to a value takes the touch from what lies under it, so the touch goes on top."""
     f = save(Image.new("RGBA", box[2:], (255, 255, 255, 3)), "md_touch_%dx%d.png" % box[2:])
     return button(name, f, f, "ResetOnGestureEnd/" + handle, B_(*box), 1, 1, "Hold")
+
+# ---- the full list: a module's controls, inputs or outputs, over the detail pane (the action row stays under it) ----------------------------
+SHEET = (DETAIL[0], DETAIL[1], DETAIL[2], 458)
+LINES, LINE_Y, LINE_H = 10, SHEET[1] + 70, 33
+
+def full_list(P, save):
+    x, y, w, h = SHEET
+    closed = ["IndexedEnabling/0/4/" + P["md_list"]]
+    clear = save(Image.new("RGBA", (8, 8), (255, 255, 255, 3)), "md_clear8.png")
+    out = [button("list open %d" % (i + 1), clear, clear, P["md_list"], B_(DETAIL[0] + 12, VAL_Y + i * VAL_PITCH - 16, DETAIL[2] - 24, VAL_PITCH),
+                  i + 1, 4, ind=closed) for i in range(3)]
+    sheet = Image.new("RGBA", (w * SS, h * SS), (0, 0, 0, 0))
+    _rr(ImageDraw.Draw(sheet), (0, 0, w, h), 10, fill=studio.PANEL, line=studio.LINE)
+    # one set of widgets for each of the three lists shown, since a widget can only be tied to one value
+    for kind, name in enumerate(("Controls", "Inputs", "Outputs"), 1):
+        on_kind = ["IndexedEnabling/%d/4/%s" % (kind, P["md_list"])]
+        out.append(image("list sheet %d" % kind, save(sheet.resize((w, h), Image.LANCZOS), "md_sheet.png"), B_(x, y, w, h), ind=on_kind))
+        for n, text in enumerate(("Controls", "Inputs", "Outputs")):
+            on, off = chip_images(118, 40, text)
+            out.append(button("list %d chip %d" % (kind, n), save(on, "md_lchip_%d_on.png" % n), save(off, "md_lchip_%d_off.png" % n), P["md_list"],
+                              B_(x + 16 + n * 126, y + 14, 118, 40), n + 1, 4, ind=on_kind))
+        gi = button_images(96, 40, "ghost", "Close")
+        out.append(button("list %d close" % kind, save(gi[0], "md_lclose_on.png"), save(gi[1], "md_lclose.png"), P["md_list"],
+                          B_(x + w - 112, y + 14, 96, 40), 0, 4, ind=on_kind))
+        for i in range(2 * LINES):
+            out.append(label(P["md_l%d" % i], B_(x + 20 + (i // LINES) * (w // 2), LINE_Y + (i % LINES) * LINE_H, w // 2 - 30, 30), lh(19),
+                             hexcol((226, 226, 230)), ind=on_kind, weight="Regular"))
+        more = button_images(110, 40, "ghost", "More")
+        out.append(button("list %d more" % kind, save(more[0], "md_lmore_on.png"), save(more[1], "md_lmore.png"), "ResetOnGestureEnd/" + P["md_b_more"],
+                          B_(x + w - 126, y + h - 50, 110, 40), 1, 1, "Hold",
+                          ind=on_kind + ["IndexedEnabling/1/2/" + P["md_l_many"]]))     # only a list longer than a page has it
+        out.append(label(P["md_l_page"], B_(x + w - 240, y + h - 50, 100, 40), lh(18), hexcol(studio.MUTED), ind=on_kind, just="horizontallyRight", weight="Regular"))
+    return out
 
 # ---- the tab ------------------------------------------------------------------------------------------------------------------------
 def tab(P, save, order, card_file, families, ind=None):
@@ -203,7 +238,7 @@ def tab(P, save, order, card_file, families, ind=None):
                           r + 1, ROWS + 1))
     for key, box, text in (("prev", PREV, "Prev"), ("next", NEXT, "Next")):
         gp = button_images(box[2], box[3], "ghost", text)
-        out.append(button("md " + key, save(gp[0], "md_pg_on.png"), save(gp[1], "md_pg.png"), "ResetOnGestureEnd/" + P["md_b_" + key], B_(*box), 1, 1, "Hold"))
+        out.append(button("md " + key, save(gp[0], "md_%s_on.png" % key), save(gp[1], "md_%s.png" % key), "ResetOnGestureEnd/" + P["md_b_" + key], B_(*box), 1, 1, "Hold"))
     out.append(label(P["md_t_page"], B_(PREV[0] + 90, PREV[1], NEXT[0] - PREV[0] - 100, PREV[3]), lh(18), text2, just="horizontallyCentred", weight="Regular"))
     # the detail pane
     for k, t in enumerate(order):
@@ -218,10 +253,11 @@ def tab(P, save, order, card_file, families, ind=None):
         out.append(label(P["md_t_text%d" % i], B_(tx, 200 + i * 30, tw, 30), lh(18), soft, weight="Regular"))
     vx = DETAIL[0] + 148
     for i, key in enumerate(("ctl", "in", "out", "rack", "cost")):
-        out.append(label(P["md_t_" + key], B_(vx, VAL_Y + i * VAL_PITCH - 15, DETAIL[0] + DETAIL[2] - 20 - vx, 30), lh(18), soft, weight="Regular"))
+        out.append(label(P["md_t_" + key], B_(vx, VAL_Y + i * VAL_PITCH - 15, DETAIL[0] + DETAIL[2] - (44 if i < 3 else 20) - vx, 30), lh(18), soft, weight="Regular"))
     out.append(label(P["md_t_state"], B_(DETAIL[0] + 20, ACT[1], 300, ACT[3]), lh(20), soft))
     ai = button_images(ACT[2], ACT[3], "ghost")
     out.append(button("md act", save(ai[0], "md_act_on.png"), save(ai[1], "md_act.png"), "ResetOnGestureEnd/" + P["md_b_act"], B_(*ACT), 1, 1, "Hold"))
     out.append(label(P["md_t_act_txt"], B_(*ACT), lh(20), txt, just="horizontallyCentred"))
     out.append(touch("md act touch", save, P["md_b_act"], ACT))
+    out += full_list(P, save)
     return [w for w in out if w]

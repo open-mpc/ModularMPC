@@ -3,7 +3,7 @@
 namespace prm {
 enum Kind { kInt, kChoice, kBool, kFloat, kFrame, kPuck };
 struct Def { const char *id; Kind kind; int count; };
-constexpr int kNum = 3393;
+constexpr int kNum = 3417;
 constexpr Def kDefs[kNum] = {
   {"status", kInt, 1024},
   {"patching", kChoice, 3},
@@ -3398,6 +3398,30 @@ constexpr Def kDefs[kNum] = {
   {"clear_mods", kBool, 0},
   {"cable_col", kChoice, 3},
   {"clear_arm", kBool, 0},
+  {"md_list", kInt, 4},
+  {"md_b_more", kBool, 0},
+  {"md_l_page", kInt, 1024},
+  {"md_l0", kInt, 1024},
+  {"md_l1", kInt, 1024},
+  {"md_l2", kInt, 1024},
+  {"md_l3", kInt, 1024},
+  {"md_l4", kInt, 1024},
+  {"md_l5", kInt, 1024},
+  {"md_l6", kInt, 1024},
+  {"md_l7", kInt, 1024},
+  {"md_l8", kInt, 1024},
+  {"md_l9", kInt, 1024},
+  {"md_l10", kInt, 1024},
+  {"md_l11", kInt, 1024},
+  {"md_l12", kInt, 1024},
+  {"md_l13", kInt, 1024},
+  {"md_l14", kInt, 1024},
+  {"md_l15", kInt, 1024},
+  {"md_l16", kInt, 1024},
+  {"md_l17", kInt, 1024},
+  {"md_l18", kInt, 1024},
+  {"md_l19", kInt, 1024},
+  {"md_l_many", kBool, 0},
 };
 constexpr int k_status = 0;
 constexpr int k_patching = 1;
@@ -3464,6 +3488,11 @@ constexpr int k_md_pending = 3088;
 constexpr int k_clear_mods = 3390;
 constexpr int k_cable_col = 3391;
 constexpr int k_clear_arm = 3392;
+constexpr int k_md_list = 3393;
+constexpr int k_md_b_more = 3394;
+constexpr int k_md_l_page = 3395;
+constexpr int k_md_l0 = 3396;
+constexpr int k_md_l_many = 3416;
 constexpr int k_act_open = 3089;
 constexpr int k_act_b_undo = 3090;
 constexpr int k_act_b_redo = 3091;

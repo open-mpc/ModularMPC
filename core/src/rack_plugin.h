@@ -222,6 +222,10 @@ public:
 			if (getBool(index)) clearTaps_.fetch_add(1);
 			return;
 		}
+		if (prm::k_md_b_more >= 0 && index == prm::k_md_b_more) { // the full list's "More": counted, like the page's other buttons
+			if (getBool(index)) mdMore_.fetch_add(1);
+			return;
+		}
 		if (prm::k_clear_mods >= 0 && index == prm::k_clear_mods) { // like Clear: counted, the button lets go at once
 			if (getBool(index)) clearModsTaps_.fetch_add(1);
 			return;
@@ -1420,6 +1424,8 @@ private:
 				modules_.setFamily(getInt(i));
 			} else if (prm::k_md_sel >= 0 && i == prm::k_md_type) {
 				modules_.setType(getInt(i));
+			} else if (prm::k_md_sel >= 0 && prm::k_md_list >= 0 && i == prm::k_md_list) {
+				modules_.setList(getInt(i));
 			} else if (i == prm::k_focus_req) {
 				const int v = getInt(i) - 1;
 				if (v >= 0 && v / lay::kBanks < NV && colSlot_[v / lay::kBanks] >= 0) setFocus(colSlot_[v / lay::kBanks], v % lay::kBanks);
@@ -1564,7 +1570,8 @@ private:
 		if (index >= t0 && index < t0 + cm::ModulesUi::kTexts) { out = modules_.text(0, index - t0); return true; }
 		struct G { int first, n, kind; };
 		for (const G &g : {G{prm::k_md_name0, cm::ModulesUi::kRows, 1}, G{prm::k_md_meta0, cm::ModulesUi::kRows, 2}, G{prm::k_md_fname0, cm::ModulesUi::kFam, 3},
-		                   G{prm::k_md_fcnt0, cm::ModulesUi::kFam, 4}, G{prm::k_md_tcnt0, cm::ModulesUi::kType, 5}})
+		                   G{prm::k_md_fcnt0, cm::ModulesUi::kFam, 4}, G{prm::k_md_tcnt0, cm::ModulesUi::kType, 5},
+		                   G{prm::k_md_l0, cm::ModulesUi::kList, 6}, G{prm::k_md_l_page, 1, 7}})
 			if (index >= g.first && index < g.first + g.n) { out = modules_.text(g.kind, index - g.first); return true; }
 		return false;
 	}
@@ -1650,6 +1657,11 @@ private:
 			mdLastTap_[b] = now;
 			modules_.button(b);
 		}
+		if (mdMore_.exchange(0) && now - mdLastMore_ >= 150) { mdLastMore_ = now; modules_.more(); }
+		if (prm::k_md_list >= 0) {
+			assertValue(prm::k_md_list, float(modules_.listKind()));
+			assertValue(prm::k_md_l_many, modules_.text(7).empty() ? 0.f : 1.f);
+		}
 		if (now - mdRefreshed_ > 1500) { mdRefreshed_ = now; modules_.rackChanged(); } // (the "in my rack" counts)
 		// the host writes its saved (or default) values back after the plugin loads, over what was pushed: keep the page's state as ours
 		assertValue(prm::k_md_sel, float(modules_.selRow()));
@@ -1683,6 +1695,7 @@ private:
 		text(prm::k_md_fname0, cm::ModulesUi::kFam);
 		text(prm::k_md_fcnt0, cm::ModulesUi::kFam);
 		text(prm::k_md_tcnt0, cm::ModulesUi::kType);
+		if (prm::k_md_list >= 0) { text(prm::k_md_l0, cm::ModulesUi::kList); text(prm::k_md_l_page, 1); }
 		for (int r = 0; r < cm::ModulesUi::kRows; ++r) {
 			pushValue(prm::k_md_state0 + r, float(modules_.state(r)));
 			pushValue(prm::k_md_tcol0 + r, float(modules_.typeColour(r)));
@@ -1927,7 +1940,8 @@ private:
 	std::atomic<unsigned> taps_[kTaps] = {};
 	cm::ModulesUi modules_;                                  // the MODULES page (ModularMPC)
 	std::atomic<unsigned> mdTaps_[cm::ModulesUi::kButtons] = {};
-	long long mdLastTap_[cm::ModulesUi::kButtons] = {}, mdRefreshed_ = 0;
+	long long mdLastTap_[cm::ModulesUi::kButtons] = {}, mdRefreshed_ = 0, mdLastMore_ = 0;
+	std::atomic<unsigned> mdMore_{0};
 	int mdCounter_ = 0;
 	long long lastTap_[kTaps] = {};
 	std::atomic<bool> closeKeyboard_{false}, tellHost_{false};

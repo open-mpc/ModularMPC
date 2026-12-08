@@ -24,7 +24,7 @@ namespace cm {
 
 class ModulesUi {
 public:
-	static constexpr int kRows = 7, kFam = 5, kType = 9, kShow = 5;
+	static constexpr int kRows = 7, kFam = 5, kType = 9, kShow = 5, kList = 20;
 	enum Text { kAllow, kNote, kApplyTxt, kActTxt, kPage, kTitle, kTitle2, kSub, kText0, kText1, kText2, kText3, kCtl, kIn, kOut, kRack, kCost, kState, kTexts };
 	static constexpr size_t kMaxText = 31;   // the SDK passes the host at most 31 characters of a parameter's display string
 	enum Button { kPrev, kNext, kAct, kApply, kClear, kButtons };
@@ -46,8 +46,13 @@ public:
 	void pickRow(int row) // 1..kRows on this page; 0: nothing
 	{
 		if (row >= 1 && row <= int(m_page_ids.size())) m_selected = m_page_ids[size_t(row - 1)];
+		m_listPage = 0;
 		refresh();
 	}
+	// the full list over the detail pane: 0 closed, 1 controls, 2 inputs, 3 outputs; more() turns its page
+	void setList(int v) { m_listKind = std::clamp(v, 0, 3); m_listPage = 0; refresh(); }
+	void more() { ++m_listPage; refresh(); }
+	int listKind() const { return m_listKind; }
 	void setShow(int v) { m_show = std::clamp(v, 0, kShow - 1); m_pageNo = 0; refresh(); }
 	void setFamily(int v) { m_fam = std::clamp(v, 0, kFam - 1); m_pageNo = 0; refresh(); }
 	void setType(int v) { m_type = std::clamp(v, 0, kType - 1); m_pageNo = 0; refresh(); }
@@ -74,6 +79,8 @@ public:
 		case 2: return m_meta[size_t(index)];
 		case 3: return m_fname[size_t(index)];
 		case 4: return m_fcnt[size_t(index)];
+		case 6: return m_l[size_t(index)];
+		case 7: return m_lpage;
 		default: return m_tcnt[size_t(index)];
 		}
 	}
@@ -101,6 +108,8 @@ private:
 	std::vector<mm::Module> m_mods;
 	std::string m_t[kTexts], m_name[kRows], m_meta[kRows], m_fname[kFam], m_fcnt[kFam], m_tcnt[kType];
 	int m_state[kRows] = {}, m_tcol[kRows] = {}, m_fcol[kFam] = {};
+	int m_listKind = 0, m_listPage = 0;
+	std::string m_l[kList], m_lpage;
 	mutable std::mutex m_mu;
 	std::atomic<bool> m_changed{false};
 
@@ -147,6 +156,27 @@ private:
 				at += std::strlen(p[1]);
 			}
 		return s;
+	}
+	// A control's or jack's name in the list: the card's capitals as sentence case, acronyms and single letters (halves A, B) kept
+	static std::string listName(const std::string &s)
+	{
+		static const char *keep[] = {"VCO", "VCF", "VCA", "LFO", "CV", "EQ", "HPF", "LPF", "FM", "MIDI", "ADSR", "PW", "PWM", "MPC", "DC", "AC", "S&H"};
+		std::string out, word;
+		auto flush = [&] {
+			if (word.empty()) return;
+			bool as = word.size() == 1;
+			for (const char *k : keep) as = as || word == k;
+			if (!as) for (char &c : word) c = char(std::tolower(static_cast<unsigned char>(c)));
+			if (!out.empty()) out += ' ';
+			out += word;
+			word.clear();
+		};
+		for (char c : s) {
+			if (c == ' ') flush();
+			else word += c;
+		}
+		flush();
+		return capital(out);
 	}
 	static std::string capital(std::string s) { if (!s.empty()) s[0] = char(std::toupper(static_cast<unsigned char>(s[0]))); return s; }
 	static std::string fit(const std::string &s, size_t n = kMaxText) // cut at a word if there is one near the end
@@ -322,6 +352,16 @@ private:
 			t[kActTxt] = sel->installed ? (sel->queued ? "Keep" : "Remove") : (sel->queued ? "Cancel" : "Install");
 		}
 		for (int i = 0; i < kTexts; ++i) m_t[i] = t[i];
+		for (auto &x : m_l) x.clear();
+		m_lpage.clear();
+		if (sel && m_listKind) {
+			const std::vector<std::string> &v = m_listKind == 1 ? sel->controls : m_listKind == 2 ? sel->inputs : sel->outputs;
+			const int pages = std::max(1, (int(v.size()) + kList - 1) / kList);
+			m_listPage %= pages;
+			for (int i = 0; i < kList && m_listPage * kList + i < int(v.size()); ++i) m_l[i] = fit(listName(v[size_t(m_listPage * kList + i)]), 24);
+			if (v.empty()) m_l[0] = "None";
+			if (pages > 1) m_lpage = std::to_string(m_listPage + 1) + " / " + std::to_string(pages);
+		}
 		signal();
 	}
 	void signal() // flags a change only if what the page shows is different from last time
@@ -334,6 +374,8 @@ private:
 		for (const auto &x : m_fname) add(x);
 		for (const auto &x : m_fcnt) add(x);
 		for (const auto &x : m_tcnt) add(x);
+		for (const auto &x : m_l) add(x);
+		add(m_lpage);
 		for (int v : m_state) add(std::to_string(v));
 		for (int v : m_tcol) add(std::to_string(v));
 		for (int v : m_fcol) add(std::to_string(v));
