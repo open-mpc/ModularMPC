@@ -16,6 +16,31 @@ trap 'rm -rf "$W"' EXIT
 mkdir -p "$W/$NAME/VST2 Plugins" "$DIST"
 cp -r "$SRC" "$W/$NAME/VST2 Plugins/"
 rm -f "$W/$NAME/VST2 Plugins/"*/modularmpc.log "$W/$NAME/VST2 Plugins/"*/modularmpc-stacks.txt
+# Nothing of the build computer goes out. The test runs load the plugin from this folder, which writes its own path into the presets: put the
+# placeholder back, or MPC will not load them on anyone else's device (the plugin fills it in on first load). Rack's asserts hold the source
+# path: overwrite it, same length. Then refuse to pack anything that still names this computer.
+python3 -I - "$W/$NAME/VST2 Plugins" "$(cd .. && pwd)" "$HOME" <<'PY'
+import os, re, sys
+top, repo, home = sys.argv[1], sys.argv[2].encode(), sys.argv[3].encode()
+left = []
+for d, _, files in os.walk(top):
+    for f in files:
+        p = os.path.join(d, f)
+        b = open(p, "rb").read()
+        n = b
+        if f.endswith(".xpl"):
+            n = re.sub(rb'(\n\s*version="[^"]*" file=)"[^"]*"', rb'\1"@LIBRARY@"', n)
+            if b'file="@LIBRARY@"' not in n:
+                left.append(p + " (no placeholder)")
+        elif f.endswith(".so"):
+            n = n.replace(repo, b"/usr/src/".ljust(len(repo), b"_"))
+        if home + b"/" in n:
+            left.append(p)
+        if n != b:
+            open(p, "wb").write(n)
+if left:
+    sys.exit("release: build-computer paths left in:\n  " + "\n  ".join(left[:10]))
+PY
 cp ../LICENSE ../NOTICE.md "$W/$NAME/"
 cat > "$W/$NAME/INSTALL.txt" <<T
 ModularMPC $VER (beta)
