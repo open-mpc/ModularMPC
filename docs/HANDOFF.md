@@ -31,9 +31,9 @@ then `gh release create v0.9.0-beta.1 dist/ModularMPC-0.9.0-beta.1.zip --draft -
 **2026-12-08, user's device test (Live III):** after the restart, Settings, the Modules page and the cards look right. Two findings:
 - **ACTIONS, `<`, `>` and the level fader handle went invisible** (seen on the device). `/var/volatile` (RAM disk, 3.9 GB) was 100 % full of
   `tmp/filmstrips`: 2212 files, 390 of them empty. MPC adds sets there on plugin loads and keeps the old ones while it runs.
-  **Not mainly ModularMPC:** after the restart, 226 files / 421 MB appeared with only Mono-101 and Spice Rack loaded. ModularMPC has 60
-  filmstrips, 96 MB uncompressed (offline count), so it adds to the pile but is the smaller part. Fix: stop MPC, delete the folder, start.
-  Open: measure one ModularMPC load on the device (count before and after), then decide whether trimming our slider and knob strips is worth it.
+  Measured after the restart (device, one load each): Mono-101 + Spice Rack about 400 MB, ModularMPC 248 files / about 200 MB. So ours is
+  a real share, not the whole: about 19 ModularMPC loads fill the disk on their own, fewer with other plugins. Fix on the day: stop MPC,
+  delete the folder, start. Open: trim our slider and knob filmstrips (the biggest) to lower the 200 MB.
 - Colour key under Cable colours (shown when "By function" is on): on the Live III since the restart (files match the build), **not yet seen
   on screen**. The user's three saved presets live in the plugin folder's `Presets/`, so copy over that folder, never replace it.
 
