@@ -1347,7 +1347,17 @@ private:
 			cablesDirty_.store(true);
 			logf("clear");
 		}
-		if (clearModsTaps_.exchange(0)) { // every module out of the rack (their cables go with them)
+		// Clear modules cannot be undone, so it takes two taps: the first shows "tap again" for kClearArmMs, the second empties the rack
+		bool clearModules = false;
+		if (clearModsTaps_.exchange(0)) {
+			clearModules = clearArmedAt_ != 0 && nowMs() - clearArmedAt_ < kClearArmMs;
+			clearArmedAt_ = clearModules ? 0 : nowMs();
+			if (prm::k_clear_arm >= 0) pushValue(prm::k_clear_arm, clearModules ? 0.f : 1.f);
+		} else if (clearArmedAt_ && nowMs() - clearArmedAt_ >= kClearArmMs) {
+			clearArmedAt_ = 0;
+			if (prm::k_clear_arm >= 0) pushValue(prm::k_clear_arm, 0.f);
+		}
+		if (clearModules) { // every module out of the rack (their cables go with them)
 			int n = 0;
 			for (int sl = 0; sl < NS; ++sl)
 				if (typeOf(sl) != 0) { setSlotModule(sl, 0, false); ++n; }
@@ -1887,6 +1897,8 @@ private:
 	std::atomic<bool> namesDirty_{false}, resync_{false};
 	std::atomic<unsigned> lamps_[NS] = {};
 	std::atomic<int> clearTaps_{0}, clearModsTaps_{0}, undoTaps_{0}, redoTaps_{0};
+	static constexpr long long kClearArmMs = 4000;
+	long long clearArmedAt_ = 0;   // (worker thread) Clear modules was tapped once
 	std::thread::id workerId_;
 	float paceTokens_ = 0.f;
 	long long paceAt_ = 0;

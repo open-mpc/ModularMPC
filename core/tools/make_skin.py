@@ -189,7 +189,7 @@ def full_params(types):
         for e in "ab":
             P += [("tg%02d%sx" % (n, e), "puck", 0), ("tg%02d%sy" % (n, e), "puck", 0), ("tv%02d%s" % (n, e), "bool", 0)]
     # New parameters go here, after everything else: a saved project holds values by index, so nothing before them may move.
-    P += [("clear_mods", "bool", 0), ("cable_col", "choice", ["In turn", "Random", "By function"])]
+    P += [("clear_mods", "bool", 0), ("cable_col", "choice", ["In turn", "Random", "By function"]), ("clear_arm", "bool", 0)]
     return P
 
 # ---- art ----------------------------------------------------------------------------------------------------------------------
@@ -1694,7 +1694,7 @@ def main():
                  "p0_000x", "h0_00x", "ui_open", "pview", "kb_open", "kb_name", "pr_sel", "pr_src", "pr_info", "pr_row0", "pr_prev", "kb_k00", "qnums", "pk_view", "pk_pick", "locked", "tg00ax",
                  "md_sel", "md_show", "md_fam", "md_type", "md_b_prev", "md_t_allow", "md_name0", "md_meta0", "md_state0", "md_tcol0", "md_fname0", "md_fcnt0",
                  "md_fcol0", "md_tcnt0", "md_bar", "md_thumb", "md_pending",
-                 "clear_mods", "cable_col", "act_open", "act_b_undo", "act_b_redo", "act_undo_ok", "act_redo_ok", "probe_open", "probe_t1", "probe_t2", "probe_t3", "probe_t4", "act_t_cpu"):
+                 "clear_mods", "cable_col", "clear_arm", "act_open", "act_b_undo", "act_b_redo", "act_undo_ok", "act_redo_ok", "probe_open", "probe_t1", "probe_t2", "probe_t3", "probe_t4", "act_t_cpu"):
         h.append("constexpr int k_%s = %d;" % (name, pid.get(name, -1)))
     h += ["constexpr int kSlotStride = %d, kViewStride = %d;" % (pid["s01_module"] - pid["s00_module"], pid["v1_module"] - pid["v0_module"]),
           "constexpr int kViewJackOffset = %d, kViewLampOffset = %d, kViewLamps = %d;" % (pid["v0_j01"] - pid["v0_module"], pid["v0_l1"] - pid["v0_module"], NLAMP), "} // namespace prm", ""]

@@ -37,6 +37,11 @@ def colour_key(w, h):
         x += tw + gap
     return im.resize((w, h), Image.LANCZOS)
 
+def confirm_hint(w, h):
+    im = Image.new("RGBA", (w * SS, h * SS), (0, 0, 0, 0))
+    tx(ImageDraw.Draw(im), w, h / 2, "Tap Modules again to empty the rack", "SemiBold", 16, (236, 76, 76), "r")
+    return im.resize((w, h), Image.LANCZOS)
+
 def background(name, w=1280, h=628):
     im = Image.new("RGB", (w * SS, h * SS), studio.BG)
     d = ImageDraw.Draw(im)
@@ -94,6 +99,8 @@ def tab(P, save, name, hide, kb_name="settings"):
                 gon, goff, _ = button_images(112, 46, "ghost", text)
                 out.append(button("set " + key, save(gon, "st_%s_on.png" % key), save(goff, "st_%s.png" % key), "ResetOnGestureEnd/" + P[key],
                                   B_(right - 112 * (2 - n) - 8 * (1 - n), y + 14, 112, 46), 1, 1, "Hold", ind=hide))
+            out.append(image("clear confirm", save(confirm_hint(340, 24), "st_clear_confirm.png"), B_(right - 340, y + 66, 340, 24),
+                             ind=hide + ["IndexedEnabling/1/2/" + P["clear_arm"]]))
     # presets
     rx = RIGHT[0] + RIGHT[2] - 20
     out.append(label(P["pr_info"], B_(rx - 270, RIGHT[1] + 6, 270, 30), lh(16), hexcol((200, 200, 206)), ind=hide, just="horizontallyRight", weight="Regular"))

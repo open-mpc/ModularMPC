@@ -120,7 +120,14 @@ int main(int argc, char **argv)
 	for (int c : rnd) inRange = inRange && c >= 0 && c < lay::kColours;
 	check("random: every colour is one of the four", inRange);
 	// the Clear modules button empties the rack, and its cables go
-	e->setParameter(e, idx("clear_mods"), 1.f); sleepMs(30); e->setParameter(e, idx("clear_mods"), 0.f); sleepMs(600);
+	auto tapClearMods = [&] { e->setParameter(e, idx("clear_mods"), 1.f); sleepMs(30); e->setParameter(e, idx("clear_mods"), 0.f); sleepMs(600); };
+	tapClearMods();
+	check("Clear modules, one tap: nothing removed, the confirm line shows", chunk().find("basics.") != std::string::npos && e->getParameter(e, idx("clear_arm")) > 0.5f);
+	sleepMs(4200);
+	check("and the confirm line goes away on its own", e->getParameter(e, idx("clear_arm")) < 0.5f);
+	tapClearMods();
+	check("a tap after that is a first tap again", chunk().find("basics.") != std::string::npos);
+	tapClearMods();
 	const std::string after = chunk();
 	check("Clear modules: no module left in the rack", after.find("basics.") == std::string::npos);
 	check("and no cable", colours().empty());
