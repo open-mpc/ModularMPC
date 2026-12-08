@@ -9,13 +9,13 @@ Which picture to attach: `docs/site/shots/patched-rack.png` for any single post;
 ## Short posts (X, Bluesky, Mastodon)
 
 **A: the plain one**
-> ModularMPC is a modular synth for the Akai MPC. Patch cables on the touchscreen, 43 modules from three series, polyphonic cables, Q-Links on whatever you touch. Beta for the MPC Live III is out: https://github.com/sd88me/ModularMPC/releases/tag/v0.9.0-beta.1
+> ModularMPC is a modular synth for the Akai MPC. Patch cables on the touchscreen, 43 modules from three series, polyphonic cables, Q-Links on whatever you touch. Beta for the MPC Live III is out: https://github.com/open-mpc/modularmpc/releases/tag/v0.9.0-beta.1
 
 **B: the community one**
-> I've been building a modular synth that runs on the MPC, and it's open to everyone: anyone can write a module with the SDK, check it on their own computer, and send it in. Beta now: https://github.com/sd88me/ModularMPC/releases/tag/v0.9.0-beta.1 SDK: https://open-mpc.github.io/modularmpc/sdk.html
+> I've been building a modular synth that runs on the MPC, and it's open to everyone: anyone can write a module with the SDK, check it on their own computer, and send it in. Beta now: https://github.com/open-mpc/modularmpc/releases/tag/v0.9.0-beta.1 SDK: https://open-mpc.github.io/modularmpc/sdk.html
 
 **C: the feel one**
-> Drag a plug, drop it on a jack. The jacks it can reach light up, every cable is numbered, and Patch Mode locks the knobs so you can see the whole patch. ModularMPC beta for the MPC Live III: https://github.com/sd88me/ModularMPC/releases/tag/v0.9.0-beta.1
+> Drag a plug, drop it on a jack. The jacks it can reach light up, every cable is numbered, and Patch Mode locks the knobs so you can see the whole patch. ModularMPC beta for the MPC Live III: https://github.com/open-mpc/modularmpc/releases/tag/v0.9.0-beta.1
 
 Alt text for `drag-cable.gif`: "A plug being dragged from a filter's output to an amplifier's input on a modular rack on the MPC's touchscreen."
 Alt text for `patched-rack.png`: "A modular voice on the MPC screen in Patch Mode: a mixer, filter, amplifier and envelope joined by numbered cables in blue, green, red and yellow."
@@ -34,7 +34,7 @@ Alt text for `patched-rack.png`: "A modular voice on the MPC screen in Patch Mod
 >
 > It's a beta, tested on the MPC Live III. Save your project before you try it.
 >
-> Download: https://github.com/sd88me/ModularMPC/releases/tag/v0.9.0-beta.1
+> Download: https://github.com/open-mpc/modularmpc/releases/tag/v0.9.0-beta.1
 > Website and manual: https://open-mpc.github.io/modularmpc/
 > Write a module: https://open-mpc.github.io/modularmpc/sdk.html
 
@@ -59,11 +59,11 @@ Alt text for `patched-rack.png`: "A modular voice on the MPC screen in Patch Mod
 >
 > **Make your own modules.** This is a community project. The SDK has a template pack, a contract that keeps every contributor's modules consistent (signal levels, saved-patch stability, CPU, card layout, licences) and a checker that tests every module on your own computer. No MPC needed. Details on the Build page: https://open-mpc.github.io/modularmpc/sdk.html
 >
-> **Try it.** Beta `0.9.0-beta.1` for the MPC Live III (the only device I've tested): https://github.com/sd88me/ModularMPC/releases/tag/v0.9.0-beta.1. The install steps are in the zip. It's a beta: save your project first, and tell me what you hit.
+> **Try it.** Beta `0.9.0-beta.1` for the MPC Live III (the only device I've tested): https://github.com/open-mpc/modularmpc/releases/tag/v0.9.0-beta.1. The install steps are in the zip. It's a beta: save your project first, and tell me what you hit.
 >
 > **Coming next.** Downloadable community modules from the Modules page, a fuller module browser on the device, and the same modules on other MPC models.
 >
-> Site and manual: https://open-mpc.github.io/modularmpc/   Source: https://github.com/sd88me/ModularMPC
+> Site and manual: https://open-mpc.github.io/modularmpc/   Source: https://github.com/open-mpc/modularmpc
 
 ---
 

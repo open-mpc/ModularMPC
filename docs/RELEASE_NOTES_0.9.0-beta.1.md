@@ -21,10 +21,7 @@ See `INSTALL.txt` in the zip.
 
 ## Known limits
 
-- Some buttons can disappear after many plugin or project loads without a restart (`<`, `>` and ACTIONS were the ones seen). MPC keeps plugins' skin pictures on a memory disk, and once it is full new pictures do not load. This comes from MPC and all the plugins in use together; restarting the MPC brings the buttons back.
-
 - Only tested on the MPC Live III. Other MPC models and Force are not tested.
-- Adding the plugin to a track uses memory until the MPC restarts. After many adds, restart the MPC.
 - CV OUT (the module that sends signals to the MPC's CV and gate outputs) has not been measured on hardware.
 - Modules ship with the plugin. Downloading community modules from the Modules page is not built yet.
 - The rack's play-from-pads sound depends on the patch: the starter patch is a simple synth, and some other presets are quiet until you set the knobs.

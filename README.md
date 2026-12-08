@@ -4,7 +4,7 @@ Modular synthesizer plugins for Akai MPC OS standalone devices. Patch real cable
 rack. It is a community project: anyone can write a module with the [SDK](sdk/README.md).
 
 **Status: beta 0.9.0** (the combined plugin). Needs MPC OS 3.10.1 or later; tested on an MPC Live III only.
-[Download the beta](https://github.com/sd88me/ModularMPC/releases/tag/v0.9.0-beta.1) · [Website and manual](https://open-mpc.github.io/modularmpc/) · [Release notes](docs/RELEASE_NOTES_0.9.0-beta.1.md)
+[Download the beta](https://github.com/open-mpc/modularmpc/releases/tag/v0.9.0-beta.1) · [Website and manual](https://open-mpc.github.io/modularmpc/) · [Release notes](docs/RELEASE_NOTES_0.9.0-beta.1.md)
 
 > Not affiliated with or endorsed by Akai, Roland, VCV or the makers of the original hardware ([`NOTICE.md`](NOTICE.md)).
 

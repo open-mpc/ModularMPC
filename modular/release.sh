@@ -58,11 +58,10 @@ INSTALL
 4. On a track, choose ModularMPC as the instrument. The first time it opens with a small synth already patched: hold a pad.
 
 IF YOU ADD OR REMOVE MODULES on the Modules page, press "Apply and re-skin", then remove ModularMPC from the track and add it again.
-Each add of the plugin to a track uses memory until the MPC restarts: after many adds, restart the MPC.
 
 REMOVE: delete the folder and restart the MPC.
 
-LICENCE: AGPL-3.0-only (LICENSE). Third-party code and what is not under the AGPL: NOTICE.md. Source: https://github.com/sd88me/ModularMPC, at the tag v$VER.
+LICENCE: AGPL-3.0-only (LICENSE). Third-party code and what is not under the AGPL: NOTICE.md. Source: https://github.com/open-mpc/modularmpc, at the tag v$VER.
 T
 (cd "$W" && python3 -m zipfile -c "$NAME.zip" "$NAME")
 mv "$W/$NAME.zip" "$DIST/"

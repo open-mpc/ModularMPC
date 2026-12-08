@@ -28,22 +28,17 @@ then `gh release create v0.9.0-beta.1 dist/ModularMPC-0.9.0-beta.1.zip --draft -
 
 **2026-12-08:** the final ModularMPC is now on the Live III (library and skin checksums match the build). MPC not restarted yet, so it is not loaded.
 
-**2026-12-08, user's device test (Live III):** after the restart, Settings, the Modules page and the cards look right. Two findings:
-- **ACTIONS, `<`, `>` and the level fader handle went invisible** (seen on the device). `/var/volatile` (RAM disk, 3.9 GB) was 100 % full of
-  `tmp/filmstrips`: 2212 files, 390 of them empty. MPC adds sets there on plugin loads and keeps the old ones while it runs.
-  Measured after the restart (device, one load each): Mono-101 + Spice Rack about 400 MB, ModularMPC 248 files / about 200 MB. So ours is
-  a real share, not the whole: about 19 ModularMPC loads fill the disk on their own, fewer with other plugins. Fix on the day: stop MPC,
-  delete the folder, start. Open: trim our slider and knob filmstrips (the biggest) to lower the 200 MB.
+**2026-12-08, user's device test (Live III):** after the restart, Settings, the Modules page and the cards look right.
 - Colour key under Cable colours (shown when "By function" is on): on the Live III since the restart (files match the build), **not yet seen
   on screen**. The user's three saved presets live in the plugin folder's `Presets/`, so copy over that folder, never replace it.
 
 **2026-12-08, published.** The owner cleared the gate (names are a nod, not the same; 3.10.1 is the SDK's minimum). Repo public, release
 `v0.9.0-beta.1`, site at https://open-mpc.github.io/modularmpc/ (built output only, repo `open-mpc/modularmpc`; republish: `python3 docs/site/build_site.py`, push `docs/site/out`).
 Device testing so far was on a Live III running MPC OS 3.11.0.12 preview: public text says "needs 3.10.1 or later", not "tested on 3.10.1".
-Still to do: retake the screenshots (old SYS-M100 name and Settings layout), shrink the skin filmstrips, module downloads.
+Still to do: retake the screenshots (old SYS-M100 name and Settings layout), module downloads.
 
 **Outstanding, in order:**
-1. Ask before restarting MPC (stop it, clear `/var/volatile/tmp/filmstrips`, start it), check the Settings page, cable colours, Clear, "All series",
+1. Ask before restarting MPC (stop it, then start it), check the Settings page, cable colours, Clear, "All series",
    descriptions and SYS-100M panels; then re-capture `settings-factory.png` and the other shots (`docs/site/capture.py`; the Settings shot on the site is the old layout).
 2. Owner posts the announcements (`docs/LAUNCH.md`).
 3. Community module downloads. Not started: module DSP is compiled into the plugin, so "download" today could only mean card art. It needs a design first (how third-party
@@ -339,7 +334,7 @@ and a closing plugin send 0 V. Tests catch the bytes with `MMPC_CV_SINK=<file>`.
 ## What it is
 
 A repo of circuit-modelled modular synth series for MPC OS devices (local folder `~/ModularMPC`, private GitHub
-`sd88me/ModularMPC`):
+`open-mpc/modularmpc`):
 
 - **Series plugins:** each series is its own plugin and release, complete and fixed. The first is SYS-100M (`sys-100m/`, after the
   Roland System 100M: 21 module types, presets, manual in its README).

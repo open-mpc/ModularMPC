@@ -39,4 +39,4 @@ You write the pack; the rest is wiring that needs the whole repository and a dev
 
 ## Until the repository is public
 
-Pull requests go to [the repository](https://github.com/sd88me/ModularMPC). Questions are welcome as issues there.
+Pull requests go to [the repository](https://github.com/open-mpc/modularmpc). Questions are welcome as issues there.
