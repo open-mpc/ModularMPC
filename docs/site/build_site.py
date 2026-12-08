@@ -56,6 +56,7 @@ figure{margin:18px 0}figure img{display:block;max-width:100%%;box-shadow:0 22px 
 .screen{background:linear-gradient(#3a393e,#1a191c);border:1px solid #55545a;border-radius:22px;padding:14px;box-shadow:0 40px 90px #000a,0 0 0 1px #000}.screen img{display:block;width:100%%;border-radius:10px}
 .sec{text-align:center;margin:96px 0 30px}.sec h2{font-size:38px;margin:0 0 10px;line-height:1.15}.sec p{margin:0 auto;max-width:680px;color:#cfced4;font-size:19px}
 .series{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}.series a{display:block;text-decoration:none;color:inherit;border-top:3px solid var(--c);background:linear-gradient(#2c2b2f,#222124);padding:20px;border-radius:4px 4px 14px 14px;transition:transform .2s,box-shadow .2s}.series a:hover{transform:translateY(-4px);box-shadow:0 20px 40px #0008;color:inherit}.series img{display:block;height:230px;width:100%%;object-fit:contain;margin-bottom:16px;filter:drop-shadow(0 14px 18px #000a)}.series h3{margin:0 0 4px}.series p{margin:0;color:#bdbcc3;font-size:15.5px}
+.mixed{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:34px}.mixed .screen{padding:8px;border-radius:14px}.mixed figure{margin:0}.mixed figure img{box-shadow:none;border:0}
 .community{margin-top:110px;margin-bottom:-80px;background:linear-gradient(#161518,#121114);border-top:1px solid var(--line);padding:24px 24px 90px}.community>div{max-width:1120px;margin:0 auto}.community .sec{margin-top:56px}
 .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;counter-reset:s}.steps .card:before{counter-increment:s;content:counter(s);display:inline-block;width:34px;height:34px;line-height:34px;text-align:center;border-radius:50%%;border:3px solid var(--c);font-weight:700;margin-bottom:12px}.steps h3{margin:0 0 6px}.steps p{margin:0;color:#bdbcc3;font-size:15.5px}
 .pair{display:grid;grid-template-columns:1.15fr 1fr;gap:18px;margin-top:18px}.pair>*{min-width:0}.pair pre{margin:0;white-space:pre-wrap;display:flex;flex-direction:column;justify-content:center;line-height:2}
@@ -64,7 +65,7 @@ figure{margin:18px 0}figure img{display:block;max-width:100%%;box-shadow:0 22px 
 .js .rise{opacity:0;transform:translateY(22px);transition:opacity .6s,transform .6s}.js .rise.in{opacity:1;transform:none}
 .feat{display:grid;grid-template-columns:1fr 1.3fr;gap:46px;align-items:center;margin:64px 0}.feat.flip .txt{order:2}.feat h2{margin:0 0 10px}.feat p{margin:0 0 12px;color:#dcdce0}.feat img{box-shadow:0 26px 56px #0009;display:block;width:100%%;border-radius:10px;border:1px solid var(--line);background:#000}
 ul.cols{columns:2;column-gap:40px;margin:8px 0 0;padding-left:18px}ul.cols li{break-inside:avoid;margin:0 0 4px}.meta{display:flex;gap:34px;flex-wrap:wrap;margin:18px 0 8px}.meta dt{margin-top:0}
-@media(max-width:860px){.feat,.series,.steps,.pair{grid-template-columns:1fr}.feat.flip .txt{order:0}.hero h1{font-size:40px}.stats{grid-template-columns:1fr 1fr}.lane img{height:190px}ul.cols{columns:1}}
+@media(max-width:860px){.feat,.series,.steps,.pair,.mixed{grid-template-columns:1fr}.feat.flip .txt{order:0}.hero h1{font-size:40px}.stats{grid-template-columns:1fr 1fr}.lane img{height:190px}ul.cols{columns:1}}
 @media(prefers-reduced-motion:reduce){.lane{animation:none}.js .rise{opacity:1;transform:none;transition:none}}
 pre{background:#141314;border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow-x:auto;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;color:#d6d6da}table.t{border-collapse:collapse;width:100%%;margin:14px 0}table.t td{border-top:1px solid var(--line);padding:10px 12px;vertical-align:top}table.t td:first-child{white-space:nowrap;width:1%%;padding-right:22px}code{font:14px ui-monospace,Menlo,Consolas,monospace;background:#141314;padding:1px 6px;border-radius:5px}
 .shot{border:1px dashed var(--line);border-radius:10px;color:var(--muted);padding:60px 20px;text-align:center;margin:14px 0}
@@ -224,6 +225,9 @@ def home(mods):
             + tile("SYS-55", "sys55-904a", "The large format voice: stacked oscillators, ladder filters and a sequencer.")
             + tile("BASICS", "basics-vco", "Open-source building blocks for the jobs every patch has.")
             + '</div>'
+            + '<div class="mixed">' + "".join('<figure class="rise"><div class="screen"><img src="img/shots/%s.png" alt="%s" loading="lazy"></div><figcaption>%s</figcaption></figure>' % (f, esc(c), c) for f, c in (
+                ("mix-3-patched", "A BASICS oscillator into a SYS-100M filter into a SYS-55 amplifier."),
+                ("mix-1-patched", "A SYS-55 oscillator and envelope with the BASICS filter and amplifier."))) + '</div>'
             + '<section id="community" class="community bleed"><div>'
             + sec("Build your own modules", "ModularMPC is a community project. The SDK is the same kit the built-in series are checked with, and you do not need an MPC to use it.")
             + '<div class="steps">'
