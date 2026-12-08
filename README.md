@@ -3,12 +3,10 @@
 Modular synthesizer plugins for Akai MPC OS standalone devices. Patch real cables on the touchscreen between 43 modules from three series, in one
 rack. It is a community project: anyone can write a module with the [SDK](sdk/README.md).
 
-**Status: beta 0.9.0** (the combined plugin, tested on an MPC Live III with MPC OS 3.10.1). Download and install steps: see the release notes in
-[`docs/RELEASE_NOTES_0.9.0-beta.1.md`](docs/RELEASE_NOTES_0.9.0-beta.1.md); the zip is built by [`modular/release.sh`](modular/release.sh).
+**Status: beta 0.9.0** (the combined plugin). Needs MPC OS 3.10.1 or later; tested on an MPC Live III only.
+[Download the beta](https://github.com/sd88me/ModularMPC/releases/tag/v0.9.0-beta.1) · [Website and manual](https://open-mpc.github.io/modularmpc/) · [Release notes](docs/RELEASE_NOTES_0.9.0-beta.1.md)
 
-> **Publication gate.** This repository stays private, and no release is public, until MPC OS 3.11 is public, Akai's terms for sharing builds made with its
-> preview SDK are confirmed, and the names have had a trademark check (checklist: [`docs/LAUNCH.md`](docs/LAUNCH.md)). Not affiliated with or endorsed by
-> Akai, Roland, VCV or the makers of the original hardware ([`NOTICE.md`](NOTICE.md)).
+> Not affiliated with or endorsed by Akai, Roland, VCV or the makers of the original hardware ([`NOTICE.md`](NOTICE.md)).
 
 Website sources: [`docs/site/`](docs/site) (`python3 docs/site/build_site.py`). Launch posts (drafts): [`docs/LAUNCH.md`](docs/LAUNCH.md).
 

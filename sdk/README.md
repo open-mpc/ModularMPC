@@ -23,6 +23,6 @@ python3 sdk/tools/preview_cards.py my-pack
 
 Needs `g++` (C++17), Python 3 and Pillow. Licence: AGPL-3.0-only, like the rest of the repository.
 
-**Status.** The repository is private until MPC OS 3.11 is public; the SDK is written and tested now (the checker passes the template and all 21 SYS-100M modules, and catches all 19 planted defects), so modules can be prepared. A pack that passes is not yet in the plugin: maintainers wire it in, render its art and try it on a device.
+**Status.** The SDK is written and tested (the checker passes the template and all 21 SYS-100M modules, and catches all 19 planted defects), so modules can be prepared. A pack that passes is not yet in the plugin: maintainers wire it in, render its art and try it on a device.
 
-**What is not here yet:** rendering a module's audio to a file to hear it offline (listen through the plugin for now); a catalogue download for community packs (the Modules page installs the packs built into the plugin).
+**What is not here yet:** a catalogue download for community packs (the Modules page installs the packs built into the plugin).

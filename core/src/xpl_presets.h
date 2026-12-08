@@ -1,6 +1,6 @@
 // xpl_presets.h: MPC preset files (.xpl) for an SDK plugin, header-only (C++11, POSIX).
-// PRIVATE: depends on the preview MPC SDK's preset files; keep this repository unpublished until Akai releases it.
-// Extracted from Jupe-6 (~/mpc-vst-jovian6, src/Jovian6Plugin.cpp), device-verified on a Live III, MPC OS 3.11.0.12, 2026-12-02/03.
+//
+// Device-verified on an MPC Live III, 2026-12-02/03.
 // See README.md here for what the MPC does with these files and the traps.
 //
 //   xplkit::userDir(folder)                         where the MPC keeps a plugin's user presets (its own save icon writes here)

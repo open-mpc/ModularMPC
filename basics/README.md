@@ -2,7 +2,7 @@
 
 A polyphonic modular synthesizer on the ModularMPC rack, made of open-source modules: the first pack to host them
 ([`../core`](../core/README.md)). **State: PC-tested; a build without CV OUT is on an MPC Live III, awaiting a
-verdict.** Private, like the rest of the repository.
+verdict.**
 
 | Module | Width | What | Code |
 | --- | --- | --- | --- |

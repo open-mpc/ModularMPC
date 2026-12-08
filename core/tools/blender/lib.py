@@ -1,4 +1,4 @@
-"""(Copied from ~/mpc-vst-jovian6/tools/blender/lib.py, the same author's; Centum-M sets PW / PH per render.)
+"""(Copied from the same author's other plugin work; Centum-M sets PW / PH per render.)
 (From mpc-vst-analogspice tools/blender/lib.py, the same author's; PW / PH set for Jupe-6's pages.)
 Shared scene for rendering the chain skin's panels in Blender (Cycles, orthographic, top-down, 1 Blender unit = 100 px):
 studio lights, materials, printed legends, rack plates with slots, screws, toggles, lamps, and the runner that renders a panel

@@ -37,14 +37,15 @@ then `gh release create v0.9.0-beta.1 dist/ModularMPC-0.9.0-beta.1.zip --draft -
 - Colour key under Cable colours (shown when "By function" is on): on the Live III since the restart (files match the build), **not yet seen
   on screen**. The user's three saved presets live in the plugin folder's `Presets/`, so copy over that folder, never replace it.
 
-**2026-12-08, user asked to publish the site and launch the beta tonight.** Found: all device testing was on MPC OS **3.11.0.12 preview**
-(the notes had said 3.10.1; corrected). Public SDK is 1.1; we build with 1.2-dev, and 1.1's docs say MPC does not browse factory `.xpl`
-files in a plugin folder. No public MPC OS 3.11 found by web search. Nothing published; waiting on the user.
+**2026-12-08, published.** The owner cleared the gate (names are a nod, not the same; 3.10.1 is the SDK's minimum). Repo public, release
+`v0.9.0-beta.1`, site at https://open-mpc.github.io/modularmpc/ (built output only, repo `open-mpc/modularmpc`; republish: `python3 docs/site/build_site.py`, push `docs/site/out`).
+Device testing so far was on a Live III running MPC OS 3.11.0.12 preview: public text says "needs 3.10.1 or later", not "tested on 3.10.1".
+Still to do: retake the screenshots (old SYS-M100 name and Settings layout), shrink the skin filmstrips, module downloads.
 
 **Outstanding, in order:**
 1. Ask before restarting MPC (stop it, clear `/var/volatile/tmp/filmstrips`, start it), check the Settings page, cable colours, Clear, "All series",
    descriptions and SYS-100M panels; then re-capture `settings-factory.png` and the other shots (`docs/site/capture.py`; the Settings shot on the site is the old layout).
-2. Publication gate (user), then the draft release and posts (`docs/LAUNCH.md`).
+2. Owner posts the announcements (`docs/LAUNCH.md`).
 3. Community module downloads. Not started: module DSP is compiled into the plugin, so "download" today could only mean card art. It needs a design first (how third-party
    DSP is delivered and trusted: a plugin release that bundles reviewed packs is the simple answer; loading module libraries at run time is the other). A text search on the
    device's Modules page is also not built (the website has one).
@@ -350,19 +351,12 @@ Note: "MPC" is Akai's trademark; revisit before publishing.
 
 ## Rules (from the user; keep applying)
 
-- Private: do not publish the repo or a release until Akai publishes MPC OS 3.11 and its SDK (`sys-100m/src/xpl_presets.h` and the
-  preset files rest on the preview SDK), and the names are checked.
+- Public since 2026-12-08 (owner cleared publication). Nothing private goes into a commit: no device addresses, serials, keys or personal details.
 - No trademarks or logos in plugin names or panel art (hence "SYS-100M" and code names per series). Product names only to say what
   is modelled, in docs.
 - Never commit Akai's stock skins, the Steinberg SDK, licensed fonts (OFL is fine) or reference photos (`sys-100m/docs/ref`,
   `sys-100m/spike/skins`).
-- Keep the repo device-generic: no device addresses or serials. (One old commit of `sys-100m/docs/HANDOFF.md` still has the Live
-  III's address; the user has not yet decided on a history rewrite and force-push.)
-- Ask before every MPC restart (each approval is one-off). Updating a plugin and re-adding it on its track needs no restart.
-- Device screenshots sparingly. Don't touch the user's projects.
-- Every SD88ME plugin series gets its own sigil in `~/sd88me-assets` (that repo's standing rule; it is the public website, so
-  names pushed there are public). BASICS carries no SD88ME mark or sigil (user, 2026-12-06).
-- Commit trailers as the session instructs.
+- Keep the repo device-generic: no device addresses or serials (history was rewritten on 2026-12-08 to take one out).
 
 ## Device results that shape the design (MPC Live III, 2026-12-05)
 

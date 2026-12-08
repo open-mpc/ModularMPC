@@ -80,7 +80,7 @@ def page(title, body, root, nav=""):
     nav_html = "".join('<a href="%s%s"%s>%s</a>' % (root, u, ' class="on"' if n == nav else "", n) for n, u in links)
     return ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             '<title>%s</title><link rel="stylesheet" href="%sstyle.css"></head><body><header class="site"><div><a class="brand" href="%s">%s</a><nav>%s</nav></div></header>'
-            '<main>%s</main><footer>%s: a modular synthesizer for MPC. A community project under OpenMPC.</footer></body></html>'
+            '<main>%s</main><footer>%s: a modular synthesizer for MPC. A community project under OpenMPC. <a href="https://github.com/sd88me/ModularMPC">GitHub</a>. Not affiliated with or endorsed by Akai or Roland.</footer></body></html>'
             % (esc(title), root, root or "./", NAME, nav_html, body, NAME))
 
 def slug(t):
@@ -206,7 +206,8 @@ def home(mods):
     body = ('<script>document.documentElement.className="js"</script>'
             '<section class="hero"><h1>A community modular synth ecosystem, built from the ground up for MPC</h1>'
             '<p class="lead">Patch cables, move around the rack, play it from the Q-Links, save presets and manage your modules. Module downloads are coming.</p>'
-            '<div class="cta"><a class="btn primary" href="#screen">See it working</a><a class="btn" href="#community">Build a module</a></div></section>'
+            '<div class="cta"><a class="btn primary" href="https://github.com/sd88me/ModularMPC/releases/tag/v0.9.0-beta.1">Download the beta</a><a class="btn" href="#screen">See it working</a><a class="btn" href="#community">Build a module</a></div>'
+            '<p class="muted" style="margin:16px 0 0;font-size:15px">Beta 0.9.0 for MPC OS 3.10.1 or later. Tested on the MPC Live III.</p></section>'
             + wall
             + '<div class="stats">' + stat("#d31145", n, "modules so far") + stat("#f2c230", k, "series so far") + stat("#4a9be8", "64", "module types at once, for now")
             + stat("#4fc36b", "Open", "SDK for your own modules") + '</div>'
@@ -234,7 +235,7 @@ def home(mods):
               '<p>The Modules page is the manager inside the plugin. Choose which module types your copy carries, from any series: up to 64 at once for now.</p>'
               '<p><span class="soon">COMING</span>Download new and community modules from that page.</p></div></div>' % (n, round(n * 100 / 64))
             + '<div class="cta"><a class="btn primary" href="sdk.html">Open the SDK</a><a class="btn" href="modules/">Browse the modules</a></div>'
-            + '<p class="muted" style="text-align:center;margin-top:18px">The repository opens with the public release. Until then, contributions are by invitation.</p></div></section>'
+            + '<p class="muted" style="text-align:center;margin-top:18px">The source, the SDK and the issue list are on <a href="https://github.com/sd88me/ModularMPC">GitHub</a>.</p></div></section>'
             '<script>(function(){var r=document.querySelectorAll(".rise");if(!window.IntersectionObserver){r.forEach(function(e){e.classList.add("in")});return}'
             'var o=new IntersectionObserver(function(x){x.forEach(function(e){if(e.isIntersecting){e.target.classList.add("in");o.unobserve(e.target)}})},{rootMargin:"0px 0px -8% 0px"});r.forEach(function(e){o.observe(e)})})();</script>')
     return page(NAME, body, "")

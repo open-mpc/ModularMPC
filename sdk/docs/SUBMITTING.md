@@ -39,4 +39,4 @@ You write the pack; the rest is wiring that needs the whole repository and a dev
 
 ## Until the repository is public
 
-The repository is private until MPC OS 3.11 is public. Until then, modules come from invited collaborators; everything above applies the same way.
+Pull requests go to [the repository](https://github.com/sd88me/ModularMPC). Questions are welcome as issues there.

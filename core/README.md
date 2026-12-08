@@ -20,7 +20,7 @@ Everything a module series' plugin needs apart from its modules. How series' cab
 | `src/cm/midipoly.h`, `src/cm/hosted.h`, `rack-compat/` | polyphonic MIDI to CV; open-source Rack modules (below) |
 | `tools/cardlib.py`, `tools/items.py` | the card measures, the bottom row, the check against the engine; what a card is made of |
 | `src/rack_plugin.h` | the plugin: patching, scrolling, Q-Links, state |
-| `src/preset_ui.h`, `src/xpl_presets.h` | the preset page and MPC preset files (private until MPC OS 3.11 is public) |
+| `src/preset_ui.h`, `src/xpl_presets.h` | the preset page and MPC preset files |
 | `tools/make_skin.py` | the skin and the pack's `src/params.h`, `src/layout.h` (run in the pack's folder) |
 | `tools/{dump_modules,gen_presets}.cpp`, `preview_skin.py`, `audit.py`, `blender/`, `fonts/` | module dump, factory presets, offline preview, print check, renders |
 

@@ -6,9 +6,7 @@ tap, and MPC presets. (Named SYSM-100, then SYS-M100, until 2026-12-07. The modu
 
 ![The rack as it starts: MIDI-CV, the 110 voice and an envelope / LFO](docs/img/rack.jpg)
 
-> **Private repository. Do not publish it, or a release, yet.** `../core/src/xpl_presets.h` and the preset files rest on Akai's preview
-> SDK. The name is also close to Roland's "SYSTEM-100" and needs another look before any release. Not affiliated with or
-> endorsed by Roland or Akai.
+> Not affiliated with or endorsed by Roland or Akai.
 
 The pictures here are composed offline from the plugin's skin and its running state (`tools/screenshots.sh`). They match the
 layout on the device, but they are not device screen captures.

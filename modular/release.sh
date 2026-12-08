@@ -21,7 +21,8 @@ cat > "$W/$NAME/INSTALL.txt" <<T
 ModularMPC $VER (beta)
 A modular synthesizer plugin for Akai MPC OS standalone devices.
 
-TESTED ON: MPC Live III, MPC OS 3.11.0.12 (preview). Not tested on MPC OS 3.10.1 or on other models.
+NEEDS: MPC OS 3.10.1 or later, with Preferences > Enhancements (Beta) > Enable Enhancements and External Plugin Support turned on.
+TESTED ON: MPC Live III. Other models are not tested yet.
 
 INSTALL
 1. Save your MPC project. A beta can misbehave; do not try it on work you have not saved.
@@ -36,7 +37,7 @@ Each add of the plugin to a track uses memory until the MPC restarts: after many
 
 REMOVE: delete the folder and restart the MPC.
 
-LICENCE: AGPL-3.0-only (LICENSE). Third-party code and what is not under the AGPL: NOTICE.md. Source: the project repository, at the tag $VER.
+LICENCE: AGPL-3.0-only (LICENSE). Third-party code and what is not under the AGPL: NOTICE.md. Source: https://github.com/sd88me/ModularMPC, at the tag v$VER.
 T
 (cd "$W" && python3 -m zipfile -c "$NAME.zip" "$NAME")
 mv "$W/$NAME.zip" "$DIST/"

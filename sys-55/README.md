@@ -3,7 +3,7 @@
 A modular synthesizer on the ModularMPC rack ([`../core`](../core/README.md)), modelled on the voltage-controlled modules of a 1970s
 studio modular system: oscillators, transistor-ladder filters, amplifiers, envelopes, a sequencer and its helpers, filter banks, noise
 and a spring reverb. **State: 17 module types; engine and plugin tested offline (engine tests, host test under ASan, 12 factory
-presets); cards rendered in Blender; also in ModularMPC; not on a device.** Private, like the rest of the repository. Not affiliated
+presets); cards rendered in Blender; also in ModularMPC; not on a device.** Not affiliated
 with or endorsed by the maker of the originals; module numbers are used only to say what is modelled.
 
 | Module | Width | What |
