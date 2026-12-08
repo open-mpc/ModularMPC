@@ -21,7 +21,7 @@ cat > "$W/$NAME/INSTALL.txt" <<T
 ModularMPC $VER (beta)
 A modular synthesizer plugin for Akai MPC OS standalone devices.
 
-TESTED ON: MPC Live III, MPC OS 3.10.1. Other models are not tested yet.
+TESTED ON: MPC Live III, MPC OS 3.11.0.12 (preview). Not tested on MPC OS 3.10.1 or on other models.
 
 INSTALL
 1. Save your MPC project. A beta can misbehave; do not try it on work you have not saved.

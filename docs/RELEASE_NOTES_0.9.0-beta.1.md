@@ -1,7 +1,7 @@
 # ModularMPC 0.9.0 beta 1
 
-A modular synthesizer plugin for Akai MPC OS standalone devices. This is the first beta: it works, it has been tested on an **MPC Live III** running MPC OS 3.10.1, and
-it has not been tested anywhere else. Save your project before you try it.
+A modular synthesizer plugin for Akai MPC OS standalone devices. This is the first beta: it works, it has been tested on an **MPC Live III** running a preview build of MPC OS (3.11.0.12), and
+it has not been tested anywhere else, including the public MPC OS 3.10.1. Save your project before you try it.
 
 ## What you get
 

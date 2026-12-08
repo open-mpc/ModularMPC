@@ -37,6 +37,10 @@ then `gh release create v0.9.0-beta.1 dist/ModularMPC-0.9.0-beta.1.zip --draft -
 - Colour key under Cable colours (shown when "By function" is on): on the Live III since the restart (files match the build), **not yet seen
   on screen**. The user's three saved presets live in the plugin folder's `Presets/`, so copy over that folder, never replace it.
 
+**2026-12-08, user asked to publish the site and launch the beta tonight.** Found: all device testing was on MPC OS **3.11.0.12 preview**
+(the notes had said 3.10.1; corrected). Public SDK is 1.1; we build with 1.2-dev, and 1.1's docs say MPC does not browse factory `.xpl`
+files in a plugin folder. No public MPC OS 3.11 found by web search. Nothing published; waiting on the user.
+
 **Outstanding, in order:**
 1. Ask before restarting MPC (stop it, clear `/var/volatile/tmp/filmstrips`, start it), check the Settings page, cable colours, Clear, "All series",
    descriptions and SYS-100M panels; then re-capture `settings-factory.png` and the other shots (`docs/site/capture.py`; the Settings shot on the site is the old layout).
