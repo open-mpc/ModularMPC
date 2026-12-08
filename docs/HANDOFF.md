@@ -28,6 +28,13 @@ then `gh release create v0.9.0-beta.1 dist/ModularMPC-0.9.0-beta.1.zip --draft -
 
 **2026-12-08:** the final ModularMPC is now on the Live III (library and skin checksums match the build). MPC not restarted yet, so it is not loaded.
 
+**2026-12-08, user's device test (Live III):** after the restart, Settings, the Modules page and the cards look right. Two findings:
+- **ACTIONS, `<`, `>` and the level fader handle went invisible** (seen on the device). `/var/volatile` (RAM disk, 3.9 GB) was 100 % full of
+  `tmp/filmstrips`: 2212 files, 390 of them empty. MPC writes a new set (about 226 files) per load of the skin and does not remove the old
+  ones while it runs. Fix on the day: stop MPC, delete the folder, start. **Open before the beta:** cut how much our skin puts there
+  (568 pictures, long filmstrips), or find out what makes MPC reload it. In the release notes' known limits.
+- Colour key added under Cable colours (shown when "By function" is on): built and tested offline, **not on the device yet**.
+
 **Outstanding, in order:**
 1. Ask before restarting MPC (stop it, clear `/var/volatile/tmp/filmstrips`, start it), check the Settings page, cable colours, Clear, "All series",
    descriptions and SYS-100M panels; then re-capture `settings-factory.png` and the other shots (`docs/site/capture.py`; the Settings shot on the site is the old layout).

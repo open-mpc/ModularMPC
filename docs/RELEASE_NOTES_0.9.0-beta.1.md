@@ -21,6 +21,8 @@ See `INSTALL.txt` in the zip.
 
 ## Known limits
 
+- After the plugin has been loaded many times without a restart, some buttons can disappear (the `<`, `>` and ACTIONS buttons were the ones seen). MPC keeps a copy of the skin pictures in memory for each load until that space is full. Restarting the MPC brings them back.
+
 - Only tested on the MPC Live III. Other MPC models and Force are not tested.
 - Adding the plugin to a track uses memory until the MPC restarts. After many adds, restart the MPC.
 - CV OUT (the module that sends signals to the MPC's CV and gate outputs) has not been measured on hardware.
