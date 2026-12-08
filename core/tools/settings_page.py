@@ -12,7 +12,7 @@ RIGHT = (624, 80, 624, 524)
 ROWS = 8
 ROW = dict(x=640, y=140, w=592, h=42, pitch=46)
 ITEMS = [("Patching", "Drag a plug, tap two jacks, or both", "segment"),
-         ("Cable colours", "Colour by what it carries", "colours"),
+         ("Cable colours", "The colour of each new cable", "colours"),
          ("Q-Link numbers", "Numbers on the controls", "toggle"),
          ("Clear", "Pull out every cable, or empty the rack", "ghost")]
 ITEM_Y, ITEM_H = 128, 110
@@ -20,6 +20,22 @@ SEG = (("Drag", 1), ("Tap", 2), ("Both", 0))              # the patching choice'
 SEG_W, SEG_H = 86, 40
 COL = (("In turn", 0), ("Random", 1), ("By function", 2))      # the cable_col choice
 COL_W = (96, 100, 128)
+# "By function" key: what each colour carries, written in that colour (make_skin.py COLOURS, lifted a little to read on the panel;
+# rack_plugin.h colourByFunction picks them)
+KEY = (("Audio", (90, 155, 245)), ("CV", (66, 196, 100)), ("Gate / trigger", (236, 76, 76)), ("Pitch", (240, 200, 30)))
+
+def colour_key(w, h):
+    from uikit import font
+    im = Image.new("RGBA", (w * SS, h * SS), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    f = font("SemiBold", 16)
+    widths = [d.textlength(t, font=f) / SS for t, _ in KEY]
+    gap = (w - sum(widths)) / (len(KEY) - 1)
+    x = 0
+    for (text, col), tw in zip(KEY, widths):
+        tx(d, x, h / 2, text, "SemiBold", 16, col)
+        x += tw + gap
+    return im.resize((w, h), Image.LANCZOS)
 
 def background(name, w=1280, h=628):
     im = Image.new("RGB", (w * SS, h * SS), studio.BG)
@@ -70,6 +86,9 @@ def tab(P, save, name, hide, kb_name="settings"):
                 on, off = segment_images(COL_W[n], SEG_H, text)
                 out.append(button("set colours %s" % text.lower().replace(" ", "_"), save(on, "st_col_%d_on.png" % n), save(off, "st_col_%d_off.png" % n),
                                   P["cable_col"], B_(x0 + sum(COL_W[:n]), y + 36 - SEG_H // 2, COL_W[n], SEG_H), value, 3, ind=hide))
+            kw = sum(COL_W) - 16        # under the selector, only while "By function" is chosen
+            out.append(image("colour key", save(colour_key(kw, 24), "st_col_key.png"), B_(x0 + 8, y + 66, kw, 24),
+                             ind=hide + ["IndexedEnabling/2/3/" + P["cable_col"]]))
         else:
             for n, (text, key) in enumerate((("Cables", "clear"), ("Modules", "clear_mods"))):
                 gon, goff, _ = button_images(112, 46, "ghost", text)
