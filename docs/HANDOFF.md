@@ -17,18 +17,39 @@ Start here to resume ModularMPC work. SYS-100M's own state and history: [`sys-10
 - Modules page: Controls / Inputs / Outputs open a full list; Prev no longer reads "Next" (a beta 1 bug).
 - MIDI-CV reference switch clear of the card edge.
 - Module packs, plan A: a pack replaces a built-in module's sound, **working inside MPC on the Live III** (2026-12-09): [`PACKS.md`](PACKS.md).
-- Packs stress tested, and a **new** module (the SDK example LFO) works from a pack **offline** (2026-12-09). Open weakness: about 95 ns a
-  sample more per pack module on the Live III. Not tried on a device.
+- Packs stress tested, and a **new** module (the SDK example LFO) works from a pack **offline** (2026-12-09). The current C bridge costs
+  about 95 ns a sample more per pack module on the Live III; **Rack's way (the pack hands over real modules built against the same
+  headers) was measured at zero extra cost** (`PACKS.md`, "Cost"). Not tried on a device.
+- Code review (2026-12-09), no change to sound or screen (all 43 modules bit-identical before and after): the 914 and 907 filter banks and
+  the 131 mixer 4 to 10 times cheaper (knob curves worked out only when a knob moves); MIDI reaches the keyboards without a type test of
+  every slot per event; a module swapped in during a load no longer plays through the old module's cables for a few blocks (possible
+  clicks while loading); the start-up skin check skipped when nothing changed (50 ms per plugin load on the Live III); the favourites list
+  is not cut short on a full disk.
 
 ### Still to come, in order
 1. **Owner checks the installed build** on screen, then release it as beta 2 (`modular/release.sh`, `gh release create`, then
    `docs/site/publish.sh`: the manual pages already describe the new features, so do not publish the site before that).
-2. **Packs, next:** try the new-module pack on the device, cut the per-module cost, then downloading (`PACKS.md`). **Fallback:
-   plan B**, modules bundled in releases that the Modules page fetches.
-3. New screen recordings for the demo GIFs (they show the old SYS-M100 name).
-4. 32-bit build: shipped in the zip, never run on a device. Find testers.
-5. A device-side module search; Force and other MPC models.
-6. Parked: pedalrack licence work.
+2. **Community contribution and downloads** (packs are the main road: community modules are expected to outnumber built-in ones):
+   a. Switch packs to Rack's way: real `cm::Module` objects, built against the exact headers, refused unless their version stamp (a hash
+      of the `cm` headers and the compiler) matches the plugin's. Zero extra cost. Keep the checks the stress test added.
+   b. Try the new-module pack on the Live III.
+   c. Contribution route, like the VCV Library: an author opens an issue or pull request naming a repository and a commit; the project's
+      CI builds the pack from that source (never a binary from the author), runs `modcheck`, and publishes it with sizes and SHA-256.
+      Every plugin release rebuilds every pack (the stamp changes).
+   d. Download from the Modules page: catalog file, `x.new` then rename, counted against the 64.
+   **Fallback: plan B**, modules bundled in releases, as Cardinal does (Cardinal has no downloads at all: a module joins by pull request).
+3. **Engine improvements learned from VCV Rack and Cardinal** (after step 2):
+   1. Guard every cable against NaN and infinity (Rack zeroes them), so one faulty module cannot silence the rack.
+   2. Modules save their own data with the patch (Rack's `dataToJson`), for sequencers and samplers; before others write such modules.
+   3. A version stamp on packs (part of 2a).
+   4. Try Rack's simpler signal passing (a fixed voltage array per port, cables summed by the engine) if it cuts the engine's cost.
+   5. A CPU meter and a bypass per module.
+   6. More open-source modules from the Rack ecosystem: DSP code only, licence by licence (GPL-3.0-or-later, MIT, BSD...); panel art is
+      often non-commercial or no-derivatives, so we draw our own; modules that need a live display or file browser do not fit.
+4. New screen recordings for the demo GIFs (they show the old SYS-M100 name).
+5. 32-bit build: shipped in the zip, never run on a device. Find testers.
+6. A device-side module search; Force and other MPC models.
+7. Parked: pedalrack licence work.
 
 ### Things to know
 - **New parameters go last** in `full_params` (`core/tools/make_skin.py`), or saved projects scramble. Check against the released tag.

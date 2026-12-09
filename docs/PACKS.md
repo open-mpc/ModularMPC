@@ -34,12 +34,15 @@ sees its cables, not a mix; `MPK_ABI` 2).
 
 **What a check cannot stop:** a pack whose code crashes or hangs while playing takes MPC with it. Packs must come from reviewed source.
 
-## Cost: the open weakness
-Measured on the Live III, 24 modules, each module-sample: the 921 built in 63 ns, from a pack 157 ns (fast core; slow core 225 and 603). A
-trivial module: 22 and 66. So about **95 ns more per pack module, just under 1 % of a fast core**; a rack of 24 pack oscillators adds about
-22 %. The single-module figure first reported (50 ns) was too low. Changing the memory layout did not help. The way down is for a pack module
-to work on the plugin's own jacks with nothing copied, which means `cm::Jack` becomes a fixed plain structure and `Module::jacks` a view: a
-change to the shared engine, not yet made.
+## Cost
+Measured on the Live III, 24 modules, each module-sample: the 921 built in 63 ns, through the C bridge (`pack_abi.h`) 157 ns; a trivial module
+22 and 66. So the bridge costs about **95 ns more per pack module**, just under 1 % of a fast core. Changing its memory layout did not help.
+
+**Rack's way costs nothing** (2026-12-09, `tests/pack-trial/direct_bench.cpp`, `direct_pack.cpp`): the pack returns real `cm::Module` objects built against
+the same headers, and the rack calls them as it calls its own. Measured: 921 61.4 ns built in, 61.2 ns from the pack (slow core 225.6 and
+224.8); trivial module 22.8 and 22.6. The catch is the one Rack has: a pack must be built against exactly the plugin's `cm` headers and
+compiler, so every plugin release rebuilds every pack, and a version stamp refuses a mismatch. Since the project's CI builds packs anyway,
+that is the plan (HANDOFF step 2a).
 
 ## A new module from a pack (2026-12-09, offline only)
 `python3 core/tools/make_pack.py sdk/template LFO <out>` makes a pack for the SDK's example LFO (1.8 MB: libraries for both processors, its
