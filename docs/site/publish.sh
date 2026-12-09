@@ -6,6 +6,8 @@ URL=$(git remote get-url origin)
 W=$(mktemp -d "${TMPDIR:-/var/tmp}/modularmpc-site.XXXXXX")
 trap 'rm -rf "$W"' EXIT
 python3 docs/site/build_site.py "$W"
+# the packs' catalogs (modular/release.sh writes dist/packs/<abi>-<screen>/): the plugin fetches packs/<abi>-<screen>/catalog.json
+[ -d dist/packs ] && cp -r dist/packs "$W/packs"
 touch "$W/.nojekyll"
 cd "$W"
 git init -q -b gh-pages
