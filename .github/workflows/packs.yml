@@ -1,0 +1,37 @@
+# Builds the community packs of packs/registry.json from their source and keeps the result as a download. Nothing is published here: a
+# maintainer takes the artifact, looks at it, and puts it on the site (docs/PACKS.md). Runs with read access only and no secrets, because
+# the source it builds is somebody else's (its Python and C++ run in this job).
+name: packs
+on:
+  pull_request:
+    paths: ["packs/registry.json", "core/**", "sdk/**", "basics/**", "basics-extra/**", "sys-100m/src/**", "sys-55/src/**"]
+  workflow_dispatch: {}
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Tools (the compiler's version is part of what a pack must match: modular/ZIG_VERSION)
+        run: pip install pillow "ziglang==$(cat modular/ZIG_VERSION)"
+      - name: The plugin's side, without the SDK
+        run: modular/build.sh prepare
+      - name: Check the registry and the stamps
+        run: python3 core/tools/stamps.py
+      - name: Build the community packs
+        run: python3 core/tools/build_registry.py out --community-only
+        env:
+          PACK_TMP: ${{ runner.temp }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: community-packs
+          path: out/
+          if-no-files-found: ignore

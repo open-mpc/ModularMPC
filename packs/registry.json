@@ -1,0 +1,9 @@
+{
+  "format": 1,
+  "about": "The packs the project builds, publishes and offers on the Modules page (docs/PACKS.md, sdk/docs/SUBMITTING.md). `source` is either this repository (a folder path) or another repository at one exact commit. CI builds a community pack from that source; a binary from an author is never taken.",
+  "packs": [
+    {"pack": "sys-100m", "source": "this", "path": "sys-100m", "bundled": true, "note": "ships inside the plugin; built on the maintainers' computer (its art is rendered in Blender)"},
+    {"pack": "sys-55", "source": "this", "path": "sys-55", "bundled": true, "note": "the 900 Series; as above"},
+    {"pack": "basics-extra", "source": "this", "path": "basics-extra", "bundled": false}
+  ]
+}

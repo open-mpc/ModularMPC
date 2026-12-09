@@ -6,6 +6,8 @@ cd "$(dirname "$0")"
 SDK=${SDK:-$HOME/mpc-plugin-builder-sdk-next}
 EXTRA="sys-100m basics sys-55" WRAPS="../basics/rack/*.cpp"
 . ../core/tools/stage.sh
+# the compiler's version is part of what a pack must match (the ABI stamp): the same one builds the plugin and every pack
+[ "$(zig version 2>/dev/null)" = "$(cat ZIG_VERSION)" ] || echo "note: zig is not $(cat ZIG_VERSION): packs built here will not match the plugin of the release" >&2
 g++ -std=c++17 -O1 -ffunction-sections -I src $CORE/tools/dump_modules.cpp build/librk.a -Wl,--gc-sections -o build/dump_modules
 ./build/dump_modules > build/modules.txt
 python3 $CORE/tools/stamps.py > /dev/null
@@ -33,6 +35,8 @@ for p in sys-100m sys-55; do
 done
 g++ -std=c++17 -O1 -I "$SDK/framework" -I src -I $CORE/src $CORE/tools/compose_set.cpp -o build/compose_set -ldl
 ./build/compose_set "$OUT"
+# the pack that is only downloaded (not part of the plugin's folder)
+python3 $CORE/tools/make_pack.py ../basics-extra build/packs/basics-extra
 g++ -std=c++17 -O1 -DCM_ALL_SERIES -I "$SDK/framework" -I src -I $CORE/src -I tools $CORE/tools/gen_presets.cpp build/librk.a -ffunction-sections -Wl,--gc-sections -o build/gen_presets -ldl
 SO=$(ls $S/build/native/*.so)
 rm -rf "$OUT/Presets" && ./build/gen_presets $SO "$OUT/Presets" "$OUT" > build/gen_presets.log || { grep -v xpl build/gen_presets.log; exit 1; }

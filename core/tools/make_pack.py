@@ -47,7 +47,7 @@ def zig():
     py = os.path.join(sdk, ".sdk-tools", "zigenv", "bin", "python")
     return [py, "-m", "ziglang"] if os.path.exists(py) else [sys.executable, "-m", "ziglang"]
 
-def rack_sources(meta, pack):
+def rack_sources(meta, pack, work):
     """A pack of Rack modules (pack.json "wraps" and "fundamental"): the upstream sources stripped of their panels, then Rack's shim."""
     wraps = [w for pattern in meta.get("wraps", []) for w in sorted(glob.glob(os.path.join(pack, pattern)))]
     if not wraps:
@@ -59,6 +59,14 @@ def rack_sources(meta, pack):
     for name in meta.get("fundamental", []):
         subprocess.run([sys.executable, "-I", os.path.join(rc, "strip.py"), name, os.path.join(up, name + ".cpp"), os.path.join(up, "gen_%s.cpp" % name)], check=True)
     shim = sorted(glob.glob(os.path.join(STAGE, "rk_rack_*.cpp"))) + [os.path.join(STAGE, "rk_shim.cpp"), os.path.join(STAGE, "rk_stubs.cpp")]
+    rack = os.path.join(rc, "build", "Rack")
+    for n, f in enumerate(meta.get("rack_sources", [])):     # more of Rack that a module needs (LightInfo, pffft for an FFT)
+        one = os.path.join(work, "rack_%d.cpp" % n)
+        path = os.path.normpath(os.path.join(rack, f))
+        if not path.startswith(rack + os.sep):
+            sys.exit("pack.json: rack_sources must be inside Rack: %s" % f)
+        open(one, "w").write(('extern "C" {\n#include "%s"\n}\n' if f.endswith(".c") else '#include "%s"\n') % path)
+        shim.append(one)
     return wraps + shim, ["-I", STAGE, "-w"]
 
 def main():
@@ -87,7 +95,7 @@ def main():
     os.makedirs(os.path.join(work, "src"))
     os.makedirs(os.path.join(work, "dump", "cm"))
     entries = os.path.join(pack, "src", meta["entries"])
-    sources, extra_flags = rack_sources(meta, pack)
+    sources, extra_flags = rack_sources(meta, pack, work)
 
     # what the pack holds: its registry, listed by the plugin's own dumper
     open(os.path.join(work, "dump", "cm", "all.h"), "w").write('''#pragma once
@@ -196,6 +204,8 @@ MPK_PACK(fill)
         targets.append(("native", []))
     env = dict(os.environ, TMPDIR=TMP)
     for arch, target in targets:
+        if arch == "arm32" and sources:     # LLVM cannot build Rack's vector rounding for 32-bit ARM when it vectorises it
+            target = target + ["-fno-vectorize", "-fno-slp-vectorize"]
         subprocess.run(zig() + ["c++"] + target + ["-s"] + flags + ["-o", os.path.join(folder, "Packs", "%s-%s.so" % (pid, arch))], check=True, env=env)
     if "--native-gcc" in flags_given:
         subprocess.run(["g++"] + flags + ["-o", os.path.join(folder, "Packs", pid + "-native.so")], check=True)
@@ -213,4 +223,8 @@ MPK_PACK(fill)
     print("pack %s (%d modules, series %s): %d pictures, %d KB -> %s" % (pid, len(types), meta["series"], copied, len(mpk) // 1024, out))
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    finally:   # (the work folders of a build that failed are not left behind)
+        for d in glob.glob(os.path.join(TMP, "modularmpc-pack-*-%d" % os.getpid())):
+            shutil.rmtree(d, ignore_errors=True)

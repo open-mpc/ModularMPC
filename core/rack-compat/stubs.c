@@ -27,3 +27,4 @@ void json_object_iter_next(void) {}
 void json_object_iter_value(void) {}
 void json_string_length(void) {}
 void json_object_del(void) {}
+void json_false(void) {}

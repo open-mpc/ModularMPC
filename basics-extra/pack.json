@@ -1,0 +1,12 @@
+{
+  "pack": "basics-extra",
+  "series": "BASICS",
+  "add": "addBasicsExtra",
+  "entries": "cm/entries.h",
+  "author": "OpenMPC (modules by VCV)",
+  "licence": "GPL-3.0-or-later",
+  "wraps": ["rack/*.cpp"],
+  "fundamental": ["LFO", "VCMixer", "Noise"],
+  "rack_sources": ["src/engine/LightInfo.cpp", "dep/pffft/pffft.c"],
+  "third_party": [{"name": "VCV Fundamental: LFO, VCMixer, Noise", "licence": "GPL-3.0-or-later", "url": "https://github.com/VCVRack/Fundamental"}]
+}

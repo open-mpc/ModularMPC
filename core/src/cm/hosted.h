@@ -53,6 +53,8 @@ public:
 	}
 	void tick(const Bus &) override
 	{
+		// Rack's random numbers start empty (it seeds them from the clock when it starts): seeded once here, the same way every run
+		if (!rack::random::local().isSeeded()) rack::random::local().seed(0x9E3779B97F4A7C15ull, 0xD1B54A32D192ED03ull);
 		for (size_t i = 0; i < m_params.size(); ++i)
 			m_m->params[size_t(m_params[i].number)].value = m_params[i].low + float(controls[i].value) * m_params[i].scale;
 		for (size_t i = 0; i < m_in.size(); ++i) {

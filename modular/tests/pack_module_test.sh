@@ -18,3 +18,8 @@ R=build/packfiles
 rm -rf $R && mkdir -p $R && cp -r store $R/Store && cp -r skins $R/"Plugin Skins" && cp -r build/lfopack-gcc/folder/. $R/
 g++ -std=c++17 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=undefined -I "$SDK/framework" -I src -I ../core/src -I ../core/src/cm tests/pack_files_test.cpp -o build/pack_files_test -ldl
 ASAN_OPTIONS=detect_leaks=0 ./build/pack_files_test "$PWD/$R"
+# BASICS EXTRA (VCV Fundamental's LFO, mixer and noise, hosted): the audio of the pack's own library
+python3 ../core/tools/make_pack.py ../basics-extra build/extrapack --native-gcc
+rm -rf build/extratest && mkdir -p build/extratest && cp -r build/extrapack/folder/. build/extratest/
+g++ -std=c++17 -O1 -I ../core/src/cm tests/extra_modules_test.cpp -o build/extra_modules_test -ldl
+./build/extra_modules_test "$PWD/build/extratest"
