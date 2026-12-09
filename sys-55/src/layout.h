@@ -2,6 +2,7 @@
 // Q-Link banks. The last entry is the bottom row (jacks from its own top left).
 #pragma once
 #include <cstring>
+#include <vector>
 namespace lay {
 constexpr int kSlots = 24, kCols = 8, kControls = 32, kJacks = 32, kTypes = 17, kStrip = 17, kBanks = 4, kQ = 16;
 constexpr int kMissing = 18, kGap = -1, kCovered = 19;       // choices of a view's module parameter
@@ -42,13 +43,22 @@ constexpr Type kCatalog[kCatalogSize + 1] = {
 // order; install() puts a set (by id, in order) in them, as the plugin's rackset.txt names it. Changes nothing on screen
 // by itself: the skin (TUI.json) must hold the same set in the same order (core/src/skin_compose.h).
 inline Type kType[kTypes + 1] = {};
+// modules added by packs while the plugin runs (core/src/pack_modules.h); never destroyed
+inline std::vector<Type> &extras() { static std::vector<Type> &v = *new std::vector<Type>(); return v; }
 inline int kInstalled = 0, kGeneration = 0;      // modules in places; bumped by every install()
-inline int install(const char *const *ids, int n)  // ids not in the catalog, and more than kTypes, are left out
+// An id nobody has (a pack taken away or refused) keeps its place, empty: the skin's places must not shift. Over kTypes is left out.
+inline int install(const char *const *ids, int n)
 {
 	int p = 0;
 	for (int i = 0; i < n && p < kTypes; ++i)
-		for (int c = 0; c < kCatalogSize; ++c)
-			if (std::strcmp(ids[i], kCatalog[c].id) == 0) { kType[p++] = kCatalog[c]; break; }
+	{
+		const Type *found = nullptr;
+		for (int c = 0; c < kCatalogSize && !found; ++c)
+			if (std::strcmp(ids[i], kCatalog[c].id) == 0) found = &kCatalog[c];
+		for (size_t c = 0; c < extras().size() && !found; ++c)
+			if (std::strcmp(ids[i], extras()[c].id) == 0) found = &extras()[c];
+		kType[p++] = found ? *found : Type{"", "", 2, 0, {}, 0, {}, 0, {}};
+	}
 	kInstalled = p;
 	for (int q = p; q < kTypes; ++q) kType[q] = Type{"", "", 2, 0, {}, 0, {}, 0, {}};
 	kType[kTypes] = kCatalog[kCatalogSize];

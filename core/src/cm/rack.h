@@ -6,6 +6,7 @@
 // connect() / clear() / add() are for the setup side, not for the audio thread while it runs.
 #pragma once
 
+#include <algorithm>
 #include <cmath>
 #include <functional>
 #include <memory>
@@ -88,10 +89,11 @@ public:
 		patch();
 	}
 	// Put a module (already prepared at rate(), or null) into a slot; returns the old one so the caller can free it off the
-	// audio thread. Cables to the slot stay in the list; those whose jacks no longer exist are ignored.
+	// audio thread. The old module's cables are dropped: they were patched to its jacks, not the new one's (setCables gives the new).
 	std::unique_ptr<Module> setModule(int slot, std::unique_ptr<Module> m)
 	{
 		std::unique_ptr<Module> old = std::move(m_modules[size_t(slot)]);
+		m_cables.erase(std::remove_if(m_cables.begin(), m_cables.end(), [&](const Cable &c) { return c.a.slot == slot || c.b.slot == slot; }), m_cables.end());
 		m_modules[size_t(slot)] = std::move(m);
 		patch();
 		return old;
@@ -131,6 +133,7 @@ public:
 	}
 	const std::vector<Cable> &cables() const { return m_cables; }
 	const std::vector<int> &order() const { return m_order; }
+	const std::vector<MidiSink *> &midiSinks() const { return m_sinks; } // in slot order
 
 	// n host samples.
 	void process(float *l, float *r, int n)
@@ -277,9 +280,13 @@ private:
 		for (int s = 0; s < slots(); ++s)
 			visit(s);
 		m_outputs.clear();
-		for (auto &m : m_modules)
+		m_sinks.clear();
+		for (auto &m : m_modules) {
 			if (auto *o = dynamic_cast<AudioSink *>(m.get()))
 				m_outputs.push_back(o);
+			if (auto *k = dynamic_cast<MidiSink *>(m.get()))
+				m_sinks.push_back(k);
+		}
 	}
 
 	double m_base = 48000, m_fs = 96000;
@@ -288,6 +295,7 @@ private:
 	std::vector<Cable> m_cables;
 	std::vector<int> m_order;
 	std::vector<AudioSink *> m_outputs;
+	std::vector<MidiSink *> m_sinks;
 	MidiCv *m_keys = nullptr;
 	StripModule *m_strip = nullptr;
 	Decimator m_decL, m_decR;

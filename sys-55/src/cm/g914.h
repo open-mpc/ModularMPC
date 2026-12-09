@@ -35,6 +35,7 @@ public:
 		m_hp = Bq::make(fs, 7000, 0.9, 1);
 		for (int i = 0; i < kBands; ++i) m_bp[i][0] = m_bp[i][1] = Bq::make(fs, kCentre[i], 1.4, 2);
 		for (double &s : m_s) s = -1;
+		for (double &a : m_at) a = -1;
 	}
 
 	void tick(const Bus &) override
@@ -43,10 +44,11 @@ public:
 		for (int i = 0; i < kBands + 2; ++i) {
 			if (m_s[i] < 0) m_s[i] = c(i);
 			m_s[i] += m_k * (c(i) - m_s[i]);
+			if (m_s[i] != m_at[i]) { m_at[i] = m_s[i]; m_g[i] = audioTaper(m_s[i]); } // (the knobs settle: the curve is worked out again only when one moves)
 		}
-		double y = audioTaper(m_s[0]) * m_lp.run(x) + audioTaper(m_s[kBands + 1]) * m_hp.run(x);
+		double y = m_g[0] * m_lp.run(x) + m_g[kBands + 1] * m_hp.run(x);
 		for (int i = 0; i < kBands; ++i)
-			y += audioTaper(m_s[1 + i]) * m_bp[i][1].run(m_bp[i][0].run(x));
+			y += m_g[1 + i] * m_bp[i][1].run(m_bp[i][0].run(x));
 		jacks[kOut].out = y;
 	}
 
@@ -73,7 +75,7 @@ private:
 	};
 	Bq m_lp, m_hp, m_bp[kBands][2];
 	std::string m_name[kBands];
-	double m_k = 0.05, m_s[kBands + 2] = {};
+	double m_k = 0.05, m_s[kBands + 2] = {}, m_at[kBands + 2] = {}, m_g[kBands + 2] = {}; // m_g: audioTaper(m_s) as of m_at
 };
 
 } // namespace cm

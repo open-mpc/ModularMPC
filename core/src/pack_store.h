@@ -5,6 +5,7 @@
 // Only files whose module the packs' libraries actually provide are used (listed by cm::packModuleFiles(), filled at load).
 #pragma once
 #include <string>
+#include <sys/stat.h>
 #include <vector>
 
 #include "skin_compose.h"
@@ -138,8 +139,32 @@ inline std::vector<std::string> mergePacks(Store &st)
 // The skin on disk made to match the installed set. An update of the plugin brings a skin with every module in it, while rackset.txt keeps
 // what the user chose: without this the screen would show one set and the rack hold another. Call when the plugin starts, before MPC
 // shows it. An id nobody has any more keeps its place, empty (lay::install does the same). Nothing is written if all is well.
+// What refresh() reads, by size and time: when none of it changed since the last check, the check is skipped (it costs about 50 ms on a
+// Live III, at every load of the plugin).
+inline std::string refreshStamp(const std::string &folder)
+{
+	std::string s;
+	std::vector<std::string> files = {folder + "/Store/store.json", folder + "/Plugin Skins/TUI.json", folder + "/rackset.txt"};
+	files.insert(files.end(), cm::packModuleFiles().begin(), cm::packModuleFiles().end());
+	for (const std::string &f : files) {
+		struct stat st {};
+		if (::stat(f.c_str(), &st) == 0)
+			s += f + " " + std::to_string((long long)st.st_size) + " " + std::to_string((long long)st.st_mtime) + " " + std::to_string((long long)st.st_mtim.tv_nsec) + "\n";
+		else
+			s += f + " -\n";
+	}
+	return s;
+}
+
 inline bool refresh(const std::string &folder)
 {
+	const std::string stampFile = folder + "/skin.checked"; // (not in Plugin Skins: MPC reads that folder)
+	const std::string before = refreshStamp(folder);
+	try {
+		if (readFile(stampFile) == before) return false;
+	} catch (const std::exception &) {
+	}
+	auto stamp = [&] { try { writeAtomic(stampFile, refreshStamp(folder)); } catch (const std::exception &) {} };
 	try {
 		std::vector<std::string> ids;
 		FILE *f = std::fopen((folder + "/rackset.txt").c_str(), "r");
@@ -162,9 +187,10 @@ inline bool refresh(const std::string &folder)
 		}
 		types.resize(size_t(st.s.at("places").num()));
 		const std::string tui = compose(st.s, types), path = folder + "/Plugin Skins/TUI.json";
-		if (tui == readFile(path)) return false;
+		if (tui == readFile(path)) { stamp(); return false; }
 		writeAtomic(folder + "/Plugin Skins/cells.png", cellsPng(st, types));
 		writeAtomic(path, tui);
+		stamp();
 		return true;
 	} catch (const std::exception &) {
 		return false;

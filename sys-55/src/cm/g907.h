@@ -38,6 +38,7 @@ public:
 		m_hp = Bq::highpass(4700, 1.1, fs);
 		for (int i = 0; i < kBands; ++i) m_bp[i] = Bq::bandpass(kCentre[i], 2.9, fs);
 		for (double &s : m_s) s = -1;
+		for (double &a : m_at) a = -1;
 	}
 
 	void tick(const Bus &) override
@@ -47,11 +48,12 @@ public:
 		for (int i = 0; i < 10; ++i) {
 			if (m_s[i] < 0) m_s[i] = c(i);
 			m_s[i] += m_k * (c(i) - m_s[i]);
+			if (m_s[i] != m_at[i]) { m_at[i] = m_s[i]; m_g[i] = audioTaper(m_s[i]); } // (worked out again only when a knob moves)
 		}
-		y += audioTaper(m_s[0]) * m_lp.run(m_lpLow.run(x, 0), 0);
+		y += m_g[0] * m_lp.run(m_lpLow.run(x, 0), 0);
 		for (int i = 0; i < kBands; ++i)
-			y += audioTaper(m_s[1 + i]) * m_bp[i].run(x, 0);
-		y += audioTaper(m_s[9]) * m_hp.run(x, 0);
+			y += m_g[1 + i] * m_bp[i].run(x, 0);
+		y += m_g[9] * m_hp.run(x, 0);
 		jacks[kOut].out = -kGain * y; // (the bank inverts)
 	}
 
@@ -93,7 +95,7 @@ private:
 	static constexpr double kGain = 1.35;
 	Bq m_lp, m_lpLow, m_hp, m_bp[kBands];
 	std::string m_name[kBands];
-	double m_k = 0.05, m_s[10] = {};
+	double m_k = 0.05, m_s[10] = {}, m_at[10] = {}, m_g[10] = {};
 };
 
 } // namespace cm

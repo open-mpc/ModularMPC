@@ -45,6 +45,7 @@ public:
 		m_phase = 0;
 		m_lp = 0;
 		left = right = limit = 0;
+		for (double &a : m_panAt) a = -1;
 	}
 
 	void tick(const Bus &) override
@@ -59,7 +60,8 @@ public:
 			// VOLUME's wiper, loaded by the pan pot (100k) and its two 100k summing resistors (about 50k overall)
 			const double w = v * vol * 50e3 / (50e3 + vol * (1 - vol) * 100e3);
 			const double p = m_c.lin(cPan1 + ch);
-			const double r = 1 - audioTaper(1 - p), l = 1 - audioTaper(p); // C gang (to the right bus), A gang (left)
+			if (p != m_panAt[ch]) { m_panAt[ch] = p; m_panR[ch] = 1 - audioTaper(1 - p); m_panL[ch] = 1 - audioTaper(p); } // (only when it moved)
+			const double r = m_panR[ch], l = m_panL[ch]; // C gang (to the right bus), A gang (left)
 			busR += potCurrent(w, r, 100e3, 100e3);
 			busL += potCurrent(w, l, 100e3, 100e3);
 		}
@@ -98,7 +100,7 @@ private:
 		limit = 1;
 		return std::copysign(0.8 + 0.2 * fastTanh((a - 0.8) / 0.2), x);
 	}
-	double m_fs = 96000, m_phase = 0, m_lp = 0;
+	double m_fs = 96000, m_phase = 0, m_lp = 0, m_panAt[4] = {-1, -1, -1, -1}, m_panR[4] = {}, m_panL[4] = {};
 	Smoothed m_c;
 	Coupling m_ac[5];
 };

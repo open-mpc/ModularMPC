@@ -175,6 +175,8 @@ int main(int argc, char **argv)
 		const std::string tui = skin::readFile(folder + "/Plugin Skins/TUI.json");
 		check("a skin that does not match the chosen set is rewritten", first && tui != full && reads(tui));
 		check("and left alone when it does", !skin::refresh(folder));
+		writeFile(folder + "/rackset.txt", "basics.vcf\n");
+		check("a changed set is noticed after a skipped check", skin::refresh(folder) && !skin::refresh(folder));
 		std::remove((folder + "/rackset.txt").c_str());
 		check("no chosen set: nothing is touched", !skin::refresh(folder));
 	}

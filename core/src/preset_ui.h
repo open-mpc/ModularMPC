@@ -263,10 +263,10 @@ private:
 		std::string all;
 		for (const std::string &n : m_fav) all += n + "\n";
 		const std::string tmp = favPath() + ".new";
-		if (FILE *f = std::fopen(tmp.c_str(), "wb")) {
-			std::fwrite(all.data(), 1, all.size(), f);
-			std::fclose(f);
-			std::rename(tmp.c_str(), favPath().c_str());
+		if (FILE *f = std::fopen(tmp.c_str(), "wb")) { // (a full disk: the old list is kept, not replaced by a cut-off one)
+			const bool ok = std::fwrite(all.data(), 1, all.size(), f) == all.size();
+			if (std::fclose(f) == 0 && ok) std::rename(tmp.c_str(), favPath().c_str());
+			else std::remove(tmp.c_str());
 		}
 	}
 	std::string path(const std::string &name) const { return m_dir + "/" + name + ".xpl"; }

@@ -2,6 +2,7 @@
 // Q-Link banks. The last entry is the bottom row (jacks from its own top left).
 #pragma once
 #include <cstring>
+#include <vector>
 namespace lay {
 constexpr int kSlots = 24, kCols = 8, kControls = 25, kJacks = 40, kTypes = 21, kStrip = 21, kBanks = 4, kQ = 16;
 constexpr int kMissing = 22, kGap = -1, kCovered = 23;       // choices of a view's module parameter
@@ -31,7 +32,7 @@ constexpr Type kCatalog[kCatalogSize + 1] = {
   {"173", "sysm100.173", 4, 40, {{41.4f, 147.2f}, {101.2f, 147.2f}, {170.2f, 147.2f}, {230.0f, 147.2f}, {41.4f, 257.6f}, {101.2f, 257.6f}, {170.2f, 257.6f}, {230.0f, 257.6f}, {41.4f, 368.0f}, {101.2f, 368.0f}, {170.2f, 368.0f}, {230.0f, 368.0f}, {41.4f, 478.4f}, {101.2f, 478.4f}, {170.2f, 478.4f}, {230.0f, 478.4f}, {366.0f, 156.4f}, {366.0f, 262.2f}, {366.0f, 368.0f}, {366.0f, 473.8f}, {414.3f, 156.4f}, {414.3f, 262.2f}, {414.3f, 368.0f}, {414.3f, 473.8f}, {462.6f, 156.4f}, {462.6f, 262.2f}, {462.6f, 368.0f}, {462.6f, 473.8f}, {510.9f, 156.4f}, {510.9f, 262.2f}, {510.9f, 368.0f}, {510.9f, 473.8f}, {559.2f, 156.4f}, {559.2f, 262.2f}, {559.2f, 368.0f}, {559.2f, 473.8f}, {607.5f, 156.4f}, {607.5f, 262.2f}, {607.5f, 368.0f}, {607.5f, 473.8f}}, 0, {}, 0, {}},
   {"174", "sysm100.174", 6, 3, {{681.4f, 515.2f}, {851.6f, 515.2f}, {902.2f, 515.2f}}, 13, {{kSlider, {30.4f, 527.2f}, "LEVEL 1", ""}, {kSlider, {104.0f, 527.2f}, "LEVEL 2", ""}, {kSlider, {177.6f, 527.2f}, "LEVEL 3", ""}, {kSlider, {251.2f, 527.2f}, "LEVEL 4", ""}, {kSlider, {350.4f, 527.2f}, "BAND WIDTH 1", ""}, {kSlider, {424.0f, 527.2f}, "BAND WIDTH 2", ""}, {kSlider, {497.6f, 527.2f}, "BAND WIDTH 3", ""}, {kSlider, {571.2f, 527.2f}, "BAND WIDTH 4", ""}, {kKnob, {722.8f, 224.0f}, "FREQUENCY 1", ""}, {kKnob, {874.6f, 224.0f}, "FREQUENCY 2", ""}, {kKnob, {722.8f, 389.6f}, "FREQUENCY 3", ""}, {kKnob, {874.6f, 389.6f}, "FREQUENCY 4", ""}, {kSwitch, {764.2f, 537.3f}, "EQ", "BYP|EQ"}}, 1, {{"174", 0.0f, 960.0f, 13, {0, 1, 2, 3, 8, 9, 10, 11, 4, 5, 6, 7, 12}}}},
   {"182", "sysm100.182", 8, 6, {{939.6f, 506.0f}, {994.8f, 506.0f}, {1050.0f, 506.0f}, {1105.2f, 506.0f}, {1160.4f, 506.0f}, {1215.6f, 506.0f}}, 25, {{kKnob, {147.2f, 233.2f}, "CH-1 STEP 1", ""}, {kKnob, {248.4f, 233.2f}, "CH-1 STEP 2", ""}, {kKnob, {349.6f, 233.2f}, "CH-1 STEP 3", ""}, {kKnob, {450.8f, 233.2f}, "CH-1 STEP 4", ""}, {kKnob, {552.0f, 233.2f}, "CH-1 STEP 5", ""}, {kKnob, {653.2f, 233.2f}, "CH-1 STEP 6", ""}, {kKnob, {754.4f, 233.2f}, "CH-1 STEP 7", ""}, {kKnob, {855.6f, 233.2f}, "CH-1 STEP 8", ""}, {kKnob, {147.2f, 481.6f}, "CH-2 STEP 1", ""}, {kKnob, {248.4f, 481.6f}, "CH-2 STEP 2", ""}, {kKnob, {349.6f, 481.6f}, "CH-2 STEP 3", ""}, {kKnob, {450.8f, 481.6f}, "CH-2 STEP 4", ""}, {kKnob, {552.0f, 481.6f}, "CH-2 STEP 5", ""}, {kKnob, {653.2f, 481.6f}, "CH-2 STEP 6", ""}, {kKnob, {754.4f, 481.6f}, "CH-2 STEP 7", ""}, {kKnob, {855.6f, 481.6f}, "CH-2 STEP 8", ""}, {kKnob, {967.2f, 210.2f}, "STEP NUMBER", "1|2|3|4|5|6|7|8"}, {kSwitch, {1034.8f, 331.2f}, "MODE", "SINGLE|STEP|REPEAT"}, {kSwitch, {1136.0f, 331.2f}, "SERIES", "PAR|SER"}, {kSwitch, {36.8f, 220.3f}, "CH-1 RANGE", "3V|10V"}, {kSwitch, {36.8f, 459.5f}, "CH-2 RANGE", "3V|10V"}, {kKnob, {1096.0f, 210.2f}, "TEMPO", ""}, {kKnob, {1215.6f, 210.2f}, "GATE TIME", ""}, {kKnob, {967.2f, 375.8f}, "PORTAMENTO", ""}, {kButton, {1213.3f, 423.2f}, "START/STOP", "0|1"}}, 3, {{"CH-1", 0.0f, 912.0f, 15, {0, 1, 2, 3, 4, 5, 6, 7, 21, 22, 23, 16, 19, 17, 18}}, {"CH-2", 0.0f, 912.0f, 15, {8, 9, 10, 11, 12, 13, 14, 15, 21, 22, 23, 16, 20, 17, 18}}, {"CONTROL", 912.0f, 1280.0f, 16, {21, 22, 23, 16, 17, 18, 19, 20, 0, 1, 2, 3, 4, 5, 6, 7}}}},
-  {"MIDI-CV", "sysm100.midi-cv", 1, 6, {{41.4f, 402.5f}, {41.4f, 455.4f}, {41.4f, 508.3f}, {119.6f, 402.5f}, {119.6f, 455.4f}, {119.6f, 508.3f}}, 4, {{kKnob, {85.2f, 360.4f}, "PORTAMENTO", ""}, {kKnob, {42.6f, 86.8f}, "TRANSPOSE", "-2|-1|0|+1|+2"}, {kKnob, {80.0f, 260.8f}, "BEND RANGE", "0|1|2|3|4|5|6|7|8|9|10|11|12"}, {kSwitch, {126.0f, 349.1f}, "REFERENCE", "C2|C4"}}, 1, {{"MIDI-CV", 0.0f, 160.0f, 5, {0, 1, 2, -1, 3}}}},
+  {"MIDI-CV", "sysm100.midi-cv", 1, 6, {{41.4f, 402.5f}, {41.4f, 455.4f}, {41.4f, 508.3f}, {119.6f, 402.5f}, {119.6f, 455.4f}, {119.6f, 508.3f}}, 4, {{kKnob, {80.6f, 280.4f}, "PORTAMENTO", ""}, {kKnob, {42.6f, 86.8f}, "TRANSPOSE", "-2|-1|0|+1|+2"}, {kKnob, {80.0f, 260.8f}, "BEND RANGE", "0|1|2|3|4|5|6|7|8|9|10|11|12"}, {kSwitch, {116.8f, 349.1f}, "REFERENCE", "C2|C4"}}, 1, {{"MIDI-CV", 0.0f, 160.0f, 5, {0, 1, 2, -1, 3}}}},
   {"CV EXP", "sysm100.cv-exp", 1, 6, {{41.4f, 276.0f}, {119.6f, 276.0f}, {41.4f, 372.6f}, {119.6f, 372.6f}, {41.4f, 469.2f}, {119.6f, 469.2f}}, 1, {{kSwitch, {32.6f, 161.0f}, "MODE", "MONO|POLY"}}, 1, {{"CV EXP", 0.0f, 160.0f, 1, {0}}}},
   {"112S", "sysm100.112s", 3, 8, {{41.4f, 124.2f}, {105.8f, 124.2f}, {170.2f, 124.2f}, {349.6f, 124.2f}, {423.2f, 124.2f}, {151.8f, 510.6f}, {207.0f, 510.6f}, {262.2f, 510.6f}}, 9, {{kSlider, {25.8f, 444.4f}, "EXT PW", ""}, {kSlider, {78.2f, 444.4f}, "MANUAL PW", ""}, {kSwitch, {317.4f, 272.3f}, "WAVE", "TRI|SAW|PULSE"}, {kKnob, {414.0f, 395.6f}, "RANGE", "32'|16'|8'|4'|2'"}, {kSwitch, {389.6f, 225.4f}, "SYNC", "WEAK|STRONG"}, {kKnob, {368.0f, 536.8f}, "PITCH", ""}, {kSlider, {136.2f, 444.4f}, "MOD 1", ""}, {kSlider, {191.4f, 444.4f}, "MOD 2", ""}, {kSlider, {246.6f, 444.4f}, "MOD 3", ""}}, 1, {{"112S", 0.0f, 480.0f, 9, {5, 3, 2, 1, 6, 7, 8, 0, 4}}}},
   {"121S", "sysm100.121s", 3, 8, {{32.2f, 124.2f}, {80.5f, 124.2f}, {128.8f, 124.2f}, {186.3f, 124.2f}, {241.5f, 124.2f}, {353.7f, 510.6f}, {399.3f, 510.6f}, {444.8f, 510.6f}}, 9, {{kSlider, {16.6f, 444.4f}, "SIG 1", ""}, {kSlider, {64.9f, 444.4f}, "SIG 2", ""}, {kSlider, {113.2f, 444.4f}, "SIG 3", ""}, {kSwitch, {293.9f, 305.9f}, "HPF", "OFF|1|2|3"}, {kSlider, {186.3f, 524.9f}, "CUTOFF", ""}, {kSlider, {212.1f, 182.2f}, "RES", ""}, {kSlider, {338.1f, 444.4f}, "MOD 1", ""}, {kSlider, {383.6f, 444.4f}, "MOD 2", ""}, {kSlider, {429.2f, 444.4f}, "MOD 3", ""}}, 1, {{"121S", 0.0f, 480.0f, 9, {4, 5, 3, 0, 6, 7, 8, 1, 2}}}},
@@ -46,13 +47,22 @@ constexpr Type kCatalog[kCatalogSize + 1] = {
 // order; install() puts a set (by id, in order) in them, as the plugin's rackset.txt names it. Changes nothing on screen
 // by itself: the skin (TUI.json) must hold the same set in the same order (core/src/skin_compose.h).
 inline Type kType[kTypes + 1] = {};
+// modules added by packs while the plugin runs (core/src/pack_modules.h); never destroyed
+inline std::vector<Type> &extras() { static std::vector<Type> &v = *new std::vector<Type>(); return v; }
 inline int kInstalled = 0, kGeneration = 0;      // modules in places; bumped by every install()
-inline int install(const char *const *ids, int n)  // ids not in the catalog, and more than kTypes, are left out
+// An id nobody has (a pack taken away or refused) keeps its place, empty: the skin's places must not shift. Over kTypes is left out.
+inline int install(const char *const *ids, int n)
 {
 	int p = 0;
 	for (int i = 0; i < n && p < kTypes; ++i)
-		for (int c = 0; c < kCatalogSize; ++c)
-			if (std::strcmp(ids[i], kCatalog[c].id) == 0) { kType[p++] = kCatalog[c]; break; }
+	{
+		const Type *found = nullptr;
+		for (int c = 0; c < kCatalogSize && !found; ++c)
+			if (std::strcmp(ids[i], kCatalog[c].id) == 0) found = &kCatalog[c];
+		for (size_t c = 0; c < extras().size() && !found; ++c)
+			if (std::strcmp(ids[i], extras()[c].id) == 0) found = &extras()[c];
+		kType[p++] = found ? *found : Type{"", "", 2, 0, {}, 0, {}, 0, {}};
+	}
 	kInstalled = p;
 	for (int q = p; q < kTypes; ++q) kType[q] = Type{"", "", 2, 0, {}, 0, {}, 0, {}};
 	kType[kTypes] = kCatalog[kCatalogSize];

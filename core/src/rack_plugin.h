@@ -445,9 +445,7 @@ private:
 	void midi(const mpc::MidiEvent &e)
 	{
 		const int st = e.data[0] & 0xF0;
-		for (int s = 0; s < NS; ++s) {
-			auto *k = dynamic_cast<cm::MidiSink *>(rack_.get(s));
-			if (!k) continue;
+		for (cm::MidiSink *k : rack_.midiSinks()) {
 			if (st == 0x90) k->noteOn(e.data[1], e.data[2]);
 			else if (st == 0x80) k->noteOff(e.data[1]);
 			else if (st == 0xE0) k->pitchBend(((e.data[2] << 7 | e.data[1]) - 8192) / 8192.0);
