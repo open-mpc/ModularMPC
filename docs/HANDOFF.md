@@ -1,4 +1,4 @@
-# ModularMPC: plan and handoff (updated 2026-12-09)
+# ModularMPC: plan and handoff (updated 2026-12-09, after beta 3)
 
 Start here to resume ModularMPC work. SYS-100M's own state and history: [`sys-100m/docs/HANDOFF.md`](../sys-100m/docs/HANDOFF.md).
 
@@ -28,17 +28,23 @@ Start here to resume ModularMPC work. SYS-100M's own state and history: [`sys-10
   column), saved with the patch; (6) BASICS EXTRA. Parameters appended only (`act_bypass`, `act_t_bypass`, `v0..v7_byp`).
 - **SDK**: `PERFORMANCE.md` (what makes a module cheap, the measured numbers, how to prove a change did not alter the sound), `PACKS.md`, `DEVICE.md`, contract sections 7-10, `perf.py`.
 
+### Released and published (2026-12-09)
+- **Beta 2 and beta 3** (`v0.9.0-beta.2`, `v0.9.0-beta.3`; beta 3 is the stable "latest", plugin.json 0.9.1): packs, downloads, Bypass, CPU per module, 900 Series rename. Beta 2 checked on the Live III by the owner
+  (download, Bypass, CPU line). Beta 3 fixes the CPU line (a tick the scheduler interrupted read as ~600 %: ticks over 20 us are capped, a module's share is capped at the plugin's) and the 905 (it read only voice 0
+  of a polyphonic cable; now `readSum`). Beta 3 is installed on the Live III; **its two fixes are not yet confirmed by the owner**.
+- Pack catalog and site are on `gh-pages` (`docs/site/publish.sh` now also copies `dist/packs/`; each publish replaces older `packs/<abi>-<screen>/` folders: keep the previous ones when the stamps change).
+- **OpenMPC catalog**: entry `catalog/plugins/modularmpc.json` merged (PR #1464 in `open-mpc/mpc-vst-plugins`). The release carries the SDK zip (`*-mpc-sdk.zip`) and the catalog converts it; the catalog version is the plugin.json one
+  (must differ per release). Listed tier. Beta 1 is reported as a failing release (no SDK zip): draft or delete it if the issue bothers anyone.
+- CI (`packs.yml`) passes on GitHub (first run 2026-12-09 after fixing the workflow file, LightInfo link, a `zig` on PATH, cairosvg); the community-pack step has not run with a real entry.
+
 ### Still to come, in order
-1. **Install on the Live III and look** (needs a restart of MPC: ask first; install only from a `release.sh` zip): the plugin with its packs, the Modules page (Download needs the site's catalog: see 2), Bypass and the CPU
-   line in the Actions menu, the 900 Series naming. Then the owner's check of the build, then beta 2: `modular/release.sh 0.9.0-beta.2`, release notes (`RELEASE_NOTES_0.9.0-beta.2.md`), `gh release create`.
-2. **Publish the packs' catalog** (the website's `packs/<abi>-<screen>/`: `release.sh` writes `dist/packs/`), then `docs/site/publish.sh` (the manual and features pages already describe downloads, bypass, the 900 Series; do
-   not publish the site before the release). Only then can anyone download a pack. A signed catalog if the ecosystem grows.
-3. **CI**: the workflow is in the repository but has never run on GitHub; its first run needs a community entry in `packs/registry.json` (try `sdk/template` in a fork). Check that the pinned zig matches the SDK's.
+1. **Owner confirms beta 3 on the Live III** (CPU line, 905 with a polyphonic source), then add `tested.json` to this repo (version 0.9.1, device MPC Live III, firmware: ask which) so the catalog marks it Verified.
+2. **CI**: try a community entry (the SDK template from a fork) in `packs/registry.json`.
+3. Other 900 Series modules also read only voice 0 of a polyphonic cable (905 was fixed): decide which should sum.
 4. New screen recordings for the demo GIFs (they show the old SYS-M100 and SYS-55 names).
-5. 32-bit build: shipped in the zip, never run on a device. Find testers.
-6. A device-side module search; Force and other MPC models; more than four series rows on the Modules page.
-7. Look at BASICS EXTRA's cards in the plugin (drawn offline only), and modcheck for Rack-hosted packs.
-8. Parked: pedalrack licence work.
+5. 32-bit build: shipped, never run on a device. Find testers.
+6. A device-side module search; Force and other MPC models; more than four series rows on the Modules page; "Download" downloads a whole pack (reword to "Download series", or split big packs).
+7. A signed catalog if the ecosystem grows. Parked: pedalrack licence work.
 
 ### Things to know
 - **New parameters go last** in `full_params` (`core/tools/make_skin.py`), or saved projects scramble. Check against the released tag.
