@@ -1089,6 +1089,8 @@ def write_store(tui, txt, kids, layers, frags, picker, params, P, types, mine, v
     built directly (txt), and returns the composed text."""
     d = os.path.join(GEN, "store")
     os.makedirs(os.path.join(d, "cells"), exist_ok=True)
+    for f in os.listdir(os.path.join(d, "cells")):      # (a module that has left the build leaves its cell behind)
+        os.remove(os.path.join(d, "cells", f))
     picker_w = {id(w) for w in picker}
     out, seen = [], set()
     for w in kids:                       # the module layers' widgets give way to a marker per layer and column

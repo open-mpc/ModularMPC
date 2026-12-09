@@ -31,11 +31,15 @@ public:
 	enum Show { kAll, kInstalled, kAvailable, kInRack, kQueued };
 
 	std::function<int(const std::string &id)> inRack;   // how many of this module the rack holds
+	std::function<void()> loadNew;                       // loads what a download brought (the plugin's packs)
+	std::function<void(const std::string &)> say;        // the plugin's log
 
 	void init(const std::string &folder)
 	{
 		m_folder = folder;
 		m_mgr = std::make_unique<mm::Manager>(folder);
+		m_dl.init(folder);
+		m_mgr->setCatalog(m_dl.packs());
 		m_mgr->load();
 		m_loaded = m_mgr->loaded();
 		if (!m_loaded) m_note = "Module store not found";
@@ -45,7 +49,7 @@ public:
 	// ---- the page's inputs (worker thread) ------------------------------------------------------------------------------------
 	void pickRow(int row) // 1..kRows on this page; 0: nothing
 	{
-		if (row >= 1 && row <= int(m_page_ids.size())) m_selected = m_page_ids[size_t(row - 1)];
+		if (row >= 1 && row <= int(m_page_ids.size())) { m_selected = m_page_ids[size_t(row - 1)]; look(); }
 		m_listPage = 0;
 		refresh();
 	}
@@ -53,12 +57,52 @@ public:
 	void setList(int v) { m_listKind = std::clamp(v, 0, 3); m_listPage = 0; refresh(); }
 	void more() { ++m_listPage; refresh(); }
 	int listKind() const { return m_listKind; }
-	void setShow(int v) { m_show = std::clamp(v, 0, kShow - 1); m_pageNo = 0; refresh(); }
+	void setShow(int v) { m_show = std::clamp(v, 0, kShow - 1); m_pageNo = 0; if (m_show == kAvailable) look(); refresh(); }
 	void setFamily(int v) { m_fam = std::clamp(v, 0, kFam - 1); m_pageNo = 0; refresh(); }
 	void setType(int v) { m_type = std::clamp(v, 0, kType - 1); m_pageNo = 0; refresh(); }
+	// call often: takes in what the downloader has done
+	void tick()
+	{
+		if (!m_loaded || m_dl.generation() == m_dlSeen) return;
+		m_dlSeen = m_dl.generation();
+		switch (m_dl.state()) {
+		case dl::Downloader::kDone: {
+			const std::string pack = m_dl.current();
+			if (loadNew) loadNew();
+			m_mgr->load();
+			int here = 0, queued = 0;
+			for (const dl::Pack &p : m_dl.packs())
+				if (p.pack == pack)
+					for (const dl::Remote &r : p.modules) {
+						for (const mm::Module &m : m_mgr->modules()) here += m.id == r.id && !m.remote();
+						queued += m_mgr->queueInstall(r.id);
+					}
+			m_note = !here ? "Downloaded but not accepted" : queued < here ? "Downloaded; not all will fit" : "Downloaded: tap Apply";
+			if (say) say("download " + pack + ": " + std::to_string(here) + " module(s)");
+			m_dl.acknowledge();
+			break;
+		}
+		case dl::Downloader::kFailed:
+			// a look in the background that failed is said only to someone looking for downloads
+			m_note = m_dl.current().empty() && m_show != kAvailable ? std::string() : m_dl.message();
+			if (say) say("download: " + m_dl.message());
+			m_dl.acknowledge();
+			break;
+		case dl::Downloader::kIdle:
+			m_mgr->setCatalog(m_dl.packs());
+			m_mgr->load();
+			if (m_note == kLookingNote) m_note.clear();
+			break;
+		default: break;
+		}
+		refresh();
+	}
+	const dl::Downloader &downloads() const { return m_dl; }
+
 	void button(int b)
 	{
 		if (!m_loaded) return;
+		look();
 		switch (b) {
 		case kPrev: if (m_pageNo > 0) --m_pageNo; break;
 		case kNext: ++m_pageNo; break;
@@ -99,8 +143,19 @@ public:
 
 private:
 	static constexpr const char *kTypes[8] = {"oscillators", "filters", "amplifiers", "envelopes", "modulators", "utilities", "sequencers", "effects"};
+	static constexpr const char *kLookingNote = "Looking for new modules...";
 	std::string m_folder;
 	std::unique_ptr<mm::Manager> m_mgr;
+	dl::Downloader m_dl;
+	int m_dlSeen = 0;
+	bool m_looked = false;
+	void look() // the catalog is asked for once, when the page is first used
+	{
+		if (m_looked || !m_loaded) return;
+		m_looked = true;
+		m_dl.look();
+		if (m_dl.busy()) m_note = kLookingNote;
+	}
 	bool m_loaded = false;
 	int m_show = 0, m_fam = 0, m_type = 0, m_pageNo = 0, m_selRow = 0, m_bar = 0, m_thumb = 0, m_pending = 0;
 	std::string m_selected, m_note;
@@ -248,6 +303,12 @@ private:
 	{
 		const mm::Module *m = find(m_selected);
 		if (!m) return;
+		if (m->remote()) {
+			if (m_dl.busy()) return;
+			m_dl.download(m->pack);
+			m_note = "Downloading " + m->family + "...";
+			return;
+		}
 		if (m->installed) { if (m->queued) m_mgr->queueInstall(m->id); else m_mgr->queueRemove(m->id); }
 		else if (m->queued) m_mgr->queueRemove(m->id);
 		else if (!m_mgr->queueInstall(m->id)) { m_note = "No room: " + std::to_string(m_mgr->limit()) + " types installed"; return; }
@@ -340,7 +401,7 @@ private:
 		const mm::Module *sel = find(m_selected);
 		m_thumb = 0;
 		if (sel) {
-			for (size_t i = 0; i < m_mods.size(); ++i) if (m_mods[i].id == sel->id) m_thumb = int(i) + 1;
+			m_thumb = sel->picture;
 			const auto title = wrap(sel->type + " - " + sentenceCase(abbreviate(sel->name.empty() ? sel->type : sel->name)), 30, 2);
 			t[kTitle] = title[0];
 			t[kTitle2] = title[1];
@@ -352,9 +413,16 @@ private:
 			t[kOut] = list(sel->outputs, kMaxText);
 			const int n = rackCount(*sel);
 			t[kRack] = n ? std::to_string(n) + " in the rack" : "none in the rack";
-			t[kCost] = fit(units(sel->units, true) + ", " + cardKb(*sel));
+			char mb[32];
+			std::snprintf(mb, sizeof mb, "%.1f MB download", double(sel->packSize) / 1048576.0);
+			t[kCost] = fit(units(sel->units, true) + ", " + (sel->remote() ? std::string(mb) : cardKb(*sel)));
 			t[kState] = sel->installed ? (sel->queued ? "Installed, to be removed" : "Installed") : (sel->queued ? "To be installed" : "Not installed");
 			t[kActTxt] = sel->installed ? (sel->queued ? "Keep" : "Remove") : (sel->queued ? "Cancel" : "Install");
+			if (sel->remote()) {
+				const bool coming = m_dl.state() == dl::Downloader::kDownloading && m_dl.current() == sel->pack;
+				t[kState] = coming ? "Downloading..." : "Not downloaded";
+				t[kActTxt] = coming ? "Wait" : "Download";
+			}
 		}
 		for (int i = 0; i < kTexts; ++i) m_t[i] = t[i];
 		for (auto &x : m_l) x.clear();

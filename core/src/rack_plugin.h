@@ -140,18 +140,32 @@ inline void loadRackset(const std::string &folder)
 	lay::install(p.data(), int(p.size()));
 }
 
+// The packs and the catalog of layouts are shared by every instance in the process.
+inline std::mutex &packsMutex()
+{
+	static std::mutex &m = *new std::mutex();
+	return m;
+}
+inline void loadAllPacks(const std::string &folder) // packsMutex held; again after a download, for what is new
+{
+	cm::loadPacks(folder, [](const std::string &id) -> std::unique_ptr<cm::Module> {
+		for (const cm::Entry &e : cm::registry())
+			if (id == e.id) return e.make();
+		return nullptr;
+	});
+	cm::loadPackLayouts(folder);
+}
+
 class RackPlugin : public mpc::Plugin {
 public:
 	RackPlugin() : mpc::Plugin(makeInfo())
 	{
-		cm::loadPacks(mpc::detail::computePluginFolder(), [](const std::string &id) -> std::unique_ptr<cm::Module> {
-			for (const cm::Entry &e : cm::registry())
-				if (id == e.id) return e.make();
-			return nullptr;
-		});
-		cm::loadPackLayouts(mpc::detail::computePluginFolder());
-		if (skin::refresh(mpc::detail::computePluginFolder())) cm::packs().log.push_back("skin rewritten to match the installed modules");
-		loadRackset(mpc::detail::computePluginFolder());
+		{
+			std::lock_guard<std::mutex> l(packsMutex());
+			loadAllPacks(mpc::detail::computePluginFolder());
+			if (skin::refresh(mpc::detail::computePluginFolder())) cm::packs().log.push_back("skin rewritten to match the installed modules");
+			loadRackset(mpc::detail::computePluginFolder());
+		}
 		for (int i = 0; i < prm::kNum; ++i) {
 			const prm::Def &d = prm::kDefs[i];
 			mpc::Param p;
@@ -1600,6 +1614,13 @@ private:
 					if (const lay::Type *c = card(s)) n += id == c->id;
 				return n;
 			};
+			modules_.say = [this](const std::string &s) { logf("%s", s.c_str()); };
+			modules_.loadNew = [this, folder = in.folder] {
+				std::lock_guard<std::mutex> l(packsMutex());
+				const size_t before = cm::packs().log.size();
+				loadAllPacks(folder);
+				for (size_t i = before; i < cm::packs().log.size(); ++i) logf("%s", cm::packs().log[i].c_str());
+			};
 			modules_.init(in.folder);
 		}
 		presets_.snapshot = [this] {
@@ -1779,6 +1800,7 @@ private:
 			modules_.button(b);
 		}
 		if (mdMore_.exchange(0) && now - mdLastMore_ >= 150) { mdLastMore_ = now; modules_.more(); }
+		modules_.tick();
 		if (prm::k_md_list >= 0) {
 			assertValue(prm::k_md_list, float(modules_.listKind()));
 			assertValue(prm::k_md_l_many, modules_.text(7).empty() ? 0.f : 1.f);

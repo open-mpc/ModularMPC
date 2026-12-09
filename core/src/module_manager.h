@@ -4,6 +4,7 @@
 //    in the skin's order; no file: every module in the store).
 //  - At most `kLimit` module types are installed (the skin's widget count sets load and tab-switch time on the device: measured
 //    2026-12-05, tests/widget-scale). Types are counted, not instances: five VCOs in a rack cost one.
+//  - A catalog (pack_download.h) adds modules that can be downloaded; they are listed, not installable until their pack is here.
 //  - Changes are queued (add / remove), then apply() composes the skin once (core/src/skin_compose.h) and writes it; MPC reads a
 //    plugin's skin when the plugin is added to a track, so the user re-adds the plugin to see it (needsReadd()).
 //  - Nothing here touches the audio thread, and a failed apply leaves the old skin and rackset.txt as they were.
@@ -14,6 +15,7 @@
 #include <string>
 #include <vector>
 
+#include "pack_download.h"
 #include "pack_store.h"
 #include "skin_compose.h"
 
@@ -31,16 +33,26 @@ struct Module {
 	std::vector<std::string> controls, inputs, outputs;  // as the card names them
 	bool installed = false;
 	bool queued = false;   // a change is waiting: an install if not installed, a removal if installed
+	std::string pack;      // a module the catalog offers and this folder does not have yet: its pack (else empty)
+	size_t packSize = 0;
+	int picture = 0;       // its card picture on the page: 1.. in the skin's order, 0 none
+	bool remote() const { return !pack.empty(); }
 };
 
 class Manager {
 public:
 	explicit Manager(std::string folder, int limit = kLimit) : folder_(std::move(folder)), limit_(limit) {}
 
-	// Reads the store and the installed set. False (and error()) if the store is missing or unreadable.
+	// What the downloads offer (pack_download.h); the next load() lists those not here.
+	void setCatalog(std::vector<dl::Pack> c) { std::lock_guard<std::mutex> l(mu_); catalog_ = std::move(c); }
+
+	// Reads the store and the installed set. False (and error()) if the store is missing or unreadable. Queued changes are kept.
 	bool load()
 	{
 		std::lock_guard<std::mutex> l(mu_);
+		std::vector<std::string> queued;
+		for (const Module &m : mods_)
+			if (m.queued) queued.push_back(m.id);
 		try {
 			st_ = skin::loadStore(folder_ + "/Store");
 			const std::vector<std::string> fromPacks = skin::mergePacks(st_); // modules added by packs (pack_store.h)
@@ -61,13 +73,43 @@ public:
 					m.inputs = skin::strList(pj.at("inputs"));
 					m.outputs = skin::strList(pj.at("outputs"));
 				}
+				m.picture = int(mods_.size()) + 1;
 				mods_.push_back(std::move(m));
 			}
+			// the card pictures are those of the skin MPC has read: keep the numbers it was composed with
+			if (!pictures_.empty())
+				for (Module &m : mods_) { const auto at = std::find(pictures_.begin(), pictures_.end(), m.id); m.picture = at == pictures_.end() ? 0 : int(at - pictures_.begin()) + 1; }
+			else
+				for (const Module &m : mods_) pictures_.push_back(m.id);
 			std::vector<std::string> ids;
-			if (!readSet(ids)) for (const Module &m : mods_)   // no set chosen yet: the modules the plugin came with (a pack's is installed by the user)
-				if (std::find(fromPacks.begin(), fromPacks.end(), m.id) == fromPacks.end()) ids.push_back(m.id);
+			if (!readSet(ids)) {
+				if (loaded_) ids = order_; // a load after a download: what the skin shows stays the set until the user applies another
+				else for (const Module &m : mods_)   // no set chosen yet: the modules the plugin came with (a downloaded pack's are installed by the user)
+					if (std::find(fromPacks.begin(), fromPacks.end(), m.id) == fromPacks.end()) ids.push_back(m.id);
+			}
 			for (Module &m : mods_) m.installed = std::find(ids.begin(), ids.end(), m.id) != ids.end();
 			order_ = ids;
+			for (const dl::Pack &p : catalog_)
+				for (const dl::Remote &r : p.modules) {
+					bool here = false;
+					for (const Module &m : mods_) here = here || m.id == r.id || m.type == r.type;
+					if (here) continue;
+					Module m;
+					m.type = r.type;
+					m.id = r.id;
+					m.family = r.series;
+					m.categories = r.categories;
+					m.name = r.name;
+					m.sentence = r.sentence;
+					m.units = r.units;
+					m.controls = r.controls;
+					m.inputs = r.inputs;
+					m.outputs = r.outputs;
+					m.pack = p.pack;
+					m.packSize = p.size;
+					mods_.push_back(std::move(m));
+				}
+			for (Module &m : mods_) m.queued = !m.remote() && std::find(queued.begin(), queued.end(), m.id) != queued.end();
 			loaded_ = true;
 			err_.clear();
 		} catch (const std::exception &e) {
@@ -93,7 +135,7 @@ public:
 	{
 		std::lock_guard<std::mutex> l(mu_);
 		Module *m = find(id);
-		if (!m) return false;
+		if (!m || m->remote()) return false;
 		if (m->installed) { m->queued = false; return true; }         // (cancels a queued removal)
 		if (!m->queued && countLocked(true) >= limit_) return false;
 		m->queued = true;
@@ -144,6 +186,8 @@ private:
 	int limit_;
 	skin::Store st_;
 	std::vector<Module> mods_;
+	std::vector<dl::Pack> catalog_;
+	std::vector<std::string> pictures_; // ids in the order the skin's card pictures are numbered
 	std::vector<std::string> order_; // installed ids in the skin's order
 	bool loaded_ = false, readd_ = false;
 	std::string err_;

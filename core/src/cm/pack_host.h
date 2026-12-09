@@ -10,10 +10,12 @@
 #include <elf.h>
 #include <functional>
 #include <link.h>
+#include <map>
 #include <memory>
 #include <mutex>
 #include <set>
 #include <string>
+#include <sys/stat.h>
 #include <unistd.h>
 #include <vector>
 
@@ -23,14 +25,23 @@ namespace cm {
 
 struct Packs {
 	std::mutex mu;                                // guards all of this
-	std::set<std::string> seen;                   // library files already dealt with
+	std::set<std::string> seen;                   // library files already dealt with (by name, size and time)
 	std::vector<const Entry *> modules;
+	std::map<const Entry *, std::string> from;    // the library each came from
 	std::vector<std::string> log;                 // what happened, for the plugin's log
 };
 inline Packs &packs()
 {
 	static Packs &p = *new Packs();
 	return p;
+}
+
+// A file as it is now: a download that replaces one is a file not seen yet.
+inline std::string fileState(const std::string &path)
+{
+	struct stat st {};
+	if (::stat(path.c_str(), &st) != 0) return path;
+	return path + " " + std::to_string((long long)st.st_size) + " " + std::to_string((long long)st.st_mtime) + " " + std::to_string((long long)st.st_ino);
 }
 
 // True if the file is an ELF library for this processor with all the parts its headers name inside it.
@@ -111,7 +122,8 @@ inline void loadPacks(const std::string &folder, const std::function<std::unique
 	::closedir(d);
 	std::sort(files.begin(), files.end());
 	for (const std::string &f : files) {
-		if (packs().seen.count(f)) continue;
+		const std::string state = fileState(f);
+		if (packs().seen.count(state)) continue;
 		const std::string name = f.substr(dir.size() + 1);
 		auto say = [&](const std::string &s) { packs().log.push_back("pack " + name + ": " + s); };
 		// A pack that takes MPC down while loading would do so at every start. So a mark is left while it loads; a pack whose mark is
@@ -121,7 +133,7 @@ inline void loadPacks(const std::string &folder, const std::function<std::unique
 		if (FILE *m = std::fopen(mark.c_str(), "w")) std::fclose(m);
 		// A cut-off file (a download that stopped) can kill the process inside the system's loader, so its shape is checked first.
 		if (!intactLibrary(f)) { say("not a whole library for this processor"); std::remove(mark.c_str()); continue; }
-		packs().seen.insert(f);
+		packs().seen.insert(state);
 		void *h = ::dlopen(f.c_str(), RTLD_NOW | RTLD_LOCAL);
 		MpkEntry entry = h ? reinterpret_cast<MpkEntry>(::dlsym(h, "mpk_pack")) : nullptr;
 		const MpkPack *p = entry ? entry() : nullptr;
@@ -137,7 +149,7 @@ inline void loadPacks(const std::string &folder, const std::function<std::unique
 			std::string bad;
 			if (!text(e.id) || !text(e.type) || !e.categories || !e.description || !e.make) bad = "a module with no id or type";
 			for (const Entry *o : packs().modules)
-				if (bad.empty() && !std::strcmp(o->id, e.id)) bad = std::string(e.id) + ": already in another pack";
+				if (bad.empty() && !std::strcmp(o->id, e.id) && packs().from[o] != name) bad = std::string(e.id) + ": already in another pack";
 			if (bad.empty()) { // make one, run it a moment, throw it away: a pack that cannot do this must not get into a rack
 				if (const std::unique_ptr<Module> live = e.make()) {
 					bad = packFault(*live, e.id, builtin);
@@ -150,7 +162,13 @@ inline void loadPacks(const std::string &folder, const std::function<std::unique
 					bad = std::string(e.id) + ": could not be made";
 				}
 			}
-			if (bad.empty()) { packs().modules.push_back(&e); if (!added++) firstId = e.id; }
+			if (bad.empty()) {
+				auto &m = packs().modules;
+				m.erase(std::remove_if(m.begin(), m.end(), [&](const Entry *o) { return !std::strcmp(o->id, e.id); }), m.end()); // (an older copy)
+				m.push_back(&e);
+				packs().from[&e] = name;
+				if (!added++) firstId = e.id;
+			}
 			else say(bad);
 		}
 		say(fault.empty() ? std::to_string(added) + " module(s)" + (added ? ", first " + firstId : "") : fault);

@@ -38,7 +38,7 @@ SO=$(ls $S/build/native/*.so)
 rm -rf "$OUT/Presets" && ./build/gen_presets $SO "$OUT/Presets" "$OUT" > build/gen_presets.log || { grep -v xpl build/gen_presets.log; exit 1; }
 tail -1 build/gen_presets.log
 if [ "$1" = "test" ]; then
-	folder() { rm -rf $1 && mkdir -p $1 && cp -r "$OUT/Store" "$OUT/Packs" "$OUT/Plugin Skins" "$OUT/skin.set" $1/; } # a copy of the plugin folder
+	folder() { rm -rf $1 && mkdir -p $1 && cp -r "$OUT/Store" "$OUT/Packs" "$OUT/Plugin Skins" "$OUT/skin.set" $1/ && echo "file:///nowhere/" > $1/catalog.url; } # a copy of the plugin folder (its downloads: none, no network)
 	export MPC_PLUGIN_FOLDER="$PWD/build/ptest"; folder build/ptest
 	g++ -std=c++17 -O1 -I "$SDK/framework" -I src -I $CORE/src tests/plugin_test.cpp -o build/plugin_test -ldl
 	mkdir -p build/dumps
@@ -81,4 +81,9 @@ if [ "$1" = "test" ]; then
 	g++ -std=c++17 -O1 -I "$SDK/framework" -I src -I $CORE/src tests/probe_test.cpp -o build/probe_test -ldl
 	./build/probe_test $SO $PWD/$M > build/probe_test.log || { grep -v ^PASS build/probe_test.log; exit 1; }
 	tail -1 build/probe_test.log
+	# a new module from a pack, damaged pack files; downloads through the Modules page, and what a pack file may not do
+	for t in pack_module_test download_test; do
+		sh tests/$t.sh > build/$t.log 2>&1 || { grep -E "FAIL|rror" build/$t.log; exit 1; }
+		tail -1 build/$t.log
+	done
 fi

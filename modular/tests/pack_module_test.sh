@@ -9,6 +9,7 @@ python3 ../core/tools/make_pack.py ../sdk/template build/lfopack --types LFO --n
 F=build/packtest
 rm -rf $F && mkdir -p $F && cp -r "$OUT/Store" "$OUT/Packs" "$OUT/Plugin Skins" "$OUT/skin.set" $F/
 cp -r build/lfopack/folder/. $F/
+echo "file:///nowhere/" > $F/catalog.url
 g++ -std=c++17 -O1 -I "$SDK/framework" -I src -I ../core/src tests/pack_module_test.cpp -o build/pack_module_test -ldl
 ./build/pack_module_test "$(ls $PWD/build/stage/pack/build/native/*.so)" "$PWD/$F"
 # damaged and too many pack files, with the checkers on: this test program loads the pack itself, so the pack is built with its compiler

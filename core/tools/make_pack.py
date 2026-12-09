@@ -8,7 +8,8 @@
 The skin is built once with the pack's modules added to ModularMPC's, and their parts are lifted out; the code is compiled into one library
 per processor against the module headers (the ABI stamp). Needs modular/build.sh run first (or modular/build.sh prepare).
 --default: installed without the user asking (the series the plugin ships with). --native also builds for this computer (the tests;
---native-gcc with g++ instead of zig, for tests that load packs into a g++ program). See docs/PACKS.md and sdk/docs/PACKS.md."""
+--native-gcc with g++ instead of zig, for tests that load packs into a g++ program; --native-in-mpk puts that library in the .mpk, for the
+download test). See docs/PACKS.md and sdk/docs/PACKS.md."""
 import glob, hashlib, json, os, re, shutil, subprocess, sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -73,7 +74,7 @@ def main():
         else:
             rest.append(argv[i])
         i += 1
-    if len(rest) != 2 or flags_given - {"--default", "--native", "--native-gcc"}:
+    if len(rest) != 2 or flags_given - {"--default", "--native", "--native-gcc", "--native-in-mpk"}:
         sys.exit(__doc__)
     pack, out = os.path.abspath(rest[0]), os.path.abspath(rest[1])
     meta = json.load(open(os.path.join(pack, "pack.json")))
@@ -200,7 +201,8 @@ MPK_PACK(fill)
         subprocess.run(["g++"] + flags + ["-o", os.path.join(folder, "Packs", pid + "-native.so")], check=True)
 
     # one file for the download, and the catalog's entry
-    files = sorted(os.path.relpath(os.path.join(d, f), folder).replace(os.sep, "/") for d, _, fs in os.walk(folder) for f in fs if not f.endswith("-native.so"))
+    files = sorted(os.path.relpath(os.path.join(d, f), folder).replace(os.sep, "/") for d, _, fs in os.walk(folder) for f in fs
+                   if "--native-in-mpk" in flags_given or not f.endswith("-native.so"))
     data = [open(os.path.join(folder, f), "rb").read() for f in files]
     mpk = b"MPK1\n" + "".join("%s\t%d\n" % (f, len(d)) for f, d in zip(files, data)).encode() + b"\n" + b"".join(data)
     open(os.path.join(out, pid + ".mpk"), "wb").write(mpk)

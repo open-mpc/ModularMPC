@@ -58,7 +58,7 @@ public:
 
 	static double volts(int note) { return (note - 36) / 12.0; }
 
-	void noteOn(int note, int velocity)
+	void noteOn(int note, int velocity) override
 	{
 		if (velocity <= 0) {
 			noteOff(note);
@@ -88,7 +88,7 @@ public:
 		}
 	}
 
-	void noteOff(int note)
+	void noteOff(int note) override
 	{
 		if (!release(note))
 			return;
@@ -107,15 +107,15 @@ public:
 		}
 	}
 
-	void allOff()
+	void allOff() override
 	{
 		m_held.clear();
 		for (bool &g : m_gate)
 			g = false;
 		m_trig = 0;
 	}
-	void pitchBend(double b) { m_bend = std::clamp(b, -1.0, 1.0); } // -1 .. 1
-	void modWheel(double m) { m_modw = std::clamp(m, 0.0, 1.0); }
+	void pitchBend(double b) override { m_bend = std::clamp(b, -1.0, 1.0); } // -1 .. 1
+	void modWheel(double m) override { m_modw = std::clamp(m, 0.0, 1.0); }
 
 	void tick(const Bus &) override
 	{
