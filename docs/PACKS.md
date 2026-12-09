@@ -16,14 +16,30 @@ the Modules page fetches.
 | --- | --- |
 | Same output as the built-in module | identical, every sample |
 | Live III (test program over SSH, not inside MPC) | loads and runs |
-| Extra cost per pack module, Live III | about 50 ns a sample at 96 kHz: about 0.5 % of one core (the 921 itself: 60 ns) |
+| Extra cost per pack module, Live III | about 95 ns a sample (see Cost, below) |
 | The plugin finds a pack and runs the module (PC) | yes, from the plugin's log |
 | Inside MPC on the Live III (SYS-55 Ladder Bass) | **works**: pack loaded, the rack's 921 built from it, audio running at the full block rate, MPC stayed up |
 | CPU readout, same preset | 5 % with the pack, 5 % built in (the readout is in whole percent) |
 | arm32 | builds; never run |
 
-A first interface that copied every jack through a buffer cost 123 ns a sample on the Live III; the plugin now writes straight into the pack's
-inputs and reads its outputs.
+## Stress test (2026-12-09, `tests/pack-trial/stress.sh`, address and undefined-behaviour checkers on)
+Passes: 14 broken or hostile packs (no entry point, wrong version, impossible counts, missing function, bad wiring, modules that cannot be
+made, a replacement with other jacks, no id, random bytes, truncated, empty, wrong processor), a pack that crashes while loading (it takes the
+process down once, then is skipped: `<pack>.failed`), 20,000 modules made and dropped, a million samples re-patched 10,000 times with up to
+16 voices (identical to built in), four threads at once.
+
+It found three faults, now fixed: a module with no id crashed the loader; a truncated library killed the process inside the system loader
+(the file's shape is now checked first); a mono and a polyphonic cable on one input lost the mono one in the higher voices (the module now
+sees its cables, not a mix; `MPK_ABI` 2).
+
+**What a check cannot stop:** a pack whose code crashes or hangs while playing takes MPC with it. Packs must come from reviewed source.
+
+## Cost: the open weakness
+Measured on the Live III, 24 modules, each module-sample: the 921 built in 63 ns, from a pack 157 ns (fast core; slow core 225 and 603). A
+trivial module: 22 and 66. So about **95 ns more per pack module, just under 1 % of a fast core**; a rack of 24 pack oscillators adds about
+22 %. The single-module figure first reported (50 ns) was too low. Changing the memory layout did not help. The way down is for a pack module
+to work on the plugin's own jacks with nothing copied, which means `cm::Jack` becomes a fixed plain structure and `Module::jacks` a view: a
+change to the shared engine, not yet made.
 
 ## Still to prove or build for plan A
 1. Done 2026-12-09 (above). Not judged by ear, and only for a short run: leave it in a project and play it. The trial pack is still in the

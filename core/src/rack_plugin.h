@@ -148,7 +148,11 @@ class RackPlugin : public mpc::Plugin {
 public:
 	RackPlugin() : mpc::Plugin(makeInfo())
 	{
-		cm::loadPacks(mpc::detail::computePluginFolder());
+		cm::loadPacks(mpc::detail::computePluginFolder(), [](const std::string &id) -> std::unique_ptr<cm::Module> {
+			for (const cm::Entry &e : cm::registry())
+				if (id == e.id) return e.make();
+			return nullptr;
+		});
 		loadRackset(mpc::detail::computePluginFolder());
 		for (int i = 0; i < prm::kNum; ++i) {
 			const prm::Def &d = prm::kDefs[i];

@@ -13,10 +13,10 @@ namespace mpk {
 
 struct Item { const char *id, *type; std::unique_ptr<cm::Module> (*make)(); };
 
-// A module in the pack: each plugged jack gets a private source holding what the plugin read from its cables.
+// A module in the pack: each input has private sources, one for each cable the plugin may put on it.
 struct Live {
 	std::unique_ptr<cm::Module> m;
-	std::vector<cm::Jack> src;
+	std::vector<cm::Jack> src;                   // [cable * jacks + jack]: every input's first cable together, then the second
 };
 
 struct Pack {
@@ -42,30 +42,31 @@ inline void *create(uint32_t i)
 	if (i >= pack().items.size()) return nullptr;
 	Live *l = new Live();
 	l->m = pack().items[i].make();
-	l->src.resize(l->m->jacks.size());
-	for (cm::Jack &j : l->m->jacks) j.net.reserve(1);      // so that plugging a cable does not allocate on the audio thread
+	l->src.resize(l->m->jacks.size() * MPK_CABLES);
+	for (cm::Jack &j : l->m->jacks)
+		if (!j.isOutput) j.net.reserve(MPK_CABLES);       // so that plugging a cable does not allocate on the audio thread
 	return l;
 }
 inline void destroy(void *p) { delete static_cast<Live *>(p); }
 inline void prepare(void *p, double fs) { static_cast<Live *>(p)->m->prepare(fs); }
 inline void seed(void *p, uint32_t s) { static_cast<Live *>(p)->m->seed(s); }
 inline uint32_t lamps(const void *p) { return static_cast<const Live *>(p)->m->lamps(); }
-inline void wire(void *p, uint32_t i, MpkWire *w)
+inline void wire(void *p, uint32_t i, uint32_t k, MpkWire *w)
 {
 	Live &l = *static_cast<Live *>(p);
-	cm::Jack &j = l.m->jacks[i].isOutput ? l.m->jacks[i] : l.src[i];
+	cm::Jack &j = l.m->jacks[i].isOutput ? l.m->jacks[i] : l.src[k * l.m->jacks.size() + i];
 	w->first = &j.out;
 	w->more = j.more;
 	w->channels = reinterpret_cast<int32_t *>(&j.channels);
 }
-inline void plug(void *p, uint32_t i, int32_t on)
+inline void plug(void *p, uint32_t i, int32_t on, int32_t cables)
 {
 	Live &l = *static_cast<Live *>(p);
 	cm::Jack &j = l.m->jacks[i];
 	j.plugged = on != 0;
 	if (j.isOutput) return;
-	if (on) j.net.assign(1, &l.src[i]);
-	else j.net.clear();
+	j.net.clear();
+	for (int32_t k = 0; k < cables && k < MPK_CABLES; ++k) j.net.push_back(&l.src[size_t(k) * l.m->jacks.size() + i]);
 }
 inline double *control(void *p, uint32_t i) { return &static_cast<Live *>(p)->m->controls[i].value; }
 inline void tick(void *p, const double bus[3])
