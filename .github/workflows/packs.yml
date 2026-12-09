@@ -21,7 +21,7 @@ jobs:
           python-version: "3.12"
       - name: "Tools (the compiler version must match modular/ZIG_VERSION: it is part of the ABI stamp)"
         run: |
-          pip install pillow "ziglang==$(cat modular/ZIG_VERSION)"
+          pip install pillow cairosvg "ziglang==$(cat modular/ZIG_VERSION)"
           mkdir -p "$HOME/bin"
           printf '#!/bin/sh\nexec python3 -m ziglang "$@"\n' > "$HOME/bin/zig"
           chmod +x "$HOME/bin/zig"
