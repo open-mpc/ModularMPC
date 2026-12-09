@@ -42,7 +42,7 @@ Start here to resume ModularMPC work. SYS-100M's own state and history: [`sys-10
 2. **CI**: try a community entry (the SDK template from a fork) in `packs/registry.json`.
 3. Other 900 Series modules also read only voice 0 of a polyphonic cable (905 was fixed): decide which should sum.
 4. New screen recordings for the demo GIFs (they show the old SYS-M100 and SYS-55 names).
-5. 32-bit build: shipped, never run on a device. Find testers.
+5. 32-bit build: runs on the Force (MPC OS 3.10.1.12), 2026-12-09.
 6. A device-side module search; Force and other MPC models; more than four series rows on the Modules page; "Download" downloads a whole pack (reword to "Download series", or split big packs).
 7. A signed catalog if the ecosystem grows. Parked: pedalrack licence work.
 
