@@ -1,4 +1,4 @@
-# ModularMPC 0.9.0 beta 2 (draft, not released)
+# ModularMPC 0.9.0 beta 2
 
 Needs **MPC OS 3.10.1 or later**; tested on an **MPC Live III** only. Save your project before you try it.
 
@@ -14,4 +14,4 @@ Needs **MPC OS 3.10.1 or later**; tested on an **MPC Live III** only. Save your 
 
 ## Known limits
 - Tested on the MPC Live III only; the 32-bit build has never run on a device.
-- Downloads need the project's pack catalog to be published.
+- Pack downloads need internet access on the MPC (HTTPS).
