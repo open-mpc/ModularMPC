@@ -21,6 +21,7 @@
 #include "layout.h"
 #include "params.h"
 #include "preset_ui.h"
+#include "pack_modules.h"
 #include "modules_ui.h"
 
 #include <algorithm>
@@ -153,6 +154,8 @@ public:
 				if (id == e.id) return e.make();
 			return nullptr;
 		});
+		cm::loadPackLayouts(mpc::detail::computePluginFolder());
+		if (skin::refresh(mpc::detail::computePluginFolder())) cm::packs().log.push_back("skin rewritten to match the installed modules");
 		loadRackset(mpc::detail::computePluginFolder());
 		for (int i = 0; i < prm::kNum; ++i) {
 			const prm::Def &d = prm::kDefs[i];

@@ -2,6 +2,8 @@
 import importlib.util, os, sys
 
 PACKS = ("sys-100m", "basics", "sys-55")       # (a module name two packs share is the first's: MIDI-CV is SYS-100M's)
+# core/tools/make_pack.py builds the skin once with a module pack's own folder added, to lift that module's parts out of it
+PACKS += tuple(p for p in os.environ.get("EXTRA_PACKS", "").split(os.pathsep) if p)
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 def load(pack, name):

@@ -64,6 +64,8 @@ public:
 
 private:
 	const char *p_, *end_;
+	int depth_ = 0; // a damaged or hostile file must not run the stack out
+	struct Deeper { int &d; explicit Deeper(int &n) : d(n) { ++d; } ~Deeper() { --d; } };
 	void ws() { while (p_ < end_ && (*p_ == ' ' || *p_ == '\n' || *p_ == '\r' || *p_ == '\t')) ++p_; }
 	[[noreturn]] void fail(const char *m) const { throw std::runtime_error(std::string("json: ") + m); }
 	static void utf8(std::string &s, unsigned c)
@@ -117,6 +119,8 @@ private:
 	}
 	J value()
 	{
+		const Deeper deeper(depth_);
+		if (depth_ > 64) fail("nested too deep");
 		ws();
 		if (p_ >= end_) fail("end of input");
 		const char c = *p_;

@@ -14,6 +14,7 @@
 #include <string>
 #include <vector>
 
+#include "pack_store.h"
 #include "skin_compose.h"
 
 namespace mm {
@@ -42,6 +43,7 @@ public:
 		std::lock_guard<std::mutex> l(mu_);
 		try {
 			st_ = skin::loadStore(folder_ + "/Store");
+			const std::vector<std::string> fromPacks = skin::mergePacks(st_); // modules added by packs (pack_store.h)
 			mods_.clear();
 			const skin::J &pm = st_.s.at("picker").at("modules");
 			for (const skin::J &t : st_.s.at("order").a) {
@@ -62,7 +64,8 @@ public:
 				mods_.push_back(std::move(m));
 			}
 			std::vector<std::string> ids;
-			if (!readSet(ids)) for (const Module &m : mods_) ids.push_back(m.id);
+			if (!readSet(ids)) for (const Module &m : mods_)   // no set chosen yet: the modules the plugin came with (a pack's is installed by the user)
+				if (std::find(fromPacks.begin(), fromPacks.end(), m.id) == fromPacks.end()) ids.push_back(m.id);
 			for (Module &m : mods_) m.installed = std::find(ids.begin(), ids.end(), m.id) != ids.end();
 			order_ = ids;
 			loaded_ = true;

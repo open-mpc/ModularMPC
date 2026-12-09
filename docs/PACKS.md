@@ -41,13 +41,28 @@ trivial module: 22 and 66. So about **95 ns more per pack module, just under 1 %
 to work on the plugin's own jacks with nothing copied, which means `cm::Jack` becomes a fixed plain structure and `Module::jacks` a view: a
 change to the shared engine, not yet made.
 
+## A new module from a pack (2026-12-09, offline only)
+`python3 core/tools/make_pack.py sdk/template LFO <out>` makes a pack for the SDK's example LFO (1.8 MB: libraries for both processors, its
+screen entry `Packs/example-lfo.module.json`, 8 pictures, 1 rack-bar cell). Copied over the plugin folder it appears on the Modules page as a
+new series, is installed and applied there, and after re-adding the plugin it is drawn in the rack, patched, heard, and saved by its id.
+`modular/tests/pack_module_test.sh` checks all of that, then: 224 files with each field removed or replaced, 150 cut off or scribbled on,
+100,000 opening brackets, 40 extra modules in 1, 4 and 12 series (stops at 64). None breaks the plugin or writes an unreadable skin.
+
+Fixed on the way: the plugin's JSON reader could be run out of stack by deep nesting; a pack module that has gone keeps its place empty
+instead of shifting the others; and **a plugin update no longer leaves the screen showing every module while the rack holds a chosen set**
+(the skin is checked against `rackset.txt` at start; this also affected beta 1 without any pack). Whether MPC reads the skin after that check
+on the very first load is not yet verified on a device.
+
+Known limits: the Modules page has rows for four series (further ones are only under All); no thumbnail for a pack module; a pack is built
+against one version of the plugin's screen and parameters, and nothing yet records or checks which.
+
 ## Still to prove or build for plan A
 1. Done 2026-12-09 (above). Not judged by ear, and only for a short run: leave it in a project and play it. The trial pack is still in the
    plugin folder on the test Live III (`Packs/trial-arm64.so`); delete that folder to go back to the built-in 921.
-2. **New** modules, not replacements: the card layout (`lay::kCatalog`) is compiled in. It has to be read at run time from the pack's data,
-   and the pack's card art and skin pieces added to `Store/`. This is the larger half of the work.
+2. **New** modules: done offline (above). Left: try it on the device, thumbnails, more series rows, a version stamp so a pack and a plugin
+   that do not fit are refused.
 3. Open-source Rack modules in a pack need the Rack stand-ins built into the pack.
 4. Who builds packs: the project's CI from reviewed source only. A pack is native code inside MPC: a faulty one can crash it.
 5. Download: catalog file with sizes and SHA-256, `x.new` then rename, from the Modules page.
 
-Fall back to plan B if step 2 proves too costly.
+Fall back to plan B if the cost per pack module (above) cannot be accepted.
