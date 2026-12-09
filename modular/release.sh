@@ -1,7 +1,8 @@
 #!/bin/sh
 # The beta zip: the ModularMPC plugin folder, the licence and notices, and the install steps.
 #   ./build.sh test && ./release.sh 0.9.0-beta.1       -> ../dist/ModularMPC-<version>.zip (+ SHA256SUMS)
-# Only ModularMPC ships: it holds every module. The series' own plugins (sys-100m, sys-55, basics) are older builds that have not been rebuilt since
+# ModularMPC ships with BASICS built in and SYS-100M and the 900 Series as packs in its Packs folder (the same packs the Modules page can
+# download: ../dist/packs/ gets their catalog for the site). The series' own plugins (sys-100m, sys-55, basics) are older builds that have not been rebuilt since
 # the shared core changed (tests/stale_check.sh), so they are left out until they are.
 set -e
 cd "$(dirname "$0")"
@@ -9,6 +10,8 @@ VER=${1:?usage: release.sh <version>, for example 0.9.0-beta.1}
 SRC="build/stage/pack/build/OpenMPC - VST - ModularMPC"
 [ -d "$SRC" ] || { echo "no build at $SRC: run ./build.sh test first" >&2; exit 1; }
 [ -f "$SRC/VST/modularmpc-arm64.so" ] || { echo "no arm64 build in $SRC/VST" >&2; exit 1; }
+for p in sys-100m sys-55; do [ -f "$SRC/Packs/$p-arm64.so" ] && [ -f "$SRC/Packs/$p-arm32.so" ] || { echo "no $p pack in $SRC/Packs: run ./build.sh test first" >&2; exit 1; }; done
+[ -f "$SRC/skin.set" ] || { echo "no skin.set in $SRC: run ./build.sh test first" >&2; exit 1; }
 DIST=../dist
 NAME=ModularMPC-$VER
 W=$(mktemp -d "${TMPDIR:-/var/tmp}/modularmpc-release.XXXXXX")
@@ -16,6 +19,8 @@ trap 'rm -rf "$W"' EXIT
 mkdir -p "$W/$NAME/VST2 Plugins" "$DIST"
 cp -r "$SRC" "$W/$NAME/VST2 Plugins/"
 rm -f "$W/$NAME/VST2 Plugins/"*/modularmpc.log "$W/$NAME/VST2 Plugins/"*/modularmpc-stacks.txt
+# what the tests leave in the folder: this computer's libraries, marks, a test catalog address, the checked-skin note (it holds paths and times)
+rm -f "$W/$NAME/VST2 Plugins/"*/Packs/*-native.so "$W/$NAME/VST2 Plugins/"*/Packs/*.failed "$W/$NAME/VST2 Plugins/"*/catalog.url "$W/$NAME/VST2 Plugins/"*/skin.checked "$W/$NAME/VST2 Plugins/"*/rackset.txt "$W/$NAME/VST2 Plugins/"*/Packs/catalog.json
 # Nothing of the build computer goes out. The test runs load the plugin from this folder, which writes its own path into the presets: put the
 # placeholder back, or MPC will not load them on anyone else's device (the plugin fills it in on first load). Rack's asserts hold the source
 # path: overwrite it, same length. Then refuse to pack anything that still names this computer.
@@ -54,10 +59,14 @@ INSTALL
 2. Put the folder "OpenMPC - VST - ModularMPC" (inside "VST2 Plugins" in this zip) into the "VST2 Plugins" folder of the MPC's own drive,
    the folder MPC OS 3.10.1 scans for plugins. On a Live III that is /nvme/VST2 Plugins. Keep the folder as it is: its name, plugin.json, VST,
    Plugin Skins, Presets and Store belong together.
+   It holds BASICS and the keyboard modules in the plugin, and SYS-100M and the 900 Series as packs in its Packs folder.
 3. Restart the MPC.
 4. On a track, choose ModularMPC as the instrument. The first time it opens with a small synth already patched: hold a pad.
 
 IF YOU ADD OR REMOVE MODULES on the Modules page, press "Apply and re-skin", then remove ModularMPC from the track and add it again.
+MORE MODULES: the Modules page offers packs you can download (it asks the project's website once, when you first use the page, and sends
+nothing about you). A downloaded pack is checked against a published size and SHA-256 before it is used. Packs are programs that run inside
+the MPC, so they are built by the project from reviewed source only.
 
 REMOVE: delete the folder and restart the MPC.
 
@@ -66,3 +75,7 @@ T
 (cd "$W" && python3 -m zipfile -c "$NAME.zip" "$NAME")
 mv "$W/$NAME.zip" "$DIST/"
 (cd "$DIST" && sha256sum "$NAME.zip" > SHA256SUMS && cat SHA256SUMS && ls -la "$NAME.zip" | awk '{print $5" bytes"}')
+
+# the catalog for the site: every pack of this build (the plugin asks for the one of its own build, <abi>-<screen>/catalog.json)
+rm -rf "$DIST/packs"
+python3 ../core/tools/make_catalog.py "$DIST/packs" build/packs/sys-100m build/packs/sys-55 build/packs/basics-extra

@@ -8,7 +8,9 @@ get() { # dir url commit
 get Rack https://github.com/VCVRack/Rack.git 061ccf63c1758599396ac1bb10d47345d9d34076
 get Fundamental https://github.com/VCVRack/Fundamental.git ce3326407eb49ba188509b07912d58772b22e284
 get jansson https://github.com/akheron/jansson.git 71c4e8ec215afa225ac20eed269a14963cd37b50
-git -C Rack submodule update -q --init --depth 1 dep/nanovg dep/nanosvg dep/simde dep/glfw dep/pffft dep/speexdsp dep/filesystem \
+git -C Rack submodule update -q --init --depth 1 dep/nanovg dep/nanosvg dep/simde dep/glfw dep/speexdsp dep/filesystem \
 	dep/oui-blendish dep/osdialog dep/fuzzysearchdatabase dep/rtaudio dep/rtmidi dep/tinyexpr
+# (dep/pffft was on a Bitbucket workspace that no longer exists: our copy of the two files)
+mkdir -p Rack/dep/pffft && cp ../vendor/pffft/pffft.c ../vendor/pffft/pffft.h Rack/dep/pffft/
 cp jansson/src/jansson.h inc/
 sed -e 's/@JSON_INLINE@/inline/' -e 's/@json_inline@/inline/' -e 's/@[a-zA-Z_]*@/1/g' jansson/src/jansson_config.h.in > inc/jansson_config.h
