@@ -22,6 +22,7 @@ public:
 		addIn("SIGNAL IN");
 		addOut("SIGNAL OUT");
 		addControl("REVERBERATION", 0.4);
+		through("SIGNAL IN", "SIGNAL OUT");
 	}
 	const char *type() const override { return "905"; }
 	int oversample() const override { return 1; } // (no need of twice the rate: it runs at the rack's, whatever that is)

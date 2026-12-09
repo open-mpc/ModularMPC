@@ -36,6 +36,8 @@ public:
 			addControl(n.c[5], 0.7);
 			addControl(n.c[6], 0);
 			addControl(n.c[7], 0);
+			through(n.j[0], n.j[3]); // (bypassed: the first signal input to both outputs)
+			through(n.j[0], n.j[4]);
 		}
 		addLamps({"A LED G", "A LED R"});
 		if (m_n == 2)

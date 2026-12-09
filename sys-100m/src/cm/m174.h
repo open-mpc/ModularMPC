@@ -27,6 +27,8 @@ public:
 			addControl(n, 0.5);
 		addControl("EQ", 1, 2); // 0 BYPASS, 1 EQ
 		addLamps({"OVER LED", "NORMAL LED"});
+		through("IN", "OUT 1");
+		through("IN", "OUT 2");
 	}
 	const char *type() const override { return "174"; }
 

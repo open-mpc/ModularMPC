@@ -24,6 +24,8 @@ struct MidiSink {
 
 class MidiCv : public Module, public MidiSink {
 public:
+	MidiSink *midiSink() override { return this; }
+	MidiCv *midiCv() override { return this; }
 	enum { kCv, kGate, kTrig, kVel, kMod, kBend };
 	enum { cPorta, cTranspose, cBendRange, cReference };
 	bool poly = false; // set by a CV EXP in POLY
@@ -173,6 +175,7 @@ private:
 // CV EXP: voices 2-4 of the case's first MIDI-CV (the rack wires it up); MODE is the keyboard's.
 class MidiExp : public Module {
 public:
+	MidiExp *midiExp() override { return this; }
 	enum { kCv2, kGate2, kCv3, kGate3, kCv4, kGate4 };
 	enum { cMode };
 	MidiCv *keys = nullptr; // set by the rack

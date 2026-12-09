@@ -26,6 +26,7 @@ public:
 		addControl("LOW PASS", 0.5);
 		for (int i = 0; i < kBands; ++i) { m_name[i] = std::to_string(int(kCentre[i])) + " HZ"; addControl(m_name[i].c_str(), 0.5); }
 		addControl("HIGH PASS", 0.5);
+		through("SIGNAL IN", "SIGNAL OUT");
 	}
 	const char *type() const override { return "914"; }
 	void prepare(double fs) override

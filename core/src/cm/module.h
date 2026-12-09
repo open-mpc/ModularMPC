@@ -6,6 +6,7 @@
 #include <cmath>
 #include <initializer_list>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace cm {
@@ -78,6 +79,14 @@ struct Bus {
 	double cv = 0, gate = 0, trig = 0;
 };
 
+// What a module can be besides a module (declared in output.h, midicv.h and cvout.h).
+struct AudioSink;
+struct MidiSink;
+class MidiCv;
+class MidiExp;
+class StripModule;
+class CvOut;
+
 class Module {
 public:
 	virtual ~Module() = default;
@@ -93,6 +102,29 @@ public:
 	virtual int oversample() const { return 2; }
 	virtual void seed(unsigned) {}        // modules with noise: a different one in each slot
 	virtual unsigned lamps() const { return 0; } // which are lit; short flashes are held long enough to be seen
+
+	// The rack asks a module what else it is. (Not dynamic_cast: it fails for a module from a pack, another library.)
+	virtual AudioSink *audioSink() { return nullptr; }
+	virtual MidiSink *midiSink() { return nullptr; }
+	virtual MidiCv *midiCv() { return nullptr; }
+	virtual MidiExp *midiExp() { return nullptr; }
+	virtual StripModule *strip() { return nullptr; }
+	virtual const CvOut *cvOut() const { return nullptr; }
+
+	// What a module keeps that is not a knob (a sequence, a sample's name): saved with the patch and the presets, at most 64 KB, any bytes.
+	// Both are called off the audio thread. saveData() may run while tick() does, so keep what it reads in fixed-size members. loadData("")
+	// means a patch with nothing saved: go back to the start.
+	virtual std::string saveData() const { return {}; }
+	virtual void loadData(const std::string &) {}
+
+	// Bypass: the module is not run; each pair copies an input to an output and every other output is silent.
+	std::vector<std::pair<int, int>> bypassRoutes;
+	void through(const std::string &in, const std::string &out)
+	{
+		const int i = jack(in), o = jack(out);
+		if (i >= 0 && o >= 0)
+			bypassRoutes.push_back({i, o});
+	}
 
 	int jack(const std::string &n) const
 	{

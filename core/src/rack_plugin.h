@@ -183,6 +183,8 @@ public:
 		pendingIds_.assign(NS, {});
 		missingHalves_.assign(NS, 2);
 		pendingHalves_.assign(NS, 2);
+		slotData_.assign(NS, {});
+		pendingData_.assign(NS, {});
 		logPath_ = mpc::detail::computePluginFolder() + std::string("/") + pack::kLog;
 		log_ = std::fopen(logPath_.c_str(), "w");
 		t0_ = nowMs();
@@ -295,6 +297,15 @@ public:
 		}
 		for (const Cable &c : havePending_ ? pending_ : cables_)
 			s += std::to_string(c.a) + "," + std::to_string(c.b) + "," + std::to_string(c.colour) + ";";
+		// bypassed slots and the modules' own data (a build without these skips the records)
+		for (int sl = 0; sl < NS; ++sl) {
+			const bool off = havePending_ ? (pendingBypass_ >> sl & 1) : (bypass_ >> sl & 1);
+			if (off) s += "b" + std::to_string(sl) + ";";
+			std::string data = havePending_ ? pendingData_[size_t(sl)] : slotData_[size_t(sl)];
+			if (!havePending_)
+				if (cm::Module *m = rack_.get(sl)) data = m->saveData();
+			if (!data.empty() && data.size() <= kMaxData) s += "d" + std::to_string(sl) + "=" + toHex(data) + ";";
+		}
 		out.assign(s.begin(), s.end());
 	}
 
@@ -306,6 +317,8 @@ public:
 		std::vector<Cable> v;
 		std::vector<std::string> ids(NS);
 		std::vector<int> widths(NS, 2);
+		std::vector<std::string> data_(NS);
+		uint32_t off = 0;
 		bool byId = false;
 		size_t at = std::strlen(pack::kState);
 		while (at < s.size()) {
@@ -316,6 +329,12 @@ public:
 			char id[64] = {};
 			if (s.compare(at, 3, "i1;") == 0) {
 				byId = true;
+			} else if (s[at] == 'b') {
+				if (std::sscanf(s.c_str() + at, "b%d;", &sl) == 1 && sl >= 0 && sl < NS) off |= 1u << sl;
+			} else if (s[at] == 'd') {
+				const size_t eq = s.find('=', at);
+				if (std::sscanf(s.c_str() + at, "d%d=", &sl) == 1 && sl >= 0 && sl < NS && eq < end && end - eq - 1 <= 2 * kMaxData)
+					data_[size_t(sl)] = fromHex(s.substr(eq + 1, end - eq - 1));
 			} else if (std::sscanf(s.c_str() + at, "m%d=%63[^:;]:%d;", &sl, id, &w) == 3) {
 				if (sl >= 0 && sl < NS) { ids[size_t(sl)] = id; widths[size_t(sl)] = w; }
 			} else if (std::sscanf(s.c_str() + at, "f%d,%d", &fs, &fb) == 2) {
@@ -330,6 +349,8 @@ public:
 			pending_ = v; // put in once every slot has its module (a module change pulls the slot's cables)
 			pendingIds_ = ids;
 			pendingHalves_ = widths;
+			pendingBypass_ = off;
+			pendingData_ = data_;
 			haveIds_ = byId;
 			havePending_ = true;
 		}
@@ -337,7 +358,7 @@ public:
 		for (int i = prm::k_s00_module; i < prm::k_v0_module; ++i) dirty_[size_t(i)].store(0);
 		for (int i = prm::k_v0_module; i < prm::k_v0_module + NV * prm::kViewStride; ++i) dirty_[size_t(i)].store(0);
 		for (int i = 0; i < lay::kQ; ++i) dirty_[size_t(prm::k_q01 + i)].store(0);
-		for (int i : {int(prm::k_ui_open), int(prm::k_focus_req), int(prm::k_clear), int(prm::k_pk_view), int(prm::k_pk_pick)})
+		for (int i : {int(prm::k_ui_open), int(prm::k_focus_req), int(prm::k_clear), int(prm::k_pk_view), int(prm::k_pk_pick), int(prm::k_act_bypass)})
 			if (i >= 0) dirty_[size_t(i)].store(0);
 		for (int i = prm::k_kb_open; i < prm::k_kb_k00 + cm::PresetUi::kKeys; ++i) dirty_[size_t(i)].store(0);
 		for (int i = 0; i < kTaps; ++i) taps_[i].store(0);
@@ -411,6 +432,26 @@ public:
 	}
 
 private:
+	static constexpr size_t kMaxData = 65536;
+	static std::string toHex(const std::string &d)
+	{
+		static const char *h = "0123456789abcdef";
+		std::string o;
+		o.reserve(d.size() * 2);
+		for (const char c : d) { o += h[uint8_t(c) >> 4]; o += h[uint8_t(c) & 15]; }
+		return o;
+	}
+	static std::string fromHex(const std::string &t) // "" if it is not hex
+	{
+		auto v = [](char c) { return c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : -1; };
+		std::string o;
+		for (size_t i = 0; i + 1 < t.size(); i += 2) {
+			const int a = v(t[i]), b = v(t[i + 1]);
+			if (a < 0 || b < 0) return {};
+			o += char(a << 4 | b);
+		}
+		return o;
+	}
 	static mpc::PluginInfo makeInfo()
 	{
 		mpc::PluginInfo info;
@@ -627,6 +668,9 @@ private:
 		{
 			std::lock_guard<std::mutex> l(patchMu_);
 			slotId_[size_t(s)] = type == lay::kMissing ? absent : type ? std::string(lay::kType[type - 1].id) : std::string();
+			bypass_ &= ~(1u << s);
+			slotData_[size_t(s)].clear();
+			faultReset_ &= ~(1ull << s);
 			missingHalves_[size_t(s)] = std::clamp(absentHalves, 1, NV);
 		}
 		pushValue(slotModuleParam(s), float(type));
@@ -732,11 +776,13 @@ private:
 	{
 		const int s = colSlot_[k];
 		if (s == kColCovered || s == kColGap) { // under a wider card, or left free: no controls
+			if (prm::k_v0_byp >= 0) pushValue(prm::k_v0_byp + k, 0.f);
 			pushValue(viewModuleParam(k), float(s == kColGap ? lay::kGap : lay::kCovered));
 			return;
 		}
 		const bool absent = s == kColMissing || (s >= 0 && missing(s));
 		pushValue(viewModuleParam(k), float(absent ? lay::kMissing : s < 0 ? 0 : typeOf(s)));
+		if (prm::k_v0_byp >= 0) pushValue(prm::k_v0_byp + k, s >= 0 && !absent && (bypass_ >> s & 1) ? 1.f : 0.f);
 		for (int c = 0; c < NC; ++c)
 			pushValue(viewControlParam(k, c), s < 0 || absent ? 0.f : get(slotControlParam(s, c)));
 	}
@@ -1400,7 +1446,9 @@ private:
 			if (!dirty_[size_t(i)].exchange(0)) continue;
 			pushed_[size_t(i)] = values_[size_t(i)]->load();
 			if (isListTap(i)) logf("tap %s = %d: acted on after %lld ms", prm::kDefs[i].id, getInt(i), now - tapAt_[size_t(i - prm::k_pr_sel)].load());
-			if (prm::k_pk_view >= 0 && i == prm::k_pk_view) { // the paged picker: a filter or arrow, or 0 from its X
+			if (prm::k_act_bypass >= 0 && i == prm::k_act_bypass) { // (only from the open menu: not a host putting a saved value back)
+				if (getBool(prm::k_act_open) && info(focusSlot_)) setBypass(focusSlot_, getBool(i));
+			} else if (prm::k_pk_view >= 0 && i == prm::k_pk_view) { // the paged picker: a filter or arrow, or 0 from its X
 				if (getInt(i)) pickerPage_ = getInt(i);
 				else pushValue(prm::k_ui_open, 0.f);
 			} else if (prm::k_pk_pick >= 0 && i == prm::k_pk_pick) { // a module chosen in it, for the column it was opened on
@@ -1467,11 +1515,15 @@ private:
 			}
 		}
 		if (resync_.exchange(false)) { // after a load: the modules and their settings, then the cables, then the screen
-			std::vector<std::string> ids;
+			std::vector<std::string> ids, data;
 			std::vector<int> widths;
-			bool byId;
+			uint32_t off = 0;
+			bool byId, have;
 			{
 				std::lock_guard<std::mutex> l(patchMu_);
+				have = havePending_;
+				off = pendingBypass_;
+				data = pendingData_;
 				ids = pendingIds_;
 				widths = pendingHalves_;
 				byId = havePending_ && haveIds_;
@@ -1493,8 +1545,20 @@ private:
 					for (int c = 0; c < int(ti->steps.size()); ++c) applyControl(s, c, get(slotControlParam(s, c)));
 			}
 			bulk_ = false;
+			if (have) { // each module's own data and bypass (a module the same as before keeps its object, so it is told even when nothing was saved)
+				std::lock_guard<std::mutex> l(rackMu_);
+				for (int s = 0; s < NS; ++s) {
+					cm::Module *m = rack_.get(s);
+					if (m) m->loadData(data[size_t(s)]);
+					rack_.setBypass(s, m && (off >> s & 1));
+				}
+			}
 			{
 				std::lock_guard<std::mutex> l(patchMu_);
+				if (have) {
+					bypass_ = off;
+					for (int s = 0; s < NS; ++s) slotData_[size_t(s)] = rack_.get(s) ? std::string() : data[size_t(s)];
+				}
 				if (havePending_) {
 					cables_.clear();
 					for (const Cable &c : pending_) // a missing module's cables are kept for when it is installed
@@ -1623,22 +1687,30 @@ private:
 	}
 	bool formatProbe(int index, std::string &out)
 	{
-		if (index == prm::k_act_t_cpu) { std::lock_guard<std::mutex> l(probeMu_); out = cpuText_; return true; }
+		if (index == prm::k_act_t_cpu) { std::lock_guard<std::mutex> l(probeMu_); out = cpuText_.substr(0, 31); return true; }
+		if (prm::k_act_t_bypass >= 0 && index == prm::k_act_t_bypass) { std::lock_guard<std::mutex> l(probeMu_); out = bypassText_.substr(0, 31); return true; }
 		if (index < prm::k_probe_t1 || index > prm::k_probe_t4) return false;
 		std::lock_guard<std::mutex> l(probeMu_);
 		out = probeText_[index - prm::k_probe_t1].substr(0, 31);
 		return true;
 	}
-	// the CPU readout (in the Actions menu): the share of the audio time process() takes, read twice a second
+	// the CPU readout (in the Actions menu): the share of the audio time process() takes, read twice a second, and while the menu is open the
+	// share of the module that has the Q-Links
 	void cpuTick(long long now)
 	{
+		const bool open = getBool(prm::k_act_open);
+		rack_.meter(open);
 		if (now - cpuAt_ < 500) return;
 		cpuAt_ = now;
 		const long long ns = busyNs_.exchange(0), fr = frames_.exchange(0);
+		const bool module = open && info(focusSlot_);
+		const double one = module ? rack_.tickNs(focusSlot_) * rack_.rate() / 1e7 : 0; // per cent of the audio time
+		rack_.resetMeter();
 		if (fr <= 0 || sr_ <= 0) return;
 		const double pct = 100.0 * double(ns) / (1e9 * double(fr) / double(sr_));
-		char b[40];
-		std::snprintf(b, sizeof b, "CPU %.0f %%", pct);
+		char b[64];
+		if (module) std::snprintf(b, sizeof b, "CPU %.0f %%    %s %.1f %%", pct, info(focusSlot_)->name.c_str(), one);
+		else std::snprintf(b, sizeof b, "CPU %.0f %%", pct);
 		{
 			std::lock_guard<std::mutex> l(probeMu_);
 			if (cpuText_ == b) return;
@@ -1648,6 +1720,38 @@ private:
 		pushValue(prm::k_act_t_cpu, float(cpuCounter_));
 		namesDirty_.store(true);
 	}
+	void setBypass(int s, bool on)
+	{
+		if (s < 0 || s >= NS || !info(s)) return;
+		{
+			std::lock_guard<std::mutex> l(rackMu_);
+			rack_.setBypass(s, on);
+		}
+		{
+			std::lock_guard<std::mutex> l(patchMu_);
+			bypass_ = on ? bypass_ | 1u << s : bypass_ & ~(1u << s);
+		}
+		logf("slot %d: bypass %s", s + 1, on ? "on" : "off");
+		const int k = columnOf(s);
+		if (k >= 0 && prm::k_v0_byp >= 0) pushValue(prm::k_v0_byp + k, on ? 1.f : 0.f);
+	}
+	// a module that sent infinity or not-a-number: the rack has put 0 on its cables; it is started again once, in case its state is stuck there
+	void faultTick()
+	{
+		const uint64_t f = rack_.takeFaults();
+		for (int s = 0; f && s < NS; ++s) {
+			if (!(f >> s & 1) || (faultReset_ >> s & 1)) continue;
+			faultReset_ |= 1ull << s;
+			std::lock_guard<std::mutex> l(rackMu_);
+			if (cm::Module *m = rack_.get(s)) {
+				const std::string data = m->saveData();
+				m->prepare(rack_.rate());
+				m->seed(0x9E3779B9u + uint32_t(s) * 7919u);
+				m->loadData(data);
+				logf("slot %d: %s sent a bad value (silenced, and started again)", s + 1, slotId_[size_t(s)].c_str());
+			}
+		}
+	}
 	void closeActions() { if (prm::k_act_open >= 0) pushValue(prm::k_act_open, 0.f); }
 	void actionsTick() // the menu's Undo and Redo are greyed when there is nothing to step to
 	{
@@ -1655,6 +1759,21 @@ private:
 		{ std::lock_guard<std::mutex> l(patchMu_); u = !undo_.empty(); r = !redo_.empty(); }
 		if (int(u) != undoOk_) { undoOk_ = int(u); pushValue(prm::k_act_undo_ok, u ? 1.f : 0.f); }
 		if (int(r) != redoOk_) { redoOk_ = int(r); pushValue(prm::k_act_redo_ok, r ? 1.f : 0.f); }
+		if (prm::k_act_bypass < 0) return;
+		const bool has = info(focusSlot_) != nullptr;
+		assertValue(prm::k_act_bypass, has && (bypass_ >> focusSlot_ & 1) ? 1.f : 0.f);
+		const std::string t = has ? "Bypass " + info(focusSlot_)->name : std::string("Bypass");
+		bool changed;
+		{
+			std::lock_guard<std::mutex> l(probeMu_);
+			changed = t != bypassText_;
+			bypassText_ = t;
+		}
+		if (changed) {
+			bypassCounter_ = (bypassCounter_ + 1) % 1024;
+			pushValue(prm::k_act_t_bypass, float(bypassCounter_));
+			namesDirty_.store(true);
+		}
 	}
 
 	void modulesTick(long long now)
@@ -1743,7 +1862,7 @@ private:
 	{
 		bool driven[cm::CvPort::kSlots] = {};
 		for (int s = 0; s < NS; ++s) {
-			const auto *m = dynamic_cast<const cm::CvOut *>(rack_.get(s));
+			const cm::CvOut *m = rack_.get(s) && !rack_.bypassed(s) ? rack_.get(s)->cvOut() : nullptr;
 			for (int c = 0; m && c < cm::CvOut::kChannels; ++c) {
 				const int p = m->port(c);
 				if (p < 0 || p >= cm::CvPort::kSlots || driven[p]) continue; // (the first channel on a port has it)
@@ -1834,6 +1953,7 @@ private:
 			presetTick(now);
 			if (prm::k_md_sel >= 0) modulesTick(now);
 			if (prm::k_act_open >= 0) { actionsTick(); probeTick(now); cpuTick(now); }
+			faultTick();
 			edgeTick();
 			if (now - lastLed >= 100) {
 				lastLed = now;
@@ -1901,6 +2021,11 @@ private:
 	std::vector<int> types_;
 	std::vector<std::string> slotId_, pendingIds_; // patchMu_ for writing: each slot's module id (kept while it is missing)
 	std::vector<int> missingHalves_, pendingHalves_;
+	std::vector<std::string> slotData_, pendingData_; // patchMu_: module data kept for a module that is missing; a loaded state's
+	uint32_t bypass_ = 0, pendingBypass_ = 0;         // bypassed slots (patchMu_ for writing)
+	uint64_t faultReset_ = 0;                         // slots already started again after a bad value (worker)
+	std::string bypassText_;                          // probeMu_
+	int bypassCounter_ = 0;
 	bool haveIds_ = false;
 	int pickerPage_ = 1;
 	std::mutex rackMu_, patchMu_, statusMu_;

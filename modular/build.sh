@@ -56,6 +56,9 @@ if [ "$1" = "test" ]; then
 	# the factory presets in the list
 	g++ -std=c++17 -O1 -I $CORE/src $CORE/tests/preset_factory_test.cpp -o build/preset_factory_test && ./build/preset_factory_test > build/preset_factory_test.log || { grep -v ^PASS build/preset_factory_test.log; exit 1; }
 	tail -1 build/preset_factory_test.log
+	# the rack's guards: bad values, bypass, the meter
+	g++ -std=c++17 -O1 -I $CORE/src/cm $CORE/tests/rack_test.cpp -o build/rack_test && ./build/rack_test > build/rack_test.log || { grep -v ^PASS build/rack_test.log; exit 1; }
+	tail -1 build/rack_test.log
 	# the signal probe
 	rm -rf $M && mkdir -p $M && cp -r store $M/Store && cp -r skins $M/"Plugin Skins"
 	g++ -std=c++17 -O1 -I "$SDK/framework" -I src tests/probe_test.cpp -o build/probe_test -ldl

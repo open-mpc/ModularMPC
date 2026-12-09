@@ -31,6 +31,7 @@ public:
 		addOut("OUTPUT INV");
 		addControl("FIXED CONTROL VOLTAGE", 0);
 		addControl("RESPONSE", kExponential, 2);
+		through("SIGNAL IN 1", "OUTPUT");
 	}
 	const char *type() const override { return "902"; }
 	void prepare(double fs) override { m_k = 1 - std::exp(-1 / (0.0008 * fs)); m_gain = 0; }

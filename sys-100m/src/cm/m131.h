@@ -13,6 +13,7 @@ namespace cm {
 
 class Module131 : public Module, public AudioSink {
 public:
+	AudioSink *audioSink() override { return this; }
 	enum { kIn1, kIn2, kIn3, kIn4, kRight, kMono, kLeft };
 	enum { cVol1, cVol2, cVol3, cVol4, cPan1, cPan2, cPan3, cPan4, cMaster, cOsc, cMixLevel };
 	enum { kOscOff, kOsc220, kOsc440, kOsc880 };

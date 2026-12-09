@@ -12,6 +12,7 @@ namespace cm {
 
 class CvOut : public Module {
 public:
+	const CvOut *cvOut() const override { return this; }
 	static constexpr int kChannels = 4, kPorts = 8;
 	static constexpr double kFullScale = 5.0, kGateAbove = 1.0, kGateBelow = 0.8, kGateHold = 0.010; // V, V, V, s
 	enum Mode { kCv, kGate, kBipolar };

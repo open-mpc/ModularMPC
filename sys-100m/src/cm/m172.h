@@ -49,6 +49,8 @@ public:
 		addControl("GATE DELAY TIME", 0.3);
 		addControl("GATE TIME", 0.3);
 		addLamps({"LFO LED", "GATE LED"});
+		through("PHASE SIG IN", "PHASE SIG OUT");
+		through("DELAY SIG IN", "DELAY SIG OUT");
 	}
 	const char *type() const override { return "172"; }
 

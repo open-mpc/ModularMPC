@@ -10,6 +10,7 @@ namespace cm {
 
 class MidiPoly : public Module, public MidiSink {
 public:
+	MidiSink *midiSink() override { return this; }
 	enum { kCv, kGate, kVel, kMod };
 	enum { cVoices, cBendRange, cReference };
 

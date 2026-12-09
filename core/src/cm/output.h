@@ -17,6 +17,7 @@ struct AudioSink {
 
 class OutputModule : public Module, public AudioSink {
 public:
+	AudioSink *audioSink() override { return this; }
 	enum { kInL, kInR, kInMono };
 	enum { cLevel };
 
@@ -61,6 +62,7 @@ private:
 // CV / GATE / TRIG IN takes that line of the bus over; the OUT jacks carry what is on the bus.
 class StripModule : public OutputModule {
 public:
+	StripModule *strip() override { return this; }
 	enum { kCvIn = 3, kGateIn, kTrigIn, kCvOut, kGateOut, kTrigOut };
 	StripModule()
 	{

@@ -34,6 +34,7 @@ public:
 		addControl("RANGE", highPass ? 0 : 1, highPass ? 2 : 3);
 		addControl("FIXED CONTROL VOLTAGE", 0.5);
 		addControl("REGENERATION", 0);
+		through("SIGNAL IN", highPass ? "HIGH PASS OUT" : "LOW PASS OUT");
 	}
 	const char *type() const override { return m_hp ? "904B" : "904A"; }
 	void prepare(double fs) override

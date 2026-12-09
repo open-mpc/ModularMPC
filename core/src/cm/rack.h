@@ -7,7 +7,11 @@
 #pragma once
 
 #include <algorithm>
+#include <atomic>
+#include <chrono>
 #include <cmath>
+#include <cstdint>
+#include <cstring>
 #include <functional>
 #include <memory>
 #include <numeric>
@@ -64,8 +68,17 @@ private:
 	int m_p = 0;
 };
 
+// Infinity or not a number (by its bits: no compiler setting can drop this test).
+inline bool badValue(double v)
+{
+	uint64_t b;
+	std::memcpy(&b, &v, sizeof b);
+	return (b & 0x7ff0000000000000ull) == 0x7ff0000000000000ull;
+}
+
 class Rack {
 public:
+	static constexpr int kMaxSlots = 64;
 	void prepare(double sampleRate)
 	{
 		m_base = sampleRate;
@@ -95,6 +108,8 @@ public:
 		std::unique_ptr<Module> old = std::move(m_modules[size_t(slot)]);
 		m_cables.erase(std::remove_if(m_cables.begin(), m_cables.end(), [&](const Cable &c) { return c.a.slot == slot || c.b.slot == slot; }), m_cables.end());
 		m_modules[size_t(slot)] = std::move(m);
+		if (slot < kMaxSlots)
+			m_bypass &= ~(1ull << slot);
 		patch();
 		return old;
 	}
@@ -135,23 +150,54 @@ public:
 	const std::vector<int> &order() const { return m_order; }
 	const std::vector<MidiSink *> &midiSinks() const { return m_sinks; } // in slot order
 
+	// A bypassed module is not run (Module::bypassRoutes).
+	void setBypass(int slot, bool on)
+	{
+		if (slot < 0 || slot >= std::min(slots(), kMaxSlots))
+			return;
+		m_bypass = on ? m_bypass | 1ull << slot : m_bypass & ~(1ull << slot);
+		patch();
+	}
+	bool bypassed(int slot) const { return slot >= 0 && slot < kMaxSlots && (m_bypass >> slot & 1); }
+
+	// The slots whose module has sent infinity or not-a-number since the last call (the rack has already sent 0 on instead).
+	// This and the meter may be used from another thread while process() runs.
+	uint64_t takeFaults() { return m_faults.exchange(0, std::memory_order_relaxed); }
+
+	// The cost of each module, measured on one sample in kMeterEvery while on.
+	void meter(bool on)
+	{
+		if (on && !m_meter.load(std::memory_order_relaxed))
+			resetMeter();
+		m_meter.store(on, std::memory_order_relaxed);
+	}
+	// nanoseconds a tick of this slot's module has taken since the meter was last reset (0: nothing measured)
+	double tickNs(int slot) const
+	{
+		const uint64_t n = m_metered.load(std::memory_order_relaxed);
+		return slot >= 0 && slot < kMaxSlots && n && !m_meterReset.load() ? m_ns[slot].load(std::memory_order_relaxed) / double(n) : 0;
+	}
+	void resetMeter() { m_meterReset.store(true); } // (done by process, which owns the sums)
+
 	// n host samples.
 	void process(float *l, float *r, int n)
 	{
+		const bool metering = m_meter.load(std::memory_order_relaxed);
+		if (metering && m_meterReset.load()) {
+			for (auto &x : m_ns)
+				x.store(0, std::memory_order_relaxed);
+			m_metered.store(0, std::memory_order_relaxed);
+			m_meterReset.store(false);
+		}
 		for (int i = 0; i < n; ++i) {
 			double a[2], b[2];
 			for (int k = 0; k < m_factor; ++k) {
-				Bus bus = onBus(m_keys ? m_keys->bus() : Bus());
-				a[k] = b[k] = 0;
-				for (int s : m_order) {
-					Module &m = *m_modules[size_t(s)];
-					m.tick(bus);
-					if (&m == m_keys)
-						bus = onBus(m_keys->bus());
-				}
-				for (AudioSink *o : m_outputs) {
-					a[k] += o->left;
-					b[k] += o->right;
+				if (metering && ++m_meterAt >= kMeterEvery) {
+					m_meterAt = 0;
+					run<true>(a[k], b[k]);
+					m_metered.fetch_add(1, std::memory_order_relaxed);
+				} else {
+					run<false>(a[k], b[k]);
 				}
 			}
 			l[i] = float(m_factor == 2 ? m_decL(a[0], a[1]) : a[0]);
@@ -160,6 +206,79 @@ public:
 	}
 
 private:
+	static constexpr int kMeterEvery = 61; // (a prime: not in step with anything periodic)
+	struct Step {
+		Module *m;
+		int slot;
+		bool bypassed;
+		std::vector<Jack *> outs; // the patched outputs: what leaves this module is checked
+	};
+
+	// one sample of every module, in patch order
+	template <bool Metered> void run(double &left, double &right)
+	{
+		Bus bus = onBus(m_keys ? m_keys->bus() : Bus());
+		for (const Step &st : m_steps) {
+			if (st.bypassed) {
+				pass(*st.m);
+			} else if (Metered && st.slot < kMaxSlots) {
+				const auto t0 = std::chrono::steady_clock::now();
+				st.m->tick(bus);
+				const double ns = double(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - t0).count());
+				m_ns[st.slot].store(m_ns[st.slot].load(std::memory_order_relaxed) + ns, std::memory_order_relaxed);
+			} else {
+				st.m->tick(bus);
+			}
+			for (Jack *j : st.outs)
+				guard(*j, st.slot);
+			if (st.m == m_keys)
+				bus = onBus(m_keys->bus());
+		}
+		left = right = 0;
+		for (const auto &o : m_outputs) {
+			double x = o.first->left, y = o.first->right;
+			if (badValue(x) || badValue(y)) {
+				x = y = 0;
+				fault(o.second);
+			}
+			left += x;
+			right += y;
+		}
+	}
+	void fault(int slot) { m_faults.fetch_or(1ull << std::min(slot, kMaxSlots - 1), std::memory_order_relaxed); }
+	void guard(Jack &j, int slot)
+	{
+		if (badValue(j.out)) {
+			j.out = 0;
+			fault(slot);
+		}
+		for (int c = 1; c < j.channels && c < Jack::kVoices; ++c)
+			if (badValue(j.more[c - 1])) {
+				j.more[c - 1] = 0;
+				fault(slot);
+			}
+	}
+	static void pass(Module &m)
+	{
+		for (Jack &j : m.jacks)
+			if (j.isOutput) {
+				j.channels = 1;
+				j.out = 0;
+			}
+		for (const auto &r : m.bypassRoutes) {
+			const Jack &in = m.jacks[size_t(r.first)];
+			Jack &out = m.jacks[size_t(r.second)];
+			if (!in.plugged)
+				continue;
+			const int n = std::min(std::max(in.netChannels(), 1), int(Jack::kVoices));
+			out.channels = n;
+			for (int c = 0; c < n; ++c)
+				out.setVoltage(c, in.readVoice(c));
+		}
+		if (AudioSink *s = m.audioSink())
+			s->left = s->right = 0;
+	}
+
 	Bus onBus(const Bus &b) const { return m_strip ? m_strip->feed(b) : b; }
 	bool valid(JackRef j) const
 	{
@@ -260,32 +379,46 @@ private:
 		m_keys = nullptr;
 		m_strip = nullptr;
 		for (int s = 0; s < slots(); ++s) {
-			if (auto *k = dynamic_cast<MidiCv *>(m_modules[size_t(s)].get())) {
-				if (!m_keys)
+			if (!m_modules[size_t(s)])
+				continue;
+			if (MidiCv *k = m_modules[size_t(s)]->midiCv()) {
+				if (!m_keys && !bypassed(s))
 					m_keys = k; // the first keyboard feeds the case's bus
 				visit(s);
 			}
-			if (auto *b = dynamic_cast<StripModule *>(m_modules[size_t(s)].get()))
+			if (StripModule *b = m_modules[size_t(s)]->strip())
 				m_strip = b;
 		}
 		bool expanded = false;
 		for (int s = 0; s < slots(); ++s)
-			if (auto *x = dynamic_cast<MidiExp *>(m_modules[size_t(s)].get())) {
-				x->keys = m_keys;
-				expanded = true;
-				visit(s);
-			}
+			if (m_modules[size_t(s)])
+				if (MidiExp *x = m_modules[size_t(s)]->midiExp()) {
+					x->keys = m_keys;
+					expanded = true;
+					visit(s);
+				}
 		if (m_keys && !expanded)
 			m_keys->poly = false;
 		for (int s = 0; s < slots(); ++s)
 			visit(s);
 		m_outputs.clear();
 		m_sinks.clear();
-		for (auto &m : m_modules) {
-			if (auto *o = dynamic_cast<AudioSink *>(m.get()))
-				m_outputs.push_back(o);
-			if (auto *k = dynamic_cast<MidiSink *>(m.get()))
+		for (int s = 0; s < slots(); ++s) {
+			Module *m = m_modules[size_t(s)].get();
+			if (!m)
+				continue;
+			if (AudioSink *o = m->audioSink())
+				m_outputs.push_back({o, s});
+			if (MidiSink *k = m->midiSink())
 				m_sinks.push_back(k);
+		}
+		m_steps.clear();
+		for (const int s : m_order) {
+			Step st{m_modules[size_t(s)].get(), s, bypassed(s), {}};
+			for (Jack &j : st.m->jacks)
+				if (j.isOutput && j.plugged)
+					st.outs.push_back(&j);
+			m_steps.push_back(std::move(st));
 		}
 	}
 
@@ -294,7 +427,13 @@ private:
 	std::vector<std::unique_ptr<Module>> m_modules;
 	std::vector<Cable> m_cables;
 	std::vector<int> m_order;
-	std::vector<AudioSink *> m_outputs;
+	std::vector<std::pair<AudioSink *, int>> m_outputs; // and the slot
+	std::vector<Step> m_steps;
+	uint64_t m_bypass = 0;
+	std::atomic<uint64_t> m_faults{0}, m_metered{0};
+	std::atomic<bool> m_meter{false}, m_meterReset{false};
+	int m_meterAt = 0;
+	std::atomic<double> m_ns[kMaxSlots] = {};
 	std::vector<MidiSink *> m_sinks;
 	MidiCv *m_keys = nullptr;
 	StripModule *m_strip = nullptr;

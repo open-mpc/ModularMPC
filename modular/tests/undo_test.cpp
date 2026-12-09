@@ -119,6 +119,29 @@ int main(int argc, char **argv)
 	bool inRange = !rnd.empty();
 	for (int c : rnd) inRange = inRange && c >= 0 && c < lay::kColours;
 	check("random: every colour is one of the four", inRange);
+	// bypass, from the Actions menu: of the module that has the Q-Links (the first patch gives them to the VCF, slot 3), saved with the patch
+	auto bypassedColumns = [&] { int n = 0; for (int k = 0; k < lay::kCols; ++k) n += val(("v" + std::to_string(k) + "_byp").c_str()) > 0.5f; return n; };
+	e->setParameter(e, idx("act_bypass"), 1.f);
+	sleepMs(200);
+	check("bypass is not taken while the menu is closed", chunk().find(";b2;") == std::string::npos);
+	e->setParameter(e, idx("act_bypass"), 0.f);
+	e->setParameter(e, idx("act_open"), 1.f);
+	sleepMs(200);
+	e->setParameter(e, idx("act_bypass"), 1.f);
+	sleepMs(400);
+	check("Bypass: saved with the patch", chunk().find(";b2;") != std::string::npos);
+	check("and its column says so", bypassedColumns() == 1);
+	void *kept = nullptr;
+	const VstIntPtr keptSize = e->dispatcher(e, effGetChunk, 0, 0, &kept, 0);
+	const std::string state(static_cast<const char *>(kept), size_t(keptSize));
+	e->setParameter(e, idx("act_bypass"), 0.f);
+	sleepMs(400);
+	check("off again", chunk().find(";b2;") == std::string::npos && bypassedColumns() == 0);
+	e->setParameter(e, idx("act_open"), 0.f);
+	sleepMs(100);
+	e->dispatcher(e, effSetChunk, 0, VstIntPtr(state.size()), const_cast<char *>(state.data()), 0);
+	sleepMs(1500);
+	check("a loaded patch brings its bypass back", chunk().find(";b2;") != std::string::npos && bypassedColumns() == 1);
 	// the Clear modules button empties the rack, and its cables go
 	auto tapClearMods = [&] { e->setParameter(e, idx("clear_mods"), 1.f); sleepMs(30); e->setParameter(e, idx("clear_mods"), 0.f); sleepMs(600); };
 	tapClearMods();

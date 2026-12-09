@@ -1,4 +1,5 @@
-"""The ACTIONS button in the bottom row (it replaces PATCH, which needed a lamp) and the small menu it opens: Patch mode, Undo, Redo.
+"""The ACTIONS button in the bottom row (it replaces PATCH, which needed a lamp) and the small menu it opens: Patch mode, Undo, Redo,
+Bypass (of the module that has the Q-Links: the row is named by the plugin) and the CPU line.
 A pack opts in with UI_KIT (the combined rack). The plugin side is rack_plugin.h (undoTaps_, redoTaps_, actionsTick): the menu is open while
 act_open is 1; Undo and Redo are greyed (a covering picture) while act_undo_ok / act_redo_ok are 0; Patch mode is the cables parameter."""
 from PIL import Image, ImageDraw
@@ -8,7 +9,7 @@ from compose_skin import B_, image, button, label
 from uikit import SS, rr, tx, hair, fin, hexcol, lh
 
 W, ROW_H, PAD, FOOT = 300, 64, 10, 44
-ROWS = ("Patch mode", "Undo", "Redo")
+ROWS = ("Patch mode", "Undo", "Redo", "")          # the last is Bypass: its name is a label the plugin writes
 
 def parameters():
     return [("act_open", "bool", 0), ("act_b_undo", "bool", 0), ("act_b_redo", "bool", 0), ("act_undo_ok", "bool", 0), ("act_redo_ok", "bool", 0),
@@ -31,7 +32,7 @@ def _row(kind, w, h, on=False, pressed=False):
     if pressed:
         rr(d, (4, 3, w - 4, h - 3), 10, fill=studio.RAISED + (255,))
         tx(d, 20, h / 2, kind, "SemiBold", 22)
-    if kind == "Patch mode":
+    if kind in ("Patch mode", "Bypass"):
         cx, cy = w - 50, h / 2
         rr(d, (cx - 32, cy - 17, cx + 32, cy + 17), 17, fill=studio.ACCENT if on else studio.RAISED)
         kx = cx + 15 if on else cx - 15
@@ -55,7 +56,11 @@ def widgets(P, save, right, bottom_y):
     for i, name in enumerate(ROWS):
         ry = y + PAD + i * ROW_H
         box = B_(x + 8, ry, rw, ROW_H)
-        if i == 0:
+        if i == 3:
+            on, off = _row("Bypass", rw, ROW_H, True), _row("Bypass", rw, ROW_H, False)
+            out.append(button("actions bypass", save(on, "act_patch_on.png"), save(off, "act_patch_off.png"), P["act_bypass"], box, 1, 1, ind=show))
+            out.append(label(P["act_t_bypass"], B_(x + 24, ry + 14, W - 130, 36), lh(22), hexcol(studio.TEXT), ind=show))
+        elif i == 0:
             on, off = _row(name, rw, ROW_H, True), _row(name, rw, ROW_H, False)
             out.append(button("actions patch mode", save(on, "act_patch_on.png"), save(off, "act_patch_off.png"), P["cables"], box, 1, 1, ind=show))
         else:
@@ -66,6 +71,17 @@ def widgets(P, save, right, bottom_y):
             out.append(image("actions %s off" % name.lower(), save(_off(rw, ROW_H), "act_dim.png"), box, ind=show + ["IndexedEnabling/0/2/" + ok]))
     out.append(label(P["act_t_cpu"], B_(x + 24, y + PAD + len(ROWS) * ROW_H, W - 48, FOOT), lh(16), hexcol(studio.MUTED), ind=show, weight="Regular"))
     return out
+
+
+def bypass_widgets(P, save, col_w, cols):
+    """"BYPASSED" across a column whose module is not run (v<k>_byp, set by the plugin)."""
+    w, h = col_w - 16, 30
+    im = Image.new("RGBA", (w * SS, h * SS), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    rr(d, (1, 1, w - 1, h - 1), 8, fill=studio.PANEL + (240,), line=studio.ACCENT)
+    tx(d, w / 2, h / 2, "BYPASSED", "SemiBold", 17, anchor="c")
+    f = save(fin(im, w, h), "bypassed.png")
+    return [image("bypassed %d" % k, f, B_(k * col_w + 8, 150, w, h), ind=["IndexedEnabling/1/2/" + P["v%d_byp" % k]]) for k in range(cols)]
 
 
 PROBE = (450, 8, 380, 66)

@@ -192,6 +192,8 @@ def full_params(types):
     P += [("clear_mods", "bool", 0), ("cable_col", "choice", ["In turn", "Random", "By function"]), ("clear_arm", "bool", 0)]
     # the Modules page's full list of a module's controls, inputs or outputs (core/tools/modules_page.py)
     P += [("md_list", "int", (0, 3, 0)), ("md_b_more", "bool", 0), ("md_l_page", "int", (0, 1023, 0))] + [("md_l%d" % i, "int", (0, 1023, 0)) for i in range(20)] + [("md_l_many", "bool", 0)]
+    if PAGED:      # bypass: the Actions menu's switch and row name, and each column's "BYPASSED"
+        P += [("act_bypass", "bool", 0), ("act_t_bypass", "int", (0, 1023, 0))] + [("v%d_byp" % k, "bool", 0) for k in range(COLS)]
     return P
 
 # ---- art ----------------------------------------------------------------------------------------------------------------------
@@ -1580,6 +1582,7 @@ def main():
     for sl in range(SLOTS):
         x = BAR_X + sl * BAR_W
         bottom.append(image("cell %d" % sl, "cells.png", B_(x - (CELL_PNG - BAR_W) / 2, BAR_Y, CELL_PNG, BAR_H), P["w%02d" % sl], (len(types) + 2) * 2))
+    bypass_layer = actions_menu.bypass_widgets(P, save, COLW, COLS) if PAGED else []
     bottom_top = []      # over the cables: see-through tap areas only
     for sl in range(SLOTS):
         bottom_top.append(button("jump %d" % sl, clear_img, clear_img, P["scroll"], B_(BAR_X + sl * BAR_W, BAR_Y, BAR_W, BAR_H), sl, SLOTS))
@@ -1659,7 +1662,7 @@ def main():
     touch_top = [xypad("touch top", "ResetOnGestureEnd/" + P["tcx"], "ResetOnGestureEnd/" + P["tcy"], "touch_puck.png", B_(0, 0, PAGE_W, PAGE_H),
                        ind=["IndexedEnabling/1/2/%s" % P["pview"]])]
     # (the clear buttons above the cables show their caps' pressed state only while held or on)
-    kids = (art_layer + bottom_art + lamp_layer + badge_layer + jack_layer + tag_layer + touch + ctl_layer + dim_layer + bottom + cable_layer + tag_top + held_layer + lock_layer
+    kids = (art_layer + bottom_art + lamp_layer + badge_layer + jack_layer + tag_layer + touch + ctl_layer + dim_layer + bypass_layer + bottom + cable_layer + tag_top + held_layer + lock_layer
             + touch_top + plates + focus_layer + bottom_top + picker)
     replacements = [{"key": P[p[0]], "value": p[2]} for p in params if p[1] == "choice"]
     replacements += [{"key": P[p[0]], "value": ["Off", "On"]} for p in params if p[1] == "bool"]
@@ -1697,7 +1700,7 @@ def main():
                  "p0_000x", "h0_00x", "ui_open", "pview", "kb_open", "kb_name", "pr_sel", "pr_src", "pr_info", "pr_row0", "pr_prev", "kb_k00", "qnums", "pk_view", "pk_pick", "locked", "tg00ax",
                  "md_sel", "md_show", "md_fam", "md_type", "md_b_prev", "md_t_allow", "md_name0", "md_meta0", "md_state0", "md_tcol0", "md_fname0", "md_fcnt0",
                  "md_fcol0", "md_tcnt0", "md_bar", "md_thumb", "md_pending",
-                 "clear_mods", "cable_col", "clear_arm", "md_list", "md_b_more", "md_l_page", "md_l0", "md_l_many", "act_open", "act_b_undo", "act_b_redo", "act_undo_ok", "act_redo_ok", "probe_open", "probe_t1", "probe_t2", "probe_t3", "probe_t4", "act_t_cpu"):
+                 "clear_mods", "cable_col", "clear_arm", "md_list", "md_b_more", "md_l_page", "md_l0", "md_l_many", "act_open", "act_b_undo", "act_b_redo", "act_undo_ok", "act_redo_ok", "probe_open", "probe_t1", "probe_t2", "probe_t3", "probe_t4", "act_t_cpu", "act_bypass", "act_t_bypass", "v0_byp"):
         h.append("constexpr int k_%s = %d;" % (name, pid.get(name, -1)))
     h += ["constexpr int kSlotStride = %d, kViewStride = %d;" % (pid["s01_module"] - pid["s00_module"], pid["v1_module"] - pid["v0_module"]),
           "constexpr int kViewJackOffset = %d, kViewLampOffset = %d, kViewLamps = %d;" % (pid["v0_j01"] - pid["v0_module"], pid["v0_l1"] - pid["v0_module"], NLAMP), "} // namespace prm", ""]
