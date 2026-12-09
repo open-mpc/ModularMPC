@@ -1720,10 +1720,11 @@ private:
 		cpuAt_ = now;
 		const long long ns = busyNs_.exchange(0), fr = frames_.exchange(0);
 		const bool module = open && info(focusSlot_);
-		const double one = module ? rack_.tickNs(focusSlot_) * rack_.rate() / 1e7 : 0; // per cent of the audio time
+		double one = module ? rack_.tickNs(focusSlot_) * rack_.rate() / 1e7 : 0; // per cent of the audio time
 		rack_.resetMeter();
 		if (fr <= 0 || sr_ <= 0) return;
 		const double pct = 100.0 * double(ns) / (1e9 * double(fr) / double(sr_));
+		one = std::min(one, std::max(pct, 0.1)); // (a module cannot take more than the plugin does)
 		char b[64];
 		if (module) std::snprintf(b, sizeof b, "CPU %.0f %%    %s %.1f %%", pct, info(focusSlot_)->name.c_str(), one);
 		else std::snprintf(b, sizeof b, "CPU %.0f %%", pct);

@@ -224,7 +224,8 @@ private:
 			} else if (Metered && st.slot < kMaxSlots) {
 				const auto t0 = std::chrono::steady_clock::now();
 				st.m->tick(bus);
-				const double ns = double(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - t0).count());
+				// (a tick that took over 20 us was not the module's: the scheduler took the core from it; one such sample in a window would read as hundreds of per cent)
+				const double ns = std::min(20000.0, double(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - t0).count()));
 				m_ns[st.slot].store(m_ns[st.slot].load(std::memory_order_relaxed) + ns, std::memory_order_relaxed);
 			} else {
 				st.m->tick(bus);

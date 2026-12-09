@@ -508,6 +508,11 @@ int main()
 		G905 d; d.controls[G905::cMix].value = 0.0;
 		Rig rd(d); rd.constant("SIGNAL IN", 1.0);
 		check("dry: the input, inverted", rd.run("SIGNAL OUT", 0.01).back(), -1.001, -0.999);
+		G905 pv; pv.controls[G905::cMix].value = 0.0; pv.prepare(kFs);
+		Jack src; src.isOutput = true; src.channels = 3; src.out = 1.0; src.more[0] = 2.0; src.more[1] = 0.5;
+		pv.jacks[G905::kIn].plugged = true; pv.jacks[G905::kIn].net = {&src};
+		pv.tick(Bus());
+		check("a polyphonic cable: every voice goes through (summed), not the first alone", pv.jacks[G905::kOut].out, -3.501, -3.499);
 	}
 
 	std::printf("-- 914\n");

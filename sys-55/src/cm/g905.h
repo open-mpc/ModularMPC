@@ -45,7 +45,7 @@ public:
 
 	void tick(const Bus &) override
 	{
-		const double x = jacks[kIn].read();
+		const double x = jacks[kIn].readSum(); // (a spring tank mixes: every voice of a polyphonic cable goes in, not the first alone)
 		double wet = 0;
 		for (Spring &p : m_s) {
 			double v = p.line[p.at];
