@@ -19,17 +19,23 @@ Commit with the pack: `pack.json`, `src/`, `tools/`, `modules.lock` (from `--upd
 - **Anything the check warned about** and why it is fine (CPU over 1 %, spacing in a faithful panel, a control with no Q-Link).
 - **For a change to a released module**: that jacks, controls and lamps were only appended, that the width did not change, and whether any default or sound changed (a change in sound is a new id: CONTRACT section 2).
 
-A template for this is in `.github/PULL_REQUEST_TEMPLATE/module_pack.md`.
+A template for this is in `.github/PULL_REQUEST_TEMPLATE/module_pack.md`. Also say what `perf.py cost` showed.
 
-## What the maintainers do
+## What happens next
 
-You write the pack; the rest is wiring that needs the whole repository and a device:
+You do not send a binary. The project builds your pack from your repository, so what runs in people's MPCs is code someone could read.
 
-1. **Wire it in**: add the pack to `modular/tools/packs.py` (`PACKS`), include its `entries.h` and call its `add<Pack>()` in `modular/src/cm/all.h`, and add it to `EXTRA` and the render loop in `modular/build.sh`. (If a type name is shared with another pack, the first pack wins; the check already refuses that for new packs.)
-2. **Render the card art** (Blender, in Docker; `./render.sh`): the same layout as your preview in the studio finish, with the parts (knobs, switches, faders) as filmstrips.
-3. **Build** (`modular/build.sh test`): the full host test with every pack, the skin, the store (`modular/store/`, which the Modules page installs from), and the 64-type allowance.
-4. **Listen and try on a Live III**: the module in a rack with others, the knobs and Q-Links by hand, the CPU line in the Actions menu, a saved patch loaded again.
-5. **Release** with the plugin; the module appears in the Modules page (installed or available).
+1. **Registry entry.** Your pull request adds one entry to `packs/registry.json`: `{"pack": "my-pack", "repo": "https://github.com/you/my-pack", "commit": "<40 hex characters>", "path": "."}`
+   (the pack's folder may be a sub-folder: `path`). A commit, not a branch: what was reviewed is what is built.
+2. **CI builds it** (`.github/workflows/packs.yml`): fetches that commit, runs `modcheck`, builds the library for both processors with the plugin's headers and the pinned
+   compiler, checks the plugin's parameters would not change, and keeps the pack and its catalog entry as a download. It has read access only and no secrets.
+3. **A maintainer** reads the source (a pack runs inside MPC and can take it down), listens, tries it on a Live III in a rack with others (the knobs and Q-Links by hand, the CPU
+   line in the Actions menu, a saved patch loaded again), and may ask for changes.
+4. **Publishing.** The pack goes to the project's site with its SHA-256, in the catalog for each plugin build. The Modules page offers it ("Not downloaded", its size);
+   a user taps Download, then Apply and re-skin, then re-adds the plugin.
+5. **Plugin updates.** When the plugin's headers or skin tools change, CI builds the registered packs again from the same commits: you do nothing unless they no longer compile.
+
+Maintainers also can still bundle a pack with the plugin itself (as SYS-100M and the 900 Series are): the same build, installed in the folder the plugin ships with.
 
 ## After it is in
 
@@ -37,6 +43,6 @@ You write the pack; the rest is wiring that needs the whole repository and a dev
 - Fixes that do not change the sound are fine at any time. A change to the sound is a new module id, so old patches keep playing as saved.
 - Retiring a module never removes it: its description says it is superseded.
 
-## Until the repository is public
+## Where
 
 Pull requests go to [the repository](https://github.com/open-mpc/modularmpc). Questions are welcome as issues there.

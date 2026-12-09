@@ -229,15 +229,23 @@ private:
 			} else {
 				st.m->tick(bus);
 			}
-			for (Jack *j : st.outs)
-				guard(*j, st.slot);
+			// Infinity or not-a-number on an output: x * 0 is 0 for every number and NaN for those two, so one running sum tells, with one
+			// test for the module. (A test of each jack's bits cost about a quarter of a small module's time.)
+			double bad = 0;
+			for (const Jack *j : st.outs) {
+				bad += j->out * 0.0;
+				for (int c = 1; c < j->channels; ++c)
+					bad += j->more[c - 1] * 0.0;
+			}
+			if (bad != bad)
+				repair(st);
 			if (st.m == m_keys)
 				bus = onBus(m_keys->bus());
 		}
 		left = right = 0;
 		for (const auto &o : m_outputs) {
 			double x = o.first->left, y = o.first->right;
-			if (badValue(x) || badValue(y)) {
+			if (x * 0.0 + y * 0.0 != 0.0) {
 				x = y = 0;
 				fault(o.second);
 			}
@@ -246,17 +254,14 @@ private:
 		}
 	}
 	void fault(int slot) { m_faults.fetch_or(1ull << std::min(slot, kMaxSlots - 1), std::memory_order_relaxed); }
-	void guard(Jack &j, int slot)
+	void repair(const Step &st) // a bad value was seen on this module's outputs: 0 goes on instead, and the slot is noted
 	{
-		if (badValue(j.out)) {
-			j.out = 0;
-			fault(slot);
+		for (Jack *j : st.outs) {
+			if (badValue(j->out)) j->out = 0;
+			for (int c = 1; c < j->channels && c < Jack::kVoices; ++c)
+				if (badValue(j->more[c - 1])) j->more[c - 1] = 0;
 		}
-		for (int c = 1; c < j.channels && c < Jack::kVoices; ++c)
-			if (badValue(j.more[c - 1])) {
-				j.more[c - 1] = 0;
-				fault(slot);
-			}
+		fault(st.slot);
 	}
 	static void pass(Module &m)
 	{

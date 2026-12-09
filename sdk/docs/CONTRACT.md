@@ -22,7 +22,9 @@ Modules in the rack are wired by cables that carry **volts** (as doubles). Every
 
 Rules:
 - **Outputs stay inside ±15 V** (clamp; hardware modules rarely exceed it). `conform` fails a module whose output passes 30 V with ±5 V audio patched to every input, or 100 V with ±12 V. *(conform: "within ±30 V", "no blow-up past 100 V")*
-- **Never output NaN or infinity**, whatever the inputs and control positions are. *(conform: "finite")*
+- **Never output NaN or infinity**, whatever the inputs and control positions are. *(conform: "finite")* The rack is the safety net, not the plan: it puts 0 on the cable in place of
+  either (so one module's mistake cannot silence everything after it), notes the module, starts it again once (`prepare()`, then your saved data back) and logs it
+  ("slot 3: 110 sent a bad value"). A module that does it again is silenced on its cables for good; it does not crash the rack.
 - An unpatched input reads its **normal**: `jack.read(normal)` returns `normal` when nothing is plugged in. Use it, so a module works with no cables. (`readVoice` is the polyphonic version.)
 - A control is 0 to 1 (continuous) or a **position** 0 to steps−1 (a switch); map it to your range inside the module. Do not read a control more than once per tick into different decisions, and do not write to controls from `tick()`.
 
@@ -54,9 +56,10 @@ Ids and names:
 `tick()` runs once per sample, on the audio thread, at the host rate times `oversample()` (96 kHz when it says 2), for **every** module in the rack.
 - **No heap allocation, locks, file or network access, logging or system calls in `tick()`.** Allocate in the constructor or `prepare()`. *(review)*
 - **`prepare(fs)` resets everything** (phases, filter states, noise seeds, lamps) and takes the sample rate. A module that was used and then prepared again must equal a new one. *(conform: "prepare() resets everything")*
+- **`prepare()` resets signal state, not saved data** (section 8): after it a module equals a new one with the same data.
 - **Same inputs, same output**: two modules built alike, seeded alike (`seed(n)` is called with a different number per place), fed alike give the same signal. No `rand()`, no clocks, no statics that change. *(conform: "give the same signal")*
 - **Work at any sample rate** (44.1 to 192 kHz). Derive times and coefficients from `fs`. *(conform)*
-- **Cost**: measured on the PC by `conform`, per module with every input patched: **fails over 5 % of a core**, warns over 1 %. For scale: a rack of 24 small modules measured 28 % of the Live III's CPU; SYS-100M's heaviest circuit models take 3.4 % on the PC. If you must be heavier, say why in the pull request (maintainers re-measure on the device). *(conform: "CPU")*
+- **Cost**: measure it with `sdk/tools/perf.py` (`PERFORMANCE.md`: on the device, the numbers to expect, and how to make a module cheaper without changing its sound). Measured on the PC by `conform`, per module with every input patched: **fails over 5 % of a core**, warns over 1 %. For scale: a rack of 24 small modules measured 28 % of the Live III's CPU; SYS-100M's heaviest circuit models take 3.4 % on the PC. If you must be heavier, say why in the pull request (maintainers re-measure on the device). *(conform: "CPU")*
 - **Denormals**: filters and feedback paths must not slow to a crawl on very small numbers. Silence after a burst must not cost more than ten times the burst per tick. Flush tiny states to zero or add a 1e-18 offset. *(conform: "silence after a burst")*
 - **Oversampling**: `oversample()` returns 2 for circuit models that need the headroom, 1 for modules that anti-alias themselves, 0 for no say (the rack decides).
 
@@ -94,11 +97,51 @@ A card is the module's face: a Python layout in **millimetres** from the card's 
 - **Open-source VCV Rack modules** can be hosted (`core/src/cm/hosted.h`, as BASICS does for VCV Fundamental): the module's code unchanged, a thin wrapper naming its parameters, inputs and outputs, a card of your own. Its licence goes in `third_party`. Lights and state kept outside parameters are not hosted.
 - **Fonts and images** you add must be redistributable, with their licence beside them.
 
-## 7. Where a pack goes
+## 7. Bypass
 
-Contributors write a **pack** (a folder at the repo's top); maintainers wire it into ModularMPC (`modular/tools/packs.py`, `modular/src/cm/all.h`, `modular/build.sh`), render its card art, run the full host test and try it on a device. See [SUBMITTING.md](SUBMITTING.md). Module DSP is compiled into the plugin, so a new module reaches users with a plugin release; its card art can then be installed from the Modules page.
+A module can be **bypassed** from the Actions menu (the one with the Q-Links): the rack does not run it, so it costs nothing, and the screen marks it "BYPASSED".
+What a bypassed module does to the signals is yours to say, once, in the constructor:
 
-At most **64 module types** are installed at once (the device finding behind that is in `tests/widget-scale`); a pack of many modules is welcome but each type counts.
+```cpp
+through("SIGNAL IN", "SIGNAL OUT");     // this input is copied to this output (every voice); every other output is silent
+```
+
+Say it for a module whose job is to change a signal in place (a filter, an amplifier, an effect): bypassed, it passes the signal on. Leave it out for a generator or a
+sequencer: bypassed, it is silent. Names must be the engine's jack names; a route to a jack that is not there is refused. The bypass is saved with the patch.
+
+## 8. Saved data: what a module keeps that is not a knob
+
+A sequence, a sample's name, a table: override two functions and the project and the presets will carry it (the rack's own state, like the cables, by the module's slot):
+
+```cpp
+std::string saveData() const override;           // any bytes, at most 64 KB; "" for nothing
+void loadData(const std::string &) override;     // "" means a patch that saved nothing: go back to the start
+```
+
+- Both run **off the audio thread**. `saveData()` can run while `tick()` does, so keep what it reads in fixed-size members (no vector that `tick()` resizes).
+- Version your own format (a first byte) and accept older ones: the data outlives the code (section 2).
+- `prepare()` does not clear it. A data format that holds anything personal or large is a reason to say so in the pull request.
+- Not saved by the module's `controls`: those are by control order as always.
+
+## 9. What a module can say about itself
+
+The rack asks the module, not the type system, what else it is (`dynamic_cast` fails across libraries, and a pack is one):
+
+| Override | For |
+| --- | --- |
+| `audioSink()` | a module whose signal reaches the plugin's output (the OUTPUT module and the 131 mixer): returns the `AudioSink` base |
+| `midiSink()` | a module that plays from MIDI (keyboards): returns the `MidiSink` base |
+| `midiCv()`, `midiExp()`, `strip()`, `cvOut()` | the case's keyboard, its expander, the bottom row, the CV outputs: the core's own modules |
+
+A module that is none of these overrides nothing.
+
+## 10. Where a pack goes
+
+A pack is a **library** the plugin loads, built by the project from your source against the plugin's headers (`PACKS.md`): modules in a pack cost what built-in ones cost,
+download from the Modules page, and are refused cleanly if they were built for another version. Contribute by a registry entry (`SUBMITTING.md`); the project's CI builds
+the pack. Module code is no longer compiled into the plugin, so a new module reaches users **without a plugin release**.
+
+At most **64 module types** are installed at once (the device finding behind that is in `DEVICE.md`); a pack of many modules is welcome but each type counts.
 
 ## What the tools cannot judge
 

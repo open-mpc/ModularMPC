@@ -115,13 +115,34 @@ Run `--update-lock` after you add modules or append jacks and controls; commit `
 
 If your card copies a hardware panel, add `"geometry": "faithful"` to `pack.json` and spacing findings become warnings.
 
-## 6. Listen, and submit
+## 6. Make it cheap, give it a bypass and saved data if it needs them
 
-The checks prove a module is safe and consistent, not that it sounds right. Maintainers wire your pack into the plugin (see [SUBMITTING.md](SUBMITTING.md)); if you can build the plugin yourself, `modular/build.sh test` and the device steps in the repository's docs let you hear it. Until then, say in the pull request how you judged the sound (a recording, a comparison with the circuit, a description).
+```sh
+python3 sdk/tools/perf.py my-pack cost                     # ns a tick, % of a core at 96 kHz (PERFORMANCE.md: the device, and what makes a module cheap)
+python3 sdk/tools/perf.py my-pack save before.txt          # a checksum of every output sample, before you change the code
+python3 sdk/tools/perf.py my-pack check before.txt         # after: "identical", or the modules whose sound changed
+```
+
+- A module that changes a signal in place says where the signal goes when it is bypassed: `through("IN", "OUT");` in the constructor (CONTRACT section 7).
+- A module that keeps more than its knobs (a sequence) overrides `saveData()` and `loadData()` (CONTRACT section 8).
+
+## 7. Build it as a pack and try it
+
+```sh
+modular/build.sh prepare                                    # once
+python3 core/tools/make_pack.py my-pack out                 # out/folder goes over a plugin folder; out/my-pack.mpk is the download
+```
+
+Copy `out/folder/` over a copy of the plugin folder (PC test: `modular/tests/pack_module_test.sh` does exactly this with the example LFO) and the module appears on the
+Modules page. `PACKS.md` explains what is checked and why a pack can be refused.
+
+## 8. Listen, and submit
+
+The checks prove a module is safe and consistent, not that it sounds right. Say in the pull request how you judged the sound (a recording from `render_module.py`, a comparison with the circuit, a description). The project builds your pack from your repository (see [SUBMITTING.md](SUBMITTING.md)) and a maintainer tries it on a device.
 
 ## Hosting an open-source VCV Rack module
 
-If the module already exists as open-source Rack code, you do not rewrite its DSP: see `basics/rack/*.cpp` (each is ten lines: the module's own parameter, input and output numbers mapped to your names with `Hosted`) and `core/rack-compat/`. The card, Q-Links and entry are written as above, and the code's licence goes in `third_party`.
+If the module already exists as open-source Rack code, you do not rewrite its DSP: see `basics-extra/` (its `rack/*.cpp` are ten lines each: the module's own parameter, input and output numbers mapped to your names with `Hosted`; its `pack.json` lists the upstream files) and `core/rack-compat/`. The card, Q-Links and entry are written as above, and the code's licence goes in `third_party`. Panels from VCV are non-commercial or no-derivatives: draw your own. A module that needs a live display or a file browser does not fit.
 
 ## Hearing a module without an MPC
 

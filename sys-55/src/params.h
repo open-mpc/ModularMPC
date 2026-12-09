@@ -3072,6 +3072,9 @@ constexpr int k_probe_t2 = -1;
 constexpr int k_probe_t3 = -1;
 constexpr int k_probe_t4 = -1;
 constexpr int k_act_t_cpu = -1;
+constexpr int k_act_bypass = -1;
+constexpr int k_act_t_bypass = -1;
+constexpr int k_v0_byp = -1;
 constexpr int kSlotStride = 33, kViewStride = 73;
 constexpr int kViewJackOffset = 33, kViewLampOffset = 65, kViewLamps = 8;
 } // namespace prm
