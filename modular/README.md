@@ -1,8 +1,9 @@
 # ModularMPC (the combined plugin)
 
-One rack that takes the modules of every pack: SYS-100M's 21, BASICS' 6 and the 900 Series' 16 (its MIDI-CV is the same
-module as SYS-100M's, so that one is shared). **State: beta 0.9.0, tested on an MPC Live III.** The release zip is made by
-`./release.sh <version>` (after `./build.sh test`).
+One rack that takes the modules of every pack. The plugin itself holds BASICS (6) and the keyboard modules (MIDI-CV, CV EXP); **SYS-100M (19 more) and the 900 Series (16)
+are module packs** in its `Packs/` folder that ship with it, and the Modules page **downloads** further packs (BASICS EXTRA: LFO, mixer and noise). A pack is a library of real modules built
+against the plugin's headers, so it costs nothing extra; how they are built, checked and published is in [`../sdk/docs/PACKS.md`](../sdk/docs/PACKS.md) (design and results:
+[`../docs/PACKS.md`](../docs/PACKS.md)). **State: beta 0.9.0, tested on an MPC Live III.** The release zip is made by `./release.sh <version>` (after `./build.sh test`).
 
 - **Rack:** as the series' own ([SYS-100M's manual](../sys-100m/README.md) for patching, scrolling, Q-Links and presets), in the
   combined profile: 64 module places, and cards of 3 units and more start on whole-unit columns (a free half column goes before
@@ -27,4 +28,7 @@ module as SYS-100M's, so that one is shared). **State: beta 0.9.0, tested on an 
 The plugin is in `build/stage/pack/build/OpenMPC - VST - ModularMPC/`. Licences: AGPL-3.0; the BASICS modules' code is GPL-3.0
 (see [`../basics`](../basics/README.md)).
 
-Modules are installed and removed on the Modules page (Apply and re-skin). Not yet: the download catalog.
+Modules are installed and removed on the Modules page (Apply and re-skin); packs that are not in the folder are downloaded there. The Actions menu has Undo, Redo, Patch mode and Bypass
+(of the module with the Q-Links), and shows the share of the CPU of the whole plugin and of that module.
+
+`./build.sh prepare` stops before the SDK build (what the packs' CI needs). `./build.sh test` also builds and tests the packs, the download and the damaged-file cases.
