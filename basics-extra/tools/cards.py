@@ -13,7 +13,7 @@ W1 = (10.0, 26.4, 43.0, 59.6)                      # four columns of a one-unit 
 W05 = (9.4, 25.4)                                  # two of a half-unit one
 
 CARDS = {
-    "LFO": (1, head("LFO", 1) + jacks(TOPJ + 2, ("SIN", W1[0]), ("TRI", W1[1]), ("SAW", W1[2]), ("SQR", W1[3]), out=True) + [
+    "POLY LFO": (1, head("POLY LFO", 1) + jacks(TOPJ + 2, ("SIN", W1[0]), ("TRI", W1[1]), ("SAW", W1[2]), ("SQR", W1[3]), out=True) + [
         K("FREQ", 20, 55, 22, "RATE"), K("PW", 52, 54, 15, "PULSE WIDTH"),
         W_("RANGE", 22, 77, [1, 0], ["0 - 10 V", "+/- 5 V"], label="OUTPUT"), W_("INVERT", 48, 77, [1, 0], ["INV", "NORM"], label="SHAPE"),
         K("FM", 12, 94, 11, "FM", marks=["-", "0", "+"]), K("PW CV", 57.6, 94, 11, "PWM", marks=["-", "0", "+"])]

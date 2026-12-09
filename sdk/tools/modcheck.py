@@ -8,7 +8,7 @@ What it does, in order (each is a rule of sdk/docs/CONTRACT.md):
   1. pack.json: the manifest (series, author, licence, third-party code).
   2. builds sdk/tools/conform.cpp against the pack's registry and runs it: names, limits, finite and bounded outputs, determinism,
      reset, sample rates, lamps, CPU, denormals (CONTRACT 1, 3, 4).
-  3. names against the catalogue (modular/store/store.json): ids and types may not repeat another pack's (CONTRACT 2).
+  3. names against the catalogue (the plugin's store and the packs of packs/registry.json): ids and types may not repeat another pack's (CONTRACT 2).
   4. the cards (tools/cards.py) against the engine's jacks, controls and lamps, then geometry: spacing, edges, the Q-Link strip (CONTRACT 5).
      A pack that copies a hardware panel says "geometry": "faithful" in pack.json: tight spacing is then a warning.
   5. the Q-Link layout (tools/pack.py): names exist, rows of four, controls missing from it listed.
@@ -114,21 +114,35 @@ def parse_dump(text):
     return mods
 
 # ---- 3. catalogue clashes ------------------------------------------------------------------------------------------------------------
-def check_catalogue(pack, mods):
+def catalogue():
+    """type -> id of every module there is: the plugin's own (its store) and every pack in packs/registry.json that is in this repository
+    (read from the pack's entries.h, which is append only: ids and types never change)."""
     path = os.path.join(REPO, "modular", "store", "store.json")
     if not os.path.exists(path):
+        return None
+    found = {t: v["id"] for t, v in json.load(open(path))["modules"].items()}
+    reg = os.path.join(REPO, "packs", "registry.json")
+    if os.path.exists(reg):
+        for e in json.load(open(reg))["packs"]:
+            f = os.path.join(REPO, e.get("path", ""), "src", "cm", "entries.h")
+            if e.get("source") == "this" and os.path.exists(f):
+                for i, t in re.findall(r'\{"([a-z0-9_\-]+\.[a-z0-9_\-]+)",\s*"([^"]+)"', open(f).read()):
+                    found.setdefault(t, i)
+    return found
+
+def check_catalogue(pack, mods):
+    store = catalogue()
+    if store is None:
         warn("modular/store/store.json not found: names not compared with the catalogue")
         return
-    store = json.load(open(path))["modules"]
-    ids = {v["id"]: t for t, v in store.items()}
-    mine = os.path.abspath(pack)
+    ids = {v: t for t, v in store.items()}
     # the pack's own entries are in the catalogue when it is already part of ModularMPC: those are the same modules, not clashes
     bad = 0
     for t, d in mods.items():
         if d["id"] in ids and ids[d["id"]] != t:
             fail("id %s is already the catalogue's %s" % (d["id"], ids[d["id"]])); bad += 1
-        if t in store and store[t]["id"] != d["id"]:
-            fail("type '%s' is already in the catalogue as %s" % (t, store[t]["id"])); bad += 1
+        if t in store and store[t] != d["id"]:
+            fail("type '%s' is already in the catalogue as %s" % (t, store[t])); bad += 1
     if not bad:
         ok("ids and type names do not clash with the catalogue (%d modules)" % len(store))
 

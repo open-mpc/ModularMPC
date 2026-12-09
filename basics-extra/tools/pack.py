@@ -20,6 +20,6 @@ def section_spans(t, w):
 def qlink_layout():
     one = lambda t, *b: (t, [(t, list(b))])
     return dict([
-        one("LFO", ["FREQ", "PW", "FM", "PW CV"], ["RANGE", "INVERT"]),
+        one("POLY LFO", ["FREQ", "PW", "FM", "PW CV"], ["RANGE", "INVERT"]),
         one("MIXER", ["LEVEL 1", "LEVEL 2", "LEVEL 3", "LEVEL 4"], ["MIX"]),
     ])

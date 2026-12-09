@@ -13,7 +13,7 @@ std::unique_ptr<Module> makeExtraNoise();
 inline void addBasicsExtra(std::vector<Entry> &r)
 {
 	const std::vector<Entry> mine = {
-		{"basics.lfo", "LFO", "modulators", "POLY LOW FREQUENCY OSC", makeExtraLfo},
+		{"basics.lfo", "POLY LFO", "modulators", "POLY LOW FREQUENCY OSC", makeExtraLfo},
 		{"basics.mixer", "MIXER", "utilities,amplifiers", "FOUR CHANNEL VC MIXER", makeExtraMixer},
 		{"basics.noise", "NOISE", "oscillators,modulators", "SIX COLOURS OF NOISE", makeExtraNoise},
 	};
