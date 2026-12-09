@@ -6,6 +6,7 @@
 <li><b>A template pack</b> with two working modules (an attenuverter and an LFO) that you copy under your series' name.</li>
 <li><b>The contract</b>: the electrical standard, what a saved patch holds, what a module may cost, how a card is laid out, which licences are taken.</li>
 <li><b>A checker</b> that builds your pack against the real core and tests every module: names and limits, safe and repeatable output, reset, sample rates, polyphony, cost, the card against the engine, the Q-Link layout, and the saved-state lock.</li>
+<li><b>Guides</b>: the contract, how packs work and are published, how to make a module cheap, and what the device taught us about screens, the host and audio.</li>
 <li><b>A card preview</b> that draws your layout in the plugin's own look, with the knobs and switches outlined at their real size.</li>
 </ul>
 
@@ -27,7 +28,7 @@ python3 sdk/tools/render_module.py my-pack my.filter out.wav --in SIG=saw:110   
 <pre>ok   manifest: EXAMPLE by Your name or handle, AGPL-3.0-only
 ok   compiles against the core (-Wall -Wextra)
 conform: 2 modules, 68 checks passed, 0 warnings, 0 failures
-ok   ids and type names do not clash with the catalogue (43 modules)
+ok   ids and type names do not clash with the catalogue (8 modules)
 ok   every card matches its module: jacks, controls and lamps by name
 ok   card geometry: spacing, edges, Q-Link strip, sizes
 ok   Q-Link layouts: names exist, rows of four
@@ -51,9 +52,16 @@ ok   modules.lock: nothing a saved patch holds has changed</pre>
 <h2>What the check cannot judge</h2>
 <p>Whether a module sounds right, behaves like what it models, or has a panel anyone can read. That is for a reviewer and for trying it on a device. Every pull request says how the sound was judged.</p>
 
+<h2>Make it cheap, prove nothing changed</h2>
+<pre>python3 sdk/tools/perf.py my-pack cost                 # ns a tick and % of a core at 96 kHz
+python3 sdk/tools/perf.py my-pack save before.txt      # a checksum of every output sample, bit for bit
+python3 sdk/tools/perf.py my-pack check before.txt     # after an optimisation: "identical", or what changed</pre>
+<p>The kit's performance guide says what we learned doing this to our own modules on the MPC Live III: two filter banks and a mixer became four to ten times cheaper with every sample of their sound unchanged, because their knob curves were being worked out on every sample instead of when a knob moves. It also lists what a module may cost, what the rack's guards cost, and the things we measured and decided against.</p>
+
 <h2>After you send it</h2>
-<p>You write the pack. The maintainers wire it into ModularMPC, render its card art, run the full test with every pack, and try it on an MPC Live III before it ships with a plugin release. After that your <code>modules.lock</code> guards it for good. Open-source VCV Rack modules can be hosted without rewriting their code; their licence is listed with the pack.</p>
+<p>You do not send a binary. You send a repository and a commit; the project's build makes the pack from that source with the plugin's own headers and a pinned compiler, runs the check, and a maintainer reads it, listens to it and tries it on an MPC Live III. Then it is published with its SHA-256, and the Modules page offers it for download: no plugin release needed. After that your <code>modules.lock</code> guards it for good. A pack runs inside the MPC, which is why it is built from source by the project and never taken as a program from its author. Open-source VCV Rack modules can be hosted without rewriting their code; their licence is listed with the pack, and the panels are drawn fresh (VCV's panel art cannot be used).</p>
+<p>Modules in a pack cost exactly what built-in modules cost: the pack hands the rack real modules built against the same headers, with no translation layer. If a pack was built for another version of the plugin it is refused, with the reason in the plugin's log.</p>
 
 <h2>Contributing</h2>
 <p>The kit is ready to use. The checker passes the template and all of the System-100M series, and it catches the mistakes that matter: a divide by zero, an output past 30 V, a phase that is not reset, a reordered control, a changed card width, a clashing id, an unusable licence. Fork <a href="https://github.com/open-mpc/modularmpc">the repository</a>, build your pack with the commands above and open a pull request. The rules are the same for everyone.</p>
-<p class="muted">You can render a module's audio to a WAV file and hear it without an MPC. Still to come: downloading community modules from the Modules page.</p>
+<p class="muted">You can render a module's audio to a WAV file and hear it without an MPC. SYS-100M and the 900 Series are packs that ship with the plugin, and the Modules page downloads further packs.</p>

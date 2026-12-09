@@ -36,7 +36,7 @@ done
 g++ -std=c++17 -O1 -I "$SDK/framework" -I src -I $CORE/src $CORE/tools/compose_set.cpp -o build/compose_set -ldl
 ./build/compose_set "$OUT"
 # the pack that is only downloaded (not part of the plugin's folder)
-python3 $CORE/tools/make_pack.py ../basics-extra build/packs/basics-extra
+python3 $CORE/tools/make_pack.py ../basics-extra build/packs/basics-extra --native
 g++ -std=c++17 -O1 -DCM_ALL_SERIES -I "$SDK/framework" -I src -I $CORE/src -I tools $CORE/tools/gen_presets.cpp build/librk.a -ffunction-sections -Wl,--gc-sections -o build/gen_presets -ldl
 SO=$(ls $S/build/native/*.so)
 rm -rf "$OUT/Presets" && ./build/gen_presets $SO "$OUT/Presets" "$OUT" > build/gen_presets.log || { grep -v xpl build/gen_presets.log; exit 1; }

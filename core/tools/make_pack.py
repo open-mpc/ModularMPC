@@ -123,6 +123,13 @@ inline const std::vector<Entry> &registry()
         sys.exit("no module in %s that the plugin does not have already" % pack)
     types = [b[0][7:-1] for b in mine]
     ids = {b[0][7:-1]: field(b, "I")[0].split("|")[0] for b in mine}
+    def defaults(b):     # each control's starting place as the parameter holds it (0..1)
+        out = []
+        for line in field(b, "C"):
+            _, steps, value = line.split("|")
+            out.append(float(value) / (int(steps) - 1) if int(steps) > 1 else float(value))
+        return out
+    start = {b[0][7:-1]: defaults(b) for b in mine}
 
     # the skin with the pack's modules added, and their parts lifted out of it
     listing = os.path.join(work, "modules.txt")
@@ -160,7 +167,7 @@ inline const std::vector<Entry> &registry()
             images["chip"] = {fam: S["picker"]["images"]["chip"][fam]}
         entry = {"type": t, "id": mid, "pack": pid, "author": meta.get("author"), "licence": meta.get("licence"), "screen": S["screen"],
                  "rank": S["rank"][t], "default": "--default" in flags_given, "thumb": S["thumbs"][t], "frags": S["frags"][t],
-                 "info": info, "cell": S["cells"][t], "images": images, "layout": layouts[t]}
+                 "info": info, "cell": S["cells"][t], "images": images, "layout": layouts[t], "defaults": start[t]}
         # a control of a size no built-in module has needs its definition too
         wanted = set(re.findall(r'"type":"(ctl_[A-Za-z0-9_]+)"', json.dumps(entry["frags"], separators=(",", ":")).replace('\\"', '"')))
         entry["definitions"] = [all_defs[k] for k in sorted(wanted) if k not in have]

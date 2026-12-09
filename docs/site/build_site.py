@@ -4,7 +4,7 @@
 Reads modular/store/store.json (names, sentences, widths, jacks, controls, families, types) and the card pictures the skin build writes
 (modular/skins/card_*.png: run modular/build.sh first). Plain HTML and one small script (the listing's filter); fonts are the plugins' (SIL OFL).
 Pages: index, modules/ (the listing and a page per module), features, manual, sdk (the module kit). The manual and features texts are in pages/*.html."""
-import html, json, os, shutil, sys
+import glob, html, json, os, shutil, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
@@ -88,14 +88,22 @@ def slug(t):
     return "".join(c if c.isalnum() else "-" for c in t.lower()).strip("-")
 
 def load():
+    """Every module there is: the plugin's own (the store) and the packs' (modular/build/packs/*/folder/Packs/*.module.json), in the Modules page's order.
+    A module that is only downloaded says so (m["pack"]: the pack's name, m["bundled"]: ships in the plugin's folder)."""
     S = json.load(open(STORE))
     mods = []
     for t in S["order"]:
         m = dict(S["picker"]["modules"][t])
-        m["type"] = t
-        m["slug"] = m["id"].replace(".", "-")
+        m["type"], m["rank"], m["pack"], m["bundled"] = t, S["rank"][t], "", True
         mods.append(m)
-    return mods
+    for f in sorted(glob.glob(os.path.join(ROOT, "modular", "build", "packs", "*", "folder", "Packs", "*.module.json"))):
+        e = json.load(open(f))
+        m = dict(e["info"])
+        m["type"], m["rank"], m["pack"], m["bundled"] = e["type"], e["rank"], e["pack"], bool(e["default"])
+        mods.append(m)
+    for m in mods:
+        m["slug"] = m["id"].replace(".", "-")
+    return sorted(mods, key=lambda m: m["rank"])
 
 def card_image(slug, t, dest):
     """The card as the plugin shows it, with its knobs and faders (docs/site/cards/<slug>.jpg from tools/make_cards.py), else the bare panel."""
@@ -106,6 +114,9 @@ def card_image(slug, t, dest):
         return True
     name = "card_%s.png" % t.lower().replace("-", "").replace(" ", "")
     src = os.path.join(SKINS, name)
+    for d in glob.glob(os.path.join(ROOT, "modular", "build", "packs", "*", "folder", "Plugin Skins")):      # (a pack's own picture)
+        if not os.path.exists(src) and os.path.exists(os.path.join(d, name)):
+            src = os.path.join(d, name)
     if not os.path.exists(src):
         return False
     im = Image.open(src).convert("RGB")
@@ -172,9 +183,10 @@ def detail(m, root):
         lis = "".join("<li>%s</li>" % esc(sentence_case(x)) for x in v) if v else "<li>None</li>"
         return '<h3>%s <span class="muted">(%d)</span></h3><ul class="cols">%s</ul>' % (title, len(v), lis)
     body = ('<p><a href="./">&larr; All modules</a></p><div class="two"><img src="%simg/cards/%s.jpg" alt="%s card"><div><h1>%s - %s</h1><p class="lead">%s</p>'
-            '<dl class="meta"><div><dt>Series</dt><dd>%s</dd></div><div><dt>Type</dt><dd>%s</dd></div><div><dt>Width</dt><dd>%s</dd></div></dl></div></div>%s%s%s'
+            '<dl class="meta"><div><dt>Series</dt><dd>%s</dd></div><div><dt>Type</dt><dd>%s</dd></div><div><dt>Width</dt><dd>%s</dd></div></dl>%s</div></div>%s%s%s'
             % (root, esc(m["slug"]), esc(m["type"]), esc(m["type"]), esc(sentence_case(m["name"])), esc(m["sentence"]), esc(m["family"]),
                esc(", ".join(c.capitalize() for c in m["categories"])), units(m["units"]),
+               "" if m.get("bundled", True) else '<p class="muted">Not in the plugin folder: download it from the Modules page (pack: %s).</p>' % esc(m["pack"]),
                items("Controls", m["controls"]), items("Inputs", m["inputs"]), items("Outputs", m["outputs"])))
     return page("%s - %s" % (m["type"], sentence_case(m["name"])), body, root, "Modules")
 

@@ -16,7 +16,8 @@ for line in open(sys.argv[1]):
         texts[int(n)] = t
     else: vals[int(k)] = float(v)
 tab = int(sys.argv[3]) if len(sys.argv) > 3 else 0
-tui = json.load(open(os.path.join(ROOT, "skins", "TUI.json")))["pageData"]
+SKINS = os.environ.get("SKINS") or os.path.join(ROOT, "skins")      # (SKINS: a plugin folder's "Plugin Skins")
+tui = json.load(open(os.path.join(SKINS, "TUI.json")))["pageData"]
 defs = {d["key"]: d["value"] for d in tui["componentDefinitions"]["localComponentDefinitions"]}
 def val(h):
     return vals[int(h.split("Parameter ")[1])]
@@ -24,7 +25,7 @@ page = Image.new("RGBA", (1280, 628), (20, 20, 20, 255))
 cache = {}
 def img(f):
     if f not in cache:
-        cache[f] = Image.open(os.path.join(ROOT, "skins", f)).convert("RGBA")
+        cache[f] = Image.open(os.path.join(SKINS, f)).convert("RGBA")
     return cache[f]
 def put(im, x, y):          # clipped to the page, as the host does
     l, t = max(0, -x), max(0, -y)
