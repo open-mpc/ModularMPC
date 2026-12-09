@@ -5,5 +5,12 @@
   "firmware": "MPC OS 3.10.1",
   "date": "2026-12-09",
   "note": "Packs and the Modules page download, Bypass and the CPU line work; the 905 reverb passes polyphonic sources."
+ },
+ {
+  "version": "0.9.1",
+  "device": "Akai Force (Gen1)",
+  "firmware": "MPC OS 3.10.1",
+  "date": "2026-12-09",
+  "note": "Loads and works (32-bit build)."
  }
 ]
