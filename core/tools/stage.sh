@@ -29,7 +29,7 @@ for d in $R/include $R/dep/nanovg/src $R/dep/nanosvg/src $R/dep/simde $R/dep/glf
 done
 ln -s $F $S/src/up
 for f in $WRAPS; do cp $f $S/src/rk_$(basename $f); done
-for f in engine/Module engine/ParamQuantity engine/PortInfo Quantity random string; do
+for f in engine/Module engine/LightInfo engine/ParamQuantity engine/PortInfo Quantity random string; do
 	echo "#include \"$R/src/$f.cpp\"" > $S/src/rk_rack_$(basename $f).cpp
 done
 cp $RC/shim.cpp $S/src/rk_shim.cpp
