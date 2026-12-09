@@ -19,7 +19,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Tools (the compiler's version is part of what a pack must match: modular/ZIG_VERSION)
+      - name: "Tools (the compiler version must match modular/ZIG_VERSION: it is part of the ABI stamp)"
         run: pip install pillow "ziglang==$(cat modular/ZIG_VERSION)"
       - name: The plugin's side, without the SDK
         run: modular/build.sh prepare
