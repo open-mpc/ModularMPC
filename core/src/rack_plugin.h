@@ -127,19 +127,14 @@ const std::vector<TypeInfo> &typeInfo() // (made again after an install: lay::kG
 }
 
 // The set of modules this copy of the plugin carries: rackset.txt in its folder (one id a line, in the skin's order; written with
-// the skin when modules are installed or removed). Without it, every module in the catalog.
+// the skin when modules are installed or removed), else skin.set (the default set, skin::refresh). With neither, every built-in module.
 inline void loadRackset(const std::string &folder)
 {
-	FILE *f = std::fopen((folder + "/rackset.txt").c_str(), "r");
-	if (!f) { if (lay::kInstalled != lay::kCatalogSize) lay::installAll(); return; }
 	std::vector<std::string> ids;
-	char line[128];
-	while (std::fgets(line, sizeof line, f)) {
-		std::string s(line);
-		while (!s.empty() && (s.back() == '\n' || s.back() == '\r' || s.back() == ' ')) s.pop_back();
-		if (!s.empty() && s[0] != '#') ids.push_back(s);
+	if (!skin::readIds(folder + "/rackset.txt", ids) && !skin::readIds(folder + "/skin.set", ids)) {
+		if (lay::kInstalled != lay::kCatalogSize) lay::installAll();
+		return;
 	}
-	std::fclose(f);
 	std::vector<const char *> p;
 	for (const std::string &s : ids) p.push_back(s.c_str());
 	lay::install(p.data(), int(p.size()));
@@ -1999,7 +1994,6 @@ private:
 				++displayCalls_;
 				requestDisplayUpdate();
 			}
-			if (!packSaid_ && cm::packs().audio.load()) { packSaid_ = true; logf("pack audio: a module from a pack is running"); }
 			if (now - lastBeat_ >= 5000) { // a heartbeat in the log, only when something happened: what the host was told, and whether audio still runs
 				lastBeat_ = now;
 				const long long b = blocks_.load(std::memory_order_relaxed);
@@ -2045,7 +2039,6 @@ private:
 	std::atomic<int> clearTaps_{0}, clearModsTaps_{0}, undoTaps_{0}, redoTaps_{0};
 	static constexpr long long kClearArmMs = 4000;
 	long long clearArmedAt_ = 0;   // (worker thread) Clear modules was tapped once
-	bool packSaid_ = false;
 	std::thread::id workerId_;
 	float paceTokens_ = 0.f;
 	long long paceAt_ = 0;

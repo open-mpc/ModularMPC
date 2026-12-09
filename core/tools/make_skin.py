@@ -47,7 +47,7 @@ GEN = os.path.abspath(os.environ["GEN"]) if os.environ.get("GEN") else ROOT     
 _mods = {}
 def module_info(t):
     if not _mods:
-        for m in read_modules(os.path.join(ROOT, "build", "modules.txt")):
+        for m in read_modules(os.environ.get("MODULES_TXT") or os.path.join(ROOT, "build", "modules.txt")):
             _mods[m["type"]] = m
     return _mods.get(t, {})
 
@@ -591,6 +591,7 @@ def button_img(text, w, h, on):
 # ---- TUI.json helpers (as spike/tools/make_spike.py; key order matters) --------------------------------------------------------
 from compose_skin import B_, entry, bg, component, act, image, xypad, button, label
 import compose_skin
+import stamps
 
 DEFS = {}
 def strip_def(strip, w, h, frames, orient="Vertical"):
@@ -1083,7 +1084,7 @@ def page_info(t, m):
     return dict(name=name, sentence=sentence, units=CARDS[t][0], controls=[c[0] for c in m["controls"]],
                 inputs=[j[0] for j in m["jacks"] if not j[1]], outputs=[j[0] for j in m["jacks"] if j[1]])
 
-def write_store(tui, txt, kids, layers, frags, picker, params, P, types, mine, view_menu, cell_frames, focus_lost):
+def write_store(tui, txt, kids, layers, frags, picker, params, P, types, mine, view_menu, cell_frames, focus_lost, thumbs, groups):
     """Writes store/ (store.json, cells/) beside skins/, composes TUI.json for the full set from it, checks it equals the one
     built directly (txt), and returns the composed text."""
     d = os.path.join(GEN, "store")
@@ -1131,7 +1132,10 @@ def write_store(tui, txt, kids, layers, frags, picker, params, P, types, mine, v
                 at = final.index(before) + 1
             else:
                 at = next((i for i, w in enumerate(final) if id(w) in ids), None)
-            assert at is not None, ("no place for marker", key)
+            if at is None:     # none of the layer's widgets are there (no module of this build has any): before what is drawn next
+                mine_at = next(g for g, group in enumerate(groups) if group is l)
+                later = {id(x) for group in groups[mine_at + 1:] for x in group}
+                at = next((i for i, w in enumerate(final) if id(w) in later), len(final))
             final.insert(at, compose_skin.marker(key))
             placed.add(key)
     template = json.loads(json.dumps(tui))
@@ -1139,10 +1143,10 @@ def write_store(tui, txt, kids, layers, frags, picker, params, P, types, mine, v
     for r in template["pageData"]["replacementStrings"]:
         if r["value"] == menus(types)[0]: r["value"] = "@@SLOTMENU"
         elif r["value"] == view_menu: r["value"] = "@@VIEWMENU"
-    ttxt = compose_skin.dumps(template)
-    ttxt = ttxt.replace('"__KNOB__"', '{"version":2,"version":1,%s,"overlayType":"Knob With Header","scaleType":"Linear",'
-                        '"polarityType":"Unipolar","showMinusSign":true,"handleName":"Data"}' % focus_lost.replace(": ", ":").replace(", ", ","))
-    ttxt = ttxt.replace('"__MENU__"', '{"version":1,"version":1,%s,"withNumbers":false,"handleName":"Data"}' % focus_lost.replace(": ", ":").replace(", ", ","))
+    knob_text = ('{"version":2,"version":1,%s,"overlayType":"Knob With Header","scaleType":"Linear",'
+                 '"polarityType":"Unipolar","showMinusSign":true,"handleName":"Data"}' % focus_lost.replace(": ", ":").replace(", ", ","))
+    menu_text = '{"version":1,"version":1,%s,"withNumbers":false,"handleName":"Data"}' % focus_lost.replace(": ", ":").replace(", ", ",")
+    ttxt = compose_skin.dumps(template).replace('"__KNOB__"', knob_text).replace('"__MENU__"', menu_text)
     nview = len(view_menu)
     store_frags = {}
     for t, per_layer in frags.items():
@@ -1164,6 +1168,22 @@ def write_store(tui, txt, kids, layers, frags, picker, params, P, types, mine, v
     S = {"version": 1, "places": len(types), "cols": COLS, "whole_wide": WHOLE_WIDE, "order": [m["type"] for m in mine],
          "modules": {m["type"]: {"id": m["id"]} for m in mine}, "template": ttxt, "frags": store_frags, "picker": PICKER_STORE,
          "cell": [CELL_PNG, BAR_H], "cells": cells}
+    if PAGED:      # what packs need: where they go in the lists, the Modules page's card pictures, and which build they must be made for
+        S["rank"] = {m["type"]: PACK.rank(m["type"]) for m in mine}
+        S["screen"] = stamps.screen([(i, kind) for i, kind, _ in params])     # (not the choices: they name the modules)
+        S["thumbs"] = thumbs
+        open(os.path.join(d, "screen.txt"), "w").write(S["screen"])
+        mark = compose_skin.marker("thumbs")
+        for tab in template["pageData"]["tabs"]:
+            kids_ = tab.get("componentDefinition", {}).get("componentsData")
+            at = [i for i, w in enumerate(kids_ or []) if '"md_thumb_' in compose_skin.dumps(w)]
+            if at:
+                assert at == list(range(at[0], at[0] + len(mine))), "the card pictures are not together"
+                kids_[at[0]:at[-1] + 1] = [mark]
+                S["template"] = compose_skin.dumps(template).replace('"__KNOB__"', knob_text).replace('"__MENU__"', menu_text)
+                break
+        else:
+            raise AssertionError("no card pictures on the Modules page")
     json.dump(S, open(os.path.join(d, "store.json"), "w"), separators=(",", ":"))
     S["dir"] = d
     composed = compose_skin.compose(S, types)
@@ -1188,6 +1208,8 @@ def main():
         mine = [m for m in mods if not want or m["id"] in want.split(",")]
     else:
         mine = mods
+    if PAGED:      # the lists' order (pack.py rank): a module from a pack goes where the plugin had it before it was a pack
+        mine = sorted(mine, key=lambda m: PACK.rank(m["type"]))
     nplaces = PROFILE["places"] or len(mine)
     assert len(mine) <= nplaces, "too many modules for the rack"
     for m in mine:
@@ -1605,10 +1627,12 @@ def main():
     # the SETTINGS tab
     settings = settings_tab(P, lamp, len(picker_menu(installed)))
     modules_tab = None
+    thumbs = {}
     if PAGED:      # the combined rack's MODULES tab (core/tools/modules_page.py; the plugin side is core/src/modules_ui.h)
-        fams = [(f, modules_page.family_colour(f)) for f in dict.fromkeys(brand(m["type"]) for m in mine)]
-        assert len(fams) < modules_page.NFAM, "more families than the MODULES page has rows"
+        fams = [(f, modules_page.family_colour(f)) for f in modules_page.SERIES_COLOURS]
+        assert len(dict.fromkeys(brand(m["type"]) for m in mine)) < modules_page.NFAM, "more families than the MODULES page has rows"
         modules_tab = modules_page.tab(P, save, [m["type"] for m in mine], lambda t: os.path.join(OUT, arts[t]), fams)
+        thumbs = {m["type"]: compose_skin.dumps(modules_page.thumb_widget(P, save, m["type"], os.path.join(OUT, arts[m["type"]]), compose_skin.TI)) for m in mine}
 
     # cables
     cable_layer = []
@@ -1662,8 +1686,8 @@ def main():
     touch_top = [xypad("touch top", "ResetOnGestureEnd/" + P["tcx"], "ResetOnGestureEnd/" + P["tcy"], "touch_puck.png", B_(0, 0, PAGE_W, PAGE_H),
                        ind=["IndexedEnabling/1/2/%s" % P["pview"]])]
     # (the clear buttons above the cables show their caps' pressed state only while held or on)
-    kids = (art_layer + bottom_art + lamp_layer + badge_layer + jack_layer + tag_layer + touch + ctl_layer + dim_layer + bypass_layer + bottom + cable_layer + tag_top + held_layer + lock_layer
-            + touch_top + plates + focus_layer + bottom_top + picker)
+    groups = [art_layer, bottom_art, lamp_layer, badge_layer, jack_layer, tag_layer, touch, ctl_layer, dim_layer, bypass_layer, bottom, cable_layer, tag_top, held_layer, lock_layer, touch_top, plates, focus_layer, bottom_top, picker]      # in drawing order (write_store puts an empty layer's markers by it)
+    kids = [w for g in groups for w in g]
     replacements = [{"key": P[p[0]], "value": p[2]} for p in params if p[1] == "choice"]
     replacements += [{"key": P[p[0]], "value": ["Off", "On"]} for p in params if p[1] == "bool"]
     DEFS["knob overlay"] = component([entry("overlay", "KnobOverlay", "__KNOB__", "0 0 1280 800", focus="Yes")])
@@ -1678,7 +1702,7 @@ def main():
                       '"polarityType": "Unipolar", "showMinusSign": true, "handleName": "Data"}' % focus_lost)
     txt = txt.replace('"__MENU__"', '{"version": 1, "version": 1, %s, "withNumbers": false, "handleName": "Data"}' % focus_lost)
     if PAGED:      # the combined rack: its TUI.json is put together from the store, as the plugin does on the device
-        txt = write_store(tui, txt, kids, layers, frags, picker, params, P, types, mine, view_menu, cell_frames, focus_lost)
+        txt = write_store(tui, txt, kids, layers, frags, picker, params, P, types, mine, view_menu, cell_frames, focus_lost, thumbs, groups)
     open(os.path.join(OUT, "TUI.json"), "w").write(txt)
     # Q-Links: the sixteen on both tabs; the plugin points them at the section in focus
     qmap = [{"Tab": n + 1, "SubTab": 1, "Bank Direction": "RowTopDown",

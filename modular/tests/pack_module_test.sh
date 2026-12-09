@@ -4,14 +4,16 @@ set -e
 cd "$(dirname "$0")/.."
 SDK=${SDK:-$HOME/mpc-plugin-builder-sdk-next}
 export TMPDIR=${PACK_TMP:-/var/tmp}
-python3 ../core/tools/make_pack.py ../sdk/template LFO build/lfopack --native
+OUT="build/stage/pack/build/OpenMPC - VST - ModularMPC"
+python3 ../core/tools/make_pack.py ../sdk/template build/lfopack --types LFO --native
 F=build/packtest
-rm -rf $F && mkdir -p $F && cp -r store $F/Store && cp -r skins $F/"Plugin Skins"
-cp -r build/lfopack/. $F/
-g++ -std=c++17 -O1 -I "$SDK/framework" -I src tests/pack_module_test.cpp -o build/pack_module_test -ldl
+rm -rf $F && mkdir -p $F && cp -r "$OUT/Store" "$OUT/Packs" "$OUT/Plugin Skins" "$OUT/skin.set" $F/
+cp -r build/lfopack/folder/. $F/
+g++ -std=c++17 -O1 -I "$SDK/framework" -I src -I ../core/src tests/pack_module_test.cpp -o build/pack_module_test -ldl
 ./build/pack_module_test "$(ls $PWD/build/stage/pack/build/native/*.so)" "$PWD/$F"
-# damaged and too many pack files, with the checkers on
+# damaged and too many pack files, with the checkers on: this test program loads the pack itself, so the pack is built with its compiler
+python3 ../core/tools/make_pack.py ../sdk/template build/lfopack-gcc --types LFO --native-gcc
 R=build/packfiles
-rm -rf $R && mkdir -p $R && cp -r store $R/Store && cp -r skins $R/"Plugin Skins" && cp -r build/lfopack/. $R/
+rm -rf $R && mkdir -p $R && cp -r store $R/Store && cp -r skins $R/"Plugin Skins" && cp -r build/lfopack-gcc/folder/. $R/
 g++ -std=c++17 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=undefined -I "$SDK/framework" -I src -I ../core/src -I ../core/src/cm tests/pack_files_test.cpp -o build/pack_files_test -ldl
 ASAN_OPTIONS=detect_leaks=0 ./build/pack_files_test "$PWD/$R"

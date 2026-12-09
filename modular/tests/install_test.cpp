@@ -14,6 +14,7 @@
 #include "mpc_vst2_abi.h"
 #include "layout.h"
 #include "params.h"
+#include "places.h"
 
 static int fails = 0;
 static void check(const char *what, double got, double lo, double hi)
@@ -68,6 +69,7 @@ static void midi(int status, int d1, int d2)
 int main(int argc, char **argv)
 {
 	if (argc < 3) return 2;
+	usePlaces(argv[2]);
 	setenv("MPC_PLUGIN_FOLDER", argv[2], 1);
 	std::vector<std::string> set;
 	if (FILE *f = std::fopen((std::string(argv[2]) + "/rackset.txt").c_str(), "r")) {

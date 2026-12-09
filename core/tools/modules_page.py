@@ -43,6 +43,8 @@ ACT = (1068, 546, 160, 50)
 VAL_Y, VAL_PITCH = 392, 32                     # the detail pane's rows (Controls ... Size)
 
 FAMILY_COLOURS = {"SYS-100M": (214, 40, 40), "900 Series": (236, 96, 40), "BASICS": (160, 160, 166)}
+SERIES_COLOURS = ("SYS-100M", "BASICS", "900 Series", "")   # the colour dots' frames 1.. (modules_ui.h seriesColour); "": any other
+
 def family_colour(name):
     return FAMILY_COLOURS.get(name, (150, 150, 156))
 
@@ -148,6 +150,12 @@ def thumb(card_png, box):
     out.alpha_composite(im, ((bw - im.width) // 2, (bh - im.height) // 2))
     return out
 
+def thumb_widget(P, save, t, card_png, ti):
+    """A module's card picture on the detail pane, shown when md_thumb is `ti` (its position in the list + 1)."""
+    slug = "".join(c for c in t.lower() if c.isalnum())
+    f = save(thumb(card_png, THUMB[2:]), "md_thumb_%s.png" % slug)
+    return image("thumb %s" % t, f, B_(*THUMB), ind=["IndexedEnabling/%s/%d/%s" % (ti, MAXMODS + 1, P["md_thumb"])])
+
 def touch(name, save, handle, box):
     """A clear button over a labelled one: a label bound to a value takes the touch from what lies under it, so the touch goes on top."""
     f = save(Image.new("RGBA", box[2:], (255, 255, 255, 3)), "md_touch_%dx%d.png" % box[2:])
@@ -242,8 +250,7 @@ def tab(P, save, order, card_file, families, ind=None):
     out.append(label(P["md_t_page"], B_(PREV[0] + 90, PREV[1], NEXT[0] - PREV[0] - 100, PREV[3]), lh(18), text2, just="horizontallyCentred", weight="Regular"))
     # the detail pane
     for k, t in enumerate(order):
-        f = save(thumb(card_file(t), THUMB[2:]), "md_thumb_%d.png" % k)
-        out.append(image("thumb %s" % t, f, B_(*THUMB), ind=["IndexedEnabling/%d/%d/%s" % (k + 1, MAXMODS + 1, P["md_thumb"])]))
+        out.append(thumb_widget(P, save, t, card_file(t), k + 1))
     tx = THUMB[0] + THUMB[2] + 18
     tw = DETAIL[0] + DETAIL[2] - 20 - tx
     out.append(label(P["md_t_title"], B_(tx, 96, tw, 34), lh(23), txt))

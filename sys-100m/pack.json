@@ -1,0 +1,9 @@
+{
+  "pack": "sys-100m",
+  "series": "SYS-100M",
+  "add": "addSysm100",
+  "entries": "cm/entries.h",
+  "author": "OpenMPC",
+  "licence": "AGPL-3.0-only",
+  "third_party": []
+}

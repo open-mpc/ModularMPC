@@ -14,6 +14,8 @@
 #include "module_manager.h"
 #include "pack_modules.h"
 
+static const int kBuiltIn = lay::kCatalogSize; // the modules the store holds without packs
+
 static int fails = 0;
 static void check(const char *what, bool ok, const std::string &more = "")
 {
@@ -44,8 +46,8 @@ static int start(const std::string &folder)
 		cm::loadPackLayouts(folder);
 		mm::Manager m(folder);
 		if (!m.load()) _exit(10);
-		const bool there = m.modules().size() == 44;
-		if (!there && m.modules().size() != 43) _exit(11);
+		const bool there = int(m.modules().size()) == kBuiltIn + 1;
+		if (!there && int(m.modules().size()) != kBuiltIn) _exit(11);
 		if (!(there ? m.queueInstall("example.lfo") : m.queueRemove("basics.vco"))) _exit(12);
 		if (!m.apply()) { std::printf("apply: %s\n", m.error().c_str()); std::fflush(stdout); _exit(13); }
 		if (!reads(skin::readFile(folder + "/Plugin Skins/TUI.json"))) _exit(14);
@@ -64,7 +66,7 @@ static unsigned rnd(unsigned n) { rng = rng * 1664525u + 1013904223u; return (rn
 
 int main(int argc, char **argv)
 {
-	const std::string folder = argv[1], file = folder + "/Packs/example-lfo.module.json";
+	const std::string folder = argv[1], file = folder + "/Packs/example.lfo.module.json";
 	const std::string good = skin::readFile(file);
 	check("undamaged: the module is there and installs", start(folder) == 2);
 
@@ -121,9 +123,18 @@ int main(int argc, char **argv)
 	check("100,000 opening brackets", start(folder) == 1);
 	writeFile(file, good);
 
+	// ---- made for another build of the plugin's screen
+	{
+		skin::J old = skin::Parser(good).parse();
+		*skin::member(old, "screen") = skin::J("0123456789ab");
+		writeFile(file, skin::dumps(old));
+		check("a pack made for another screen is left out", start(folder) == 1);
+		writeFile(file, good);
+	}
+
 	// ---- more pack modules and series than there is room for
 	for (const int series : {1, 4, 12}) {
-		const int extra = 40;
+		const int extra = 70;
 		std::vector<std::string> made;
 		for (int n = 0; n < extra; ++n) {
 			std::string d = good;
@@ -150,18 +161,18 @@ int main(int argc, char **argv)
 			std::remove((folder + "/rackset.txt").c_str());
 			cm::packModuleFiles() = made;
 			mm::Manager m(folder);
-			if (!m.load() || int(m.modules().size()) != 43 + extra) _exit(10);
+			if (!m.load() || int(m.modules().size()) != kBuiltIn + extra) _exit(10);
 			int queued = 0;
 			for (const auto &x : m.modules())
 				if (!x.installed) queued += m.queueInstall(x.id);
-			if (queued != 64 - 43 || m.afterCount() != 64) _exit(11);
+			if (queued != 64 - kBuiltIn || m.afterCount() != 64) _exit(11);
 			if (!m.apply()) { std::printf("   apply: %s\n", m.error().c_str()); std::fflush(stdout); _exit(12); }
 			if (!reads(skin::readFile(folder + "/Plugin Skins/TUI.json"))) _exit(13);
 			_exit(0);
 		}
 		int st = 0;
 		waitpid(pid, &st, 0);
-		check(("40 more modules in " + std::to_string(series) + " series: stops at 64, and the skin applies").c_str(), WIFEXITED(st) && !WEXITSTATUS(st),
+		check(("70 more modules in " + std::to_string(series) + " series: stops at 64, and the skin applies").c_str(), WIFEXITED(st) && !WEXITSTATUS(st),
 		      WIFEXITED(st) ? "status " + std::to_string(WEXITSTATUS(st)) : "died");
 		for (const std::string &p : made) std::remove(p.c_str());
 	}
@@ -178,7 +189,7 @@ int main(int argc, char **argv)
 		writeFile(folder + "/rackset.txt", "basics.vcf\n");
 		check("a changed set is noticed after a skipped check", skin::refresh(folder) && !skin::refresh(folder));
 		std::remove((folder + "/rackset.txt").c_str());
-		check("no chosen set: nothing is touched", !skin::refresh(folder));
+		check("no chosen set: the default comes back, once", skin::refresh(folder) && !skin::refresh(folder));
 	}
 	std::printf("%s\n", fails ? "FAILED" : "PASSED");
 	return fails ? 1 : 0;

@@ -113,6 +113,11 @@ private:
 	mutable std::mutex m_mu;
 	std::atomic<bool> m_changed{false};
 
+	// the frame of the series' colour dot (core/tools/modules_page.py SERIES_COLOURS, from 1)
+	static int seriesColour(const std::string &series)
+	{
+		return series == "SYS-100M" ? 1 : series == "BASICS" ? 2 : series == "900 Series" ? 3 : 4;
+	}
 	static std::string sentenceCase(const std::string &s)
 	{
 		std::string out, word;
@@ -317,7 +322,7 @@ private:
 		for (size_t f = 0; f < fams.size() && f + 1 < size_t(kFam); ++f) {
 			m_fname[f + 1] = fams[f];
 			m_fcnt[f + 1] = std::to_string(std::count_if(m_mods.begin(), m_mods.end(), [&](const mm::Module &m) { return m.family == fams[f]; }));
-			m_fcol[f + 1] = int(f) + 1;
+			m_fcol[f + 1] = seriesColour(fams[f]);
 		}
 		m_tcnt[0] = std::to_string(m_mods.size());
 		for (int i = 0; i < 8; ++i)

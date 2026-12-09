@@ -4,6 +4,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <string>
 #include <thread>
@@ -12,6 +13,7 @@
 #include "mpc_vst2_abi.h"
 #include "layout.h"
 #include "params.h"
+#include "places.h"
 #include "xpl_presets.h"
 
 static int fails = 0;
@@ -88,6 +90,7 @@ static void dump(const char *path)
 
 int main(int argc, char **argv)
 {
+	usePlaces(std::getenv("MPC_PLUGIN_FOLDER"));
 	void *h = dlopen(argv[1], RTLD_NOW);
 	if (!h) { std::printf("dlopen: %s\n", dlerror()); return 1; }
 	e = reinterpret_cast<AEffect *(*)(audioMasterCallback)>(dlsym(h, "VSTPluginMain"))(host);

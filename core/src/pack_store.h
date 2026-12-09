@@ -1,9 +1,14 @@
 // A module pack's screen parts, merged into the store the build wrote. A pack brings, beside its library (cm/pack_abi.h):
-//   Packs/<name>.module.json     its layout and the store entries below (core/tools/make_pack.py writes it)
+//   Packs/<module id>.module.json  per module: its layout and the store entries below (core/tools/make_pack.py writes it); "screen" says
+//                                  which skin build it was made for (Store/screen.txt), "rank" where it goes in the lists, "default"
+//                                  whether it is installed until the user chooses otherwise (the series the plugin ships with)
 //   Plugin Skins/<pictures>      what those entries draw
 //   Store/cells/<key>.rgba       its cell in the rack bar
 // Only files whose module the packs' libraries actually provide are used (listed by cm::packModuleFiles(), filled at load).
 #pragma once
+#include <algorithm>
+#include <cstdio>
+#include <cstdlib>
 #include <string>
 #include <sys/stat.h>
 #include <vector>
@@ -37,7 +42,7 @@ inline void checkEntry(const J &m, const Store &st)
 		for (const J &x : a.a) need(x.t == J::Str, "not a name");
 	};
 	auto word = [&](const J &v) { need(v.t == J::Str && !v.s.empty() && v.s.size() < 200, "not a word"); };
-	auto widgets = [&](const std::string &text) { // a run of widgets as JSON, as it will sit in the skin
+	auto widgets = [&](const std::string &text) { // a run of widgets as JSON, as it will sit in the skin: how many
 		std::string t = "[" + text + "]";
 		for (size_t at = t.find("{TI}"); at != std::string::npos; at = t.find("{TI}", at)) t.replace(at, 4, "1");
 		int depth = 0;
@@ -52,9 +57,14 @@ inline void checkEntry(const J &m, const Store &st)
 		need(depth == 0 && !in, "unbalanced");
 		const J v = Parser(t).parse();
 		for (const J &w : v.a) need(w.t == J::Obj && w.has("componentData") && w.has("bounds"), "not a widget");
+		return v.a.size();
 	};
 	word(m.at("type"));
 	word(m.at("id"));
+	need(st.s.has("screen") && m.at("screen").s == st.s.at("screen").s, "made for another version of the screen");
+	need(m.at("rank").t == J::Int && m.at("default").t == J::Bool, "no place in the lists");
+	need(m.at("thumb").t == J::Str && m.at("thumb").s.size() < 4000, "no card picture");
+	need(widgets(m.at("thumb").s) == 1, "no card picture");
 	need(m.at("type").s.size() < 24 && m.at("id").s.size() < 64 && m.at("id").s.find_first_of("\n\r ") == std::string::npos && m.at("type").s != "Empty", "bad name");
 	const J &frags = m.at("frags");
 	for (const char *layer : {"art", "lamp", "jack", "ctl", "focus", "dim"}) {
@@ -69,7 +79,7 @@ inline void checkEntry(const J &m, const Store &st)
 	need(info.at("sentence").t == J::Str, "no sentence");
 	need(info.at("units").t == J::Int || info.at("units").t == J::Real, "no width");
 	for (const char *k : {"categories", "controls", "inputs", "outputs"}) strings(info.at(k));
-	need(info.at("shown").s == m.at("type").s, "shown as another module");
+	need(info.at("shown").s == m.at("type").s || info.at("shown").s + "S" == m.at("type").s, "shown as another module"); // (a single version shares its dual's tile)
 	word(m.at("cell"));
 	need(m.at("cell").s.find('/') == std::string::npos, "bad cell name");
 	const J &cell = st.s.at("cell");
@@ -88,7 +98,8 @@ inline void checkEntry(const J &m, const Store &st)
 	}
 }
 
-// Adds each accepted pack module to the store. Returns the ids added. A file that does not read, or whose type is already there, is left out.
+// Adds each accepted pack module to the store, in its place by rank. Returns the ids of those not installed by default. A file that does not
+// read, or whose type is already there, is left out.
 inline std::vector<std::string> mergePacks(Store &st)
 {
 	std::vector<std::string> added;
@@ -124,27 +135,58 @@ inline std::vector<std::string> mergePacks(Store &st)
 				for (const auto &kv : m.at("images").at(kind).o)
 					if (!into->has(kv.first)) into->add(kv.first, kv.second);
 			}
+			J *rank = member(st.s, "rank"), *thumbs = member(st.s, "thumbs");
+			if (!rank || !thumbs) continue;
+			const int mine = m.at("rank").num();
+			size_t before = 0;
+			while (before < order->a.size() && rank->at(order->a[before].s).num() <= mine) ++before;
 			modules->add(type, self);
 			frags->add(type, frag);
 			pm->add(type, info);
 			cells->add(type, cell);
-			order->push(J(type));
-			added.push_back(id);
-		} catch (const std::exception &) {
+			rank->add(type, J(mine));
+			thumbs->add(type, m.at("thumb"));
+			order->a.insert(order->a.begin() + long(before), J(type));
+			if (!m.at("default").b) added.push_back(id);
+		} catch (const std::exception &e) {
+			if (std::getenv("PACK_DEBUG")) std::fprintf(stderr, "%s: %s\n", file.c_str(), e.what()); // (tools: why a pack's file is left out)
 		}
 	}
 	return added;
 }
 
-// The skin on disk made to match the installed set. An update of the plugin brings a skin with every module in it, while rackset.txt keeps
-// what the user chose: without this the screen would show one set and the rack hold another. Call when the plugin starts, before MPC
-// shows it. An id nobody has any more keeps its place, empty (lay::install does the same). Nothing is written if all is well.
+// The installed set the user chose (rackset.txt); false if they have not chosen.
+inline bool readIds(const std::string &path, std::vector<std::string> &ids)
+{
+	FILE *f = std::fopen(path.c_str(), "r");
+	if (!f) return false;
+	char line[128];
+	while (std::fgets(line, sizeof line, f)) {
+		std::string s(line);
+		while (!s.empty() && (s.back() == '\n' || s.back() == '\r' || s.back() == ' ')) s.pop_back();
+		if (!s.empty() && s[0] != '#') ids.push_back(s);
+	}
+	std::fclose(f);
+	return true;
+}
+
+// The set until then: every module of the store and of the packs marked "default", in the lists' order.
+inline std::vector<std::string> defaultIds(const Store &st, const std::vector<std::string> &notDefault)
+{
+	std::vector<std::string> ids;
+	for (const J &t : st.s.at("order").a) {
+		const std::string id = st.s.at("modules").at(t.s).at("id").s;
+		if (std::find(notDefault.begin(), notDefault.end(), id) == notDefault.end() && int(ids.size()) < st.s.at("places").num()) ids.push_back(id);
+	}
+	return ids;
+}
+
 // What refresh() reads, by size and time: when none of it changed since the last check, the check is skipped (it costs about 50 ms on a
 // Live III, at every load of the plugin).
 inline std::string refreshStamp(const std::string &folder)
 {
 	std::string s;
-	std::vector<std::string> files = {folder + "/Store/store.json", folder + "/Plugin Skins/TUI.json", folder + "/rackset.txt"};
+	std::vector<std::string> files = {folder + "/Store/store.json", folder + "/Plugin Skins/TUI.json", folder + "/rackset.txt", folder + "/skin.set"};
 	files.insert(files.end(), cm::packModuleFiles().begin(), cm::packModuleFiles().end());
 	for (const std::string &f : files) {
 		struct stat st {};
@@ -156,6 +198,10 @@ inline std::string refreshStamp(const std::string &folder)
 	return s;
 }
 
+// The skin on disk made to match the installed set. An update of the plugin brings its own skin, while rackset.txt keeps what the user
+// chose, and packs come and go: without this the screen would show one set and the rack hold another. Call when the plugin starts, before
+// MPC shows it. With no rackset.txt the default set is used and noted in skin.set, which the rack reads. An id nobody has any more keeps
+// its place, empty (lay::install does the same). Returns true if the skin was rewritten.
 inline bool refresh(const std::string &folder)
 {
 	const std::string stampFile = folder + "/skin.checked"; // (not in Plugin Skins: MPC reads that folder)
@@ -166,18 +212,11 @@ inline bool refresh(const std::string &folder)
 	}
 	auto stamp = [&] { try { writeAtomic(stampFile, refreshStamp(folder)); } catch (const std::exception &) {} };
 	try {
-		std::vector<std::string> ids;
-		FILE *f = std::fopen((folder + "/rackset.txt").c_str(), "r");
-		if (!f) return false;
-		char line[128];
-		while (std::fgets(line, sizeof line, f)) {
-			std::string s(line);
-			while (!s.empty() && (s.back() == '\n' || s.back() == '\r' || s.back() == ' ')) s.pop_back();
-			if (!s.empty() && s[0] != '#') ids.push_back(s);
-		}
-		std::fclose(f);
 		Store st = loadStore(folder + "/Store");
-		mergePacks(st);
+		const std::vector<std::string> notDefault = mergePacks(st);
+		std::vector<std::string> ids;
+		const bool chosen = readIds(folder + "/rackset.txt", ids);
+		if (!chosen) ids = defaultIds(st, notDefault);
 		std::vector<std::string> types;
 		for (const std::string &id : ids) {
 			std::string type;
@@ -187,11 +226,20 @@ inline bool refresh(const std::string &folder)
 		}
 		types.resize(size_t(st.s.at("places").num()));
 		const std::string tui = compose(st.s, types), path = folder + "/Plugin Skins/TUI.json";
-		if (tui == readFile(path)) { stamp(); return false; }
-		writeAtomic(folder + "/Plugin Skins/cells.png", cellsPng(st, types));
-		writeAtomic(path, tui);
+		std::string old;
+		try { old = readFile(path); } catch (const std::exception &) {}
+		const bool rewrite = tui != old;
+		if (rewrite) {
+			writeAtomic(folder + "/Plugin Skins/cells.png", cellsPng(st, types));
+			writeAtomic(path, tui);
+		}
+		if (!chosen) {
+			std::string set;
+			for (const std::string &id : ids) set += id + "\n";
+			writeAtomic(folder + "/skin.set", set);
+		}
 		stamp();
-		return true;
+		return rewrite;
 	} catch (const std::exception &) {
 		return false;
 	}

@@ -1,0 +1,9 @@
+{
+  "pack": "sys-55",
+  "series": "900 Series",
+  "add": "addSys55",
+  "entries": "cm/entries.h",
+  "author": "OpenMPC",
+  "licence": "AGPL-3.0-only",
+  "third_party": []
+}

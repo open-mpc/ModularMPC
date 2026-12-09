@@ -13,6 +13,7 @@
 #include "mpc_vst2_abi.h"
 #include "layout.h"
 #include "params.h"
+#include "places.h"
 
 static int fails = 0;
 static void check(const char *what, bool ok, const std::string &got = "") { std::printf("%s %-58s %s\n", ok ? "PASS" : "FAIL", what, got.c_str()); fails += !ok; }
@@ -55,6 +56,7 @@ static void render(double secs)
 int main(int argc, char **argv)
 {
 	if (argc < 3) return 2;
+	usePlaces(argv[2]);
 	setenv("MPC_PLUGIN_FOLDER", argv[2], 1);
 	void *h = dlopen(argv[1], RTLD_NOW);
 	if (!h) { std::printf("dlopen: %s\n", dlerror()); return 1; }

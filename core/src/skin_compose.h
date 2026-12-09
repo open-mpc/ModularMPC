@@ -489,6 +489,17 @@ inline std::string compose(const J &S, const std::vector<std::string> &types)
 			}
 			put(txt, layer + std::to_string(k), pieces);
 		}
+	if (S.has("thumbs")) { // the Modules page's card pictures: one for every module there is, picked by its position in the list
+		std::vector<std::string> thumbs;
+		const J &order = S.at("order");
+		for (size_t k = 0; k < order.size(); ++k) {
+			std::string piece = S.at("thumbs").at(order.at(k).s).s;
+			const std::string from = "{TI}", to = std::to_string(k + 1);
+			for (size_t at = piece.find(from); at != std::string::npos; at = piece.find(from, at + to.size())) piece.replace(at, from.size(), to);
+			thumbs.push_back(piece);
+		}
+		put(txt, "thumbs", thumbs);
+	}
 	std::vector<std::string> pk;
 	for (const J &w : picker(types, S.at("picker"))) pk.push_back(dumps(w));
 	put(txt, "picker", pk);

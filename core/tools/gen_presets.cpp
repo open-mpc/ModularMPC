@@ -1,7 +1,8 @@
 // The factory presets: MPC preset files (.xpl) written from the plugin's own fresh state. The SDK's presets.json carries parameter
 // values only, and a patch is also its cables (the extra state), so the files are made here instead.
 //   (in a pack folder) g++ -std=c++17 -O1 -I $SDK/framework -I src -I ../core/src -I tools ../core/tools/gen_presets.cpp -o build/gen_presets -ldl
-//   ./build/gen_presets build/native/sys-100m.so "build/sd88me - VST - SYS-100M/Presets"
+//   ./build/gen_presets build/native/sys-100m.so "build/sd88me - VST - SYS-100M/Presets" [plugin folder with packs]
+// With packs (ModularMPC): build with -DCM_ALL_SERIES (every series' modules) and give the folder, composed (core/tools/compose_set.cpp).
 #include <dlfcn.h>
 #include <cmath>
 #include <cstdio>
@@ -16,6 +17,7 @@
 #include "layout.h"
 #include "params.h"
 #include "xpl_presets.h"
+#include "pack_store.h"
 
 namespace {
 
@@ -76,6 +78,25 @@ int main(int argc, char **argv)
 	}();
 	e->dispatcher(e, effClose, 0, 0, nullptr, 0);
 
+	// the places: which module each value of a slot's module parameter is. The plugin's own list, or with packs the composed set.
+	struct Place { std::string name, id; int halves; };
+	std::vector<Place> places;
+	std::vector<std::string> set;
+	if (argc > 3 && skin::readIds(std::string(argv[3]) + "/skin.set", set)) {
+		for (const std::string &sid : set) {
+			Place p{"", sid, 2};
+			for (int c = 0; c < lay::kCatalogSize; ++c)
+				if (sid == lay::kCatalog[c].id) p = {lay::kCatalog[c].name, sid, lay::kCatalog[c].halves};
+			if (p.name.empty()) {
+				const skin::J m = skin::Parser(skin::readFile(std::string(argv[3]) + "/Packs/" + sid + ".module.json")).parse();
+				p = {m.at("type").s, sid, m.at("layout").at("halves").num()};
+			}
+			places.push_back(p);
+		}
+	} else {
+		for (int i = 0; i < lay::kTypes; ++i) places.push_back({lay::kType[i].name, lay::kType[i].id, lay::kType[i].halves});
+	}
+
 	std::map<std::string, size_t> at;
 	for (size_t i = 0; i < base.size(); ++i) at[base[i].id] = i;
 	const std::string out = argv[2];
@@ -94,8 +115,8 @@ int main(int argc, char **argv)
 		for (int s = 0; s < lay::kSlots; ++s) {
 			const char *type = s < int(pr.rack.size()) ? pr.rack[size_t(s)] : nullptr;
 			int t = 0;
-			for (int i = 0; type && i < lay::kTypes; ++i)
-				if (!std::strcmp(lay::kType[i].name, type)) t = i + 1;
+			for (int i = 0; type && i < int(places.size()); ++i)
+				if (places[size_t(i)].name == type) t = i + 1;
 			if (type && !t) { std::fprintf(stderr, "%s: no module %s\n", pr.name, type); ++bad; }
 			mods.push_back(t ? cm::makeModule(type) : nullptr);
 			put(id("s%02d_module", s), t, double(t) / lay::kMissing);
@@ -128,9 +149,9 @@ int main(int argc, char **argv)
 		};
 		std::string extra = std::string(pack::kState) + "f" + std::to_string(pr.focusSlot) + "," + std::to_string(pr.focusBank) + ";i1;";
 		for (size_t s = 0; s < pr.rack.size(); ++s)
-			for (int i = 0; pr.rack[s] && i < lay::kTypes; ++i)
-				if (!std::strcmp(lay::kType[i].name, pr.rack[s]))
-					extra += "m" + std::to_string(s) + "=" + lay::kType[i].id + ":" + std::to_string(lay::kType[i].halves) + ";";
+			for (const Place &p : places)
+				if (pr.rack[s] && p.name == pr.rack[s])
+					extra += "m" + std::to_string(s) + "=" + p.id + ":" + std::to_string(p.halves) + ";";
 		int colour = 0;
 		for (const Patch &x : pr.cables) {
 			const int a = jack(x.a, x.ja), b = jack(x.b, x.jb);

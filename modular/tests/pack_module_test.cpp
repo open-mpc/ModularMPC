@@ -134,7 +134,7 @@ int main(int argc, char **argv)
 	listen(100);
 	const float peak = listen(400);
 	check("and it is heard at the output", peak > 0.05f, "peak " + std::to_string(peak));
-	check("its audio comes from the pack", has(slurp(folder + "/modularmpc.log"), "pack audio"));
+	check("its code comes from the pack", has(slurp(folder + "/modularmpc.log"), "pack example-native.so: 1 module(s), first example.lfo"));
 	void *p = nullptr;
 	const int n = int(e->dispatcher(e, effGetChunk, 0, 0, &p, 0));
 	check("a saved project holds it by its id", has(std::string(static_cast<char *>(p), size_t(n)), "example.lfo"));

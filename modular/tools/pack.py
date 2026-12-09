@@ -1,7 +1,7 @@
 """What makes the skin ModularMPC's (core/tools/make_skin.py imports this and cards.py): each pack's names and Q-Link layouts,
 in the combined rack's profile."""
 from cardlib import UNIT_PX
-from packs import cards_of, pack_of
+from packs import cards_of, pack_of, ranks
 
 NAME = "ModularMPC"                     # on the plugin's own pages; a card carries its pack's name
 UNIT = UNIT_PX
@@ -16,6 +16,11 @@ for _p, _c in zip(_PACKS, cards_of()):  # (a name two packs share is the first p
         _OF.setdefault(_t, _p)
 SINGLES = tuple(s for p in _PACKS for s in p.SINGLES)
 SHORT = {k: v for p in _PACKS for k, v in p.SHORT.items()}
+
+_RANKS = ranks()
+
+def rank(t):
+    return _RANKS.get(t, 100000)
 
 def picker_style(t):
     """A module's picker tile wears its series' looks (its pack.py PICKER_TILE)."""

@@ -10,7 +10,8 @@ export TMPDIR=${PACK_TMP:-/var/tmp}      # compilers need room: /tmp is often a 
 rm -rf $S && mkdir -p $S/nothing $S/mixed/Packs
 SAN="-g -fsanitize=address,undefined -fno-sanitize-recover=undefined"
 INC="-I ../../core/src/cm -I ."
-for n in 0 1 2 3 4 5 6 7 8 9 10; do
+python3 ../../core/tools/stamps.py > /dev/null
+for n in 0 1 2 3 4 5 6 7 8 9 10 15; do
 	mkdir -p $S/c$n/Packs
 	g++ -std=c++17 -O1 $SAN -fPIC -shared -fvisibility=hidden $INC -DCASE=$n stress_pack.cpp -o $S/c$n/Packs/p-native.so &
 done

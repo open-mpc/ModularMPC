@@ -142,6 +142,8 @@ def compose(S, types):
                     if piece:
                         pieces.append(piece.replace(TI, str(ti + 1)))
             txt = put(txt, "%s%d" % (layer, k), pieces)
+    if "thumbs" in S:      # the Modules page's card pictures: one for every module there is, picked by its position in the list
+        txt = put(txt, "thumbs", [S["thumbs"][t].replace(TI, str(k + 1)) for k, t in enumerate(S["order"])])
     txt = put(txt, "picker", [dumps(w) for w in picker(types, S["picker"])])
     slot, view = menus(types, S["whole_wide"])
     txt = txt.replace('"@@SLOTMENU"', dumps(slot)).replace('"@@VIEWMENU"', dumps(view))

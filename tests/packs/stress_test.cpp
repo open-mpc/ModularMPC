@@ -1,6 +1,7 @@
 // Stress test of module packs (offline, and the timing part on a device).
 //   stress_test <dir with case folders c0..cN>        broken packs and heavy use
 //   stress_test <folder with Packs/> time             a full rack's cost, built in against from a pack
+#include <atomic>
 #include <sys/wait.h>
 #include <unistd.h>
 
@@ -87,10 +88,11 @@ int main(int argc, char **argv)
 
 	// ---- broken and hostile packs, each loaded by a process of its own
 	struct Case { int n, want; const char *what; };
-	const Case cases[] = {{0, 2, "a good pack: both modules"}, {1, 0, "no entry point"}, {2, 0, "another interface version"}, {3, 1, "4000 jacks: that module left out"},
-	                      {4, 0, "a missing function"}, {6, 1, "internal wiring to a jack that is not there"}, {7, 0, "modules that cannot be made"},
-	                      {8, 0, "replaces the 921 with different jacks"}, {9, 0, "claims 100000 modules"}, {10, 1, "a module with no id"},
-	                      {11, 0, "random bytes"}, {12, 0, "a truncated library"}, {13, 0, "an empty file"}, {14, 0, "a library for another processor"}};
+	const Case cases[] = {{0, 2, "a good pack: both modules"}, {1, 0, "no entry point"}, {2, 0, "built against other headers or by another compiler"},
+	                      {3, 1, "4000 jacks: that module left out"}, {4, 0, "not a pack of this format"}, {6, 1, "internal wiring to a jack that is not there"},
+	                      {7, 0, "modules that cannot be made"}, {8, 0, "replaces the 921 with different jacks"}, {9, 0, "claims 100000 modules"},
+	                      {10, 1, "a module with no id"}, {15, 0, "no list of modules"}, {11, 0, "random bytes"}, {12, 0, "a truncated library"},
+	                      {13, 0, "an empty file"}, {14, 0, "a library for another processor"}};
 	for (const Case &c : cases) {
 		std::string log;
 		const int got = inChild(root + "/c" + std::to_string(c.n), &log);
