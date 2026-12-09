@@ -25,7 +25,7 @@ def card_style(t):
     return getattr(_OF[t], "CARD_STYLE", None) if t in _OF else None
 
 def card_art(t, items, units, px):
-    """A series that draws its own cards (SYS-55)."""
+    """A series that draws its own cards (the 900 Series)."""
     f = getattr(_OF[t], "card_art", None) if t in _OF else None
     return f(t, items, units, px) if f else None
 
@@ -34,7 +34,7 @@ def moving_frames(t, i, px):
     return f(t, i, px) if f else None
 
 def brand(t):
-    return _OF[t].NAME if t in _OF else NAME
+    return getattr(_OF[t], "SERIES", _OF[t].NAME) if t in _OF else NAME
 
 def shown_name(t):
     return _OF[t].shown_name(t) if t in _OF else t

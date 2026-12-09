@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""SYS-55's own look, after the 1970s studio modular's panels (photos in docs/ref/photos, not in the repository): black anodised
+"""The 900 Series' own look, after the 1970s studio modular's panels (photos in docs/ref/photos, not in the repository): black anodised
 panels, white condensed legends, printed dial scales round aluminium-capped knobs, chrome jacks with hex nuts, small black screws.
 Drawn here from scratch (no photo pixels, no maker's lettering or logo). Knob caps: the Maze knob filmstrip (MAZE_KNOB).
-Used by tools/pack.py (card_art, moving_frames) for every SYS-55 card, from the layouts in tools/cards.py."""
+Used by tools/pack.py (card_art, moving_frames) for every 900 Series card, from the layouts in tools/cards.py."""
 import math, os, random, sys
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
@@ -150,7 +150,7 @@ def put(im, part, cx, cy):
 TIME = ["2", "5", "10", "20", "50", "100", "200", "500", "1", "2", "5", "10"]     # the 911's and 911A's time dials
 
 # ---- cards from their items (tools/cards.py; mm from the card's top left) -----------------------------------------------------
-def card_from_items(items, w, h, px, title, number, family="SYS-55"):
+def card_from_items(items, w, h, px, title, number, family="900 Series"):
     im = card(w, h, title, number, sum(map(ord, number)))
     mm = lambda v: v * px
     for i in items:

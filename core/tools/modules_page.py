@@ -42,7 +42,7 @@ THUMB = (752, 100, 180, 262)
 ACT = (1068, 546, 160, 50)
 VAL_Y, VAL_PITCH = 392, 32                     # the detail pane's rows (Controls ... Size)
 
-FAMILY_COLOURS = {"SYS-100M": (214, 40, 40), "SYS-55": (236, 96, 40), "BASICS": (160, 160, 166)}
+FAMILY_COLOURS = {"SYS-100M": (214, 40, 40), "900 Series": (236, 96, 40), "BASICS": (160, 160, 166)}
 def family_colour(name):
     return FAMILY_COLOURS.get(name, (150, 150, 156))
 

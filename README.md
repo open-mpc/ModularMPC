@@ -24,7 +24,7 @@ send them as a pull request. A template pack, a checker, a card preview, and the
 | Folder | Plugin | Modelled on | State |
 | --- | --- | --- | --- |
 | [`sys-100m/`](sys-100m/README.md) | SYS-100M | the Roland System 100M (circuit by circuit) | 21 module types; tried on an MPC Live III; manual and screenshots in its README |
-| [`sys-55/`](sys-55/README.md) | SYS-55 | a 1970s studio modular system (the Moog 900 series) | 16 module types; engine and host tests on the PC, panels rendered; in ModularMPC |
+| [`sys-55/`](sys-55/README.md) | 900 Series (as its own plugin: SYS-55) | the Moog 900 series modules; the System 55 was Moog's full cabinet of them, preconfigured | 16 module types; engine and host tests on the PC, panels rendered; in ModularMPC |
 | [`basics/`](basics/README.md) | BASICS | open-source modules (VCV Fundamental code), polyphonic | 6 module types; PC-tested, an earlier build is on an MPC Live III awaiting a verdict |
 
 ## Plan

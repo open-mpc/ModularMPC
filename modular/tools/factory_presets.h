@@ -24,12 +24,12 @@ std::vector<Preset> bank()
 			p.folder = "Basics";
 	const std::vector<Preset> s = sysmBank();
 	b.insert(b.end(), s.begin(), s.end());
-	static std::vector<std::string> folders; // SYS-55's under folders of their own (its names repeat SYS-100M's: Squelch, Pulse Sub)
+	static std::vector<std::string> folders; // the 900 Series' under folders of their own (its names repeat SYS-100M's: Squelch, Pulse Sub)
 	std::vector<Preset> g = sys55Bank();
 	folders.reserve(g.size());
 	for (Preset &p : g) {
 		if (std::string(p.name) == "Empty Rack") continue;
-		folders.push_back(std::string("SYS-55") + (*p.folder ? std::string(" ") + p.folder : std::string()));
+		folders.push_back(std::string("900 Series") + (*p.folder ? std::string(" ") + p.folder : std::string()));
 		p.folder = folders.back().c_str();
 		b.push_back(p);
 	}

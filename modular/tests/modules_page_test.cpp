@@ -67,7 +67,7 @@ int main(int argc, char **argv)
 	setInt("md_list", 0); sleepMs(500);
 	check("closed: the lines empty", text("md_l0") == "", text("md_l0"));
 	check("its action is Remove", text("md_t_act_txt") == "Remove", text("md_t_act_txt"));
-	check("the series list: All, then each series with a count", text("md_fname0") == "All series" && text("md_fname1") == "SYS-100M" && text("md_fcnt1") == "21" && text("md_fname2") == "BASICS" && text("md_fname3") == "SYS-55", text("md_fname1") + " " + text("md_fcnt1"));
+	check("the series list: All, then each series with a count", text("md_fname0") == "All series" && text("md_fname1") == "SYS-100M" && text("md_fcnt1") == "21" && text("md_fname2") == "BASICS" && text("md_fname3") == "900 Series", text("md_fname1") + " " + text("md_fcnt1"));
 	check("the type counts", text("md_tcnt0") == "43" && text("md_tcnt2") == "9", text("md_tcnt2"));
 
 	// filters: family, then type

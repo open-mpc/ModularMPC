@@ -12,17 +12,17 @@ FFMPEG = os.environ.get("FFMPEG", "ffmpeg")
 WIDTH, FPS = 800, 8
 WIDTHS = {"build-voice": 720, "controls": 720}      # the sharp full-screen source needs less to look the same
 
-R6 = "Video Project 8.mp4"         # an edited full-screen capture (1920x1080, pillarboxed): a SYS-55 voice built and patched; no sound on it
+R6 = "Video Project 8.mp4"         # an edited full-screen capture (1920x1080, pillarboxed): a 900 Series voice built and patched; no sound on it
 CROP = {R6: "1728:848:96:149"}     # the plugin page inside it (the others are the device's 1280x800 screen: 1280:628:0:110)
-R5 = "Remote Screen 2026-12-07 21.32.22.mov"       # a rack built from SYS-100M and SYS-55 modules, then patched across them
+R5 = "Remote Screen 2026-12-07 21.32.22.mov"       # a rack built from SYS-100M and 900 Series modules, then patched across them
 R1, R2, R3, R4 = ("Remote Screen 2026-12-07 21.13.26.mov", "Remote Screen 2026-12-07 21.14.18.mov",
                   "Remote Screen 2026-12-07 21.14.43.mov", "Remote Screen 2026-12-07 21.15.22.mov")
 GIFS = {
-    "drag-cable":  [(R5, 36.4, 42.6)],                                        # two cables dragged between SYS-100M and SYS-55 modules
+    "drag-cable":  [(R5, 36.4, 42.6)],                                        # two cables dragged between SYS-100M and 900 Series modules
     "patch-mode":  [(R5, 44.8, 47.2), (R5, 48.8, 51.2), (R5, 52.4, 56.8)],    # Actions > Patch mode, a blue cable, a long green one across three modules
     "probe":       [(R1, 22.8, 29.9)],                                        # the probe panel reading each picked jack
     "scroll":      [(R2, 0.2, 5.8)],                                          # to the end of the rack and back
-    "add-module":  [(R5, 28.6, 35.4)],                                        # the picker, SYS-100M then SYS-55 chips, a SYS-55 envelope added
+    "add-module":  [(R5, 28.6, 35.4)],                                        # the picker, SYS-100M then 900 Series chips, a 900 Series envelope added
     "scroll-swipe": [(R5, 55.7, 58.6)],                                       # a swipe across bare panel slides the rack
     "scroll-edge": [(R5, 63.2, 66.2)],                                        # a cable dragged to the screen edge: the rack runs under it
     "scroll-wide": [(R4, 21.0, 28.5)],                                        # across a wide card

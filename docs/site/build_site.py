@@ -16,7 +16,7 @@ NAME = "ModularMPC"
 TYPES = ("oscillators", "filters", "amplifiers", "envelopes", "modulators", "utilities", "sequencers", "effects")
 TYPE_COLOUR = {"oscillators": "#f2c230", "filters": "#4fc36b", "amplifiers": "#4a9be8", "envelopes": "#f08a34", "modulators": "#a878e0",
                "utilities": "#9aa0a8", "sequencers": "#e86ea8", "effects": "#35c6d0"}
-FAMILY_COLOUR = {"SYS-100M": "#d62828", "SYS-55": "#ec6028", "BASICS": "#a0a0a6"}
+FAMILY_COLOUR = {"SYS-100M": "#d62828", "900 Series": "#ec6028", "BASICS": "#a0a0a6"}
 
 CSS = """
 @font-face{font-family:'Titillium Web';font-weight:400;src:url(%(r)sfonts/TitilliumWeb-Regular.ttf)}
@@ -129,7 +129,7 @@ def listing(mods, root):
                      '<div class="t">%s - %s</div><div class="s">%s / %s</div></a>' % (
                          esc(m["slug"]), esc(m["family"]), " ".join(cats), esc((m["type"] + " " + m["name"] + " " + m["sentence"]).lower()), root, esc(m["slug"]),
                          esc(m["type"]), esc(sentence_case(m["name"])), esc(m["family"]), esc(cats[0].capitalize() if cats else "")))
-    body = ('<h1>Modules</h1><p class="lead">%d modules in %d series: circuit models of the System-100M and of the SYS-55 series, and a set of open-source modules.'
+    body = ('<h1>Modules</h1><p class="lead">%d modules in %d series: circuit models of the System-100M and of the 900 Series, and a set of open-source modules.'
             ' Anyone can add more with the <a href="../sdk.html">SDK</a>.</p><div class="filters"><input id="q" placeholder="Search modules">%s<br>%s</div><div class="grid" id="grid">%s</div>'
             '<script>(function(){var s={family:"",type:"",q:""};function go(){document.querySelectorAll("#grid .mod").forEach(function(e){'
             'var ok=(!s.family||e.dataset.family==s.family)&&(!s.type||(" "+e.dataset.types+" ").indexOf(" "+s.type+" ")>=0)&&(!s.q||e.dataset.text.indexOf(s.q)>=0);'
@@ -222,12 +222,12 @@ def home(mods):
             + sec("Series that patch into each other", "Cables carry volts, so a signal from one series arrives at another at the level it would on hardware.")
             + '<div class="series">'
             + tile("SYS-100M", "sysm100-112s", "Circuit models of the System-100M: faders, normalled signal paths and its filter.")
-            + tile("SYS-55", "sys55-904a", "The large format voice: stacked oscillators, ladder filters and a sequencer.")
+            + tile("900 Series", "sys55-904a", "The large format voice: stacked oscillators, ladder filters and a sequencer.")
             + tile("BASICS", "basics-vco", "Open-source building blocks for the jobs every patch has.")
             + '</div>'
             + '<div class="mixed">' + "".join('<figure class="rise"><div class="screen"><img src="img/shots/%s.png" alt="%s" loading="lazy"></div><figcaption>%s</figcaption></figure>' % (f, esc(c), c) for f, c in (
-                ("mix-3-patched", "A BASICS oscillator into a SYS-100M filter into a SYS-55 amplifier."),
-                ("mix-1-patched", "A SYS-55 oscillator and envelope with the BASICS filter and amplifier."))) + '</div>'
+                ("mix-3-patched", "A BASICS oscillator into a SYS-100M filter into a 900 Series amplifier."),
+                ("mix-1-patched", "A 900 Series oscillator and envelope with the BASICS filter and amplifier."))) + '</div>'
             + '<section id="community" class="community bleed"><div>'
             + sec("Build your own modules", "ModularMPC is a community project. The SDK is the same kit the built-in series are checked with, and you do not need an MPC to use it.")
             + '<div class="steps">'

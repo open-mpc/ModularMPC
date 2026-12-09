@@ -1,6 +1,6 @@
 # ModularMPC (the combined plugin)
 
-One rack that takes the modules of every pack: SYS-100M's 21, BASICS' 6 and SYS-55's 16 (its MIDI-CV is the same
+One rack that takes the modules of every pack: SYS-100M's 21, BASICS' 6 and the 900 Series' 16 (its MIDI-CV is the same
 module as SYS-100M's, so that one is shared). **State: beta 0.9.0, tested on an MPC Live III.** The release zip is made by
 `./release.sh <version>` (after `./build.sh test`).
 
@@ -13,8 +13,8 @@ module as SYS-100M's, so that one is shared). **State: beta 0.9.0, tested on an 
   plate and cream buttons, with a lamp in the type colour; BASICS' studio tiles under a bar in the type colour).
 - **Picker:** tap a column's top plate. Filters: ALL, a series, or a type (oscillators, filters, ...); `< PREV` / `NEXT >` turn
   the pages; X closes. It reopens on the page it was left on.
-- **Patches:** a new instance holds BASICS' six-voice synth. The factory presets of every pack are included (SYS-55's under folders
-  named SYS-55) (the series' own
+- **Patches:** a new instance holds BASICS' six-voice synth. The factory presets of every pack are included (the 900 Series' under folders
+  named 900 Series) (the series' own
   plugins keep theirs).
 - **Mixing series:** cables work between them. A SYS-100M module anywhere in the rack puts the whole rack at twice the sample
   rate. Pitch voltages differ: SYS-100M's keyboard (MIDI-CV) has 0 V at note 36 and BASICS' KEYS at note 60, so feed each

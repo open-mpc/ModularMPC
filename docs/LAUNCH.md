@@ -18,7 +18,7 @@ One for the synth heads and modular heads who love to noodle.
 It's inspired by VCV Rack and others, but made for the MPC: patch with your finger, let the Q-Links follow whatever you touch, and play it from the pads.
 
 It has been designed from the ground up to be a community ecosystem, where others can add their own modules.
-• **The rack:** 43 modules so far in three series (SYS-100M, SYS-55, BASICS), all patching into each other
+• **The rack:** 43 modules so far in three series (SYS-100M, 900 Series, BASICS), all patching into each other
 • **Presets:** save the whole rack, with factory ones to start from
 • **The SDK:** write your own modules, no MPC needed to test them
 • **Coming:** downloading modules from inside the plugin

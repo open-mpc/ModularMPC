@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Captures the website's screenshots from a device running ModularMPC: the plugin page only (the screen's x 0-1280, y 110-738), nothing of the
 MPC's own screen. Needs the remote server of the mpc-addin-remote addin reachable on 127.0.0.1:6721 (ssh -L 6721:127.0.0.1:6720 <device>), the plugin
-open on its page with the factory preset "SYS-55 Bass - Ladder Bass" loaded and its RACK tab showing (jack positions below are that rack's, scrolled home).
+open on its page with the factory preset "900 Series Bass - Ladder Bass" loaded and its RACK tab showing (jack positions below are that rack's, scrolled home).
   python3 docs/site/capture.py [name ...]        all of them, or just the named ones
 Coordinates are screen pixels; the page sits 110 px down."""
 import base64, io, json, os, sys, time, urllib.request
@@ -55,7 +55,7 @@ def load_factory(row, pages):
     tap(900, 110 + 140 + row * 46 + 21 + 0, 1.0); tap(852, 679, 9.0); tap(*TAB["rack"], 3.0)
 
 def s_sysm100():    # the other family: a SYS-100M voice ("Bass - Round Bass", page 3 row 1 of the factory list)
-    load_factory(0, 2); shot("rack-sys100m"); load_factory(5, 4)    # and back to SYS-55 Ladder Bass
+    load_factory(0, 2); shot("rack-sys100m"); load_factory(5, 4)    # and back to the 900 Series Ladder Bass
 
 # ---- the demo GIFs: a scripted sequence of taps, a frame after each (half size), held for a moment --------------------------------------------
 def frame(box=None):

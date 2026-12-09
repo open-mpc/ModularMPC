@@ -23,7 +23,7 @@ int main()
 	const std::string fdir = folder + "/Presets";
 	const std::string udir = root + "/MPC Documents/Plugin Presets/Instruments/Test";
 	if (std::system(("mkdir -p '" + fdir + "' '" + udir + "'").c_str())) return 2;
-	for (const char *n : {"000-Basics-Init", "001-Keys-Pluck", "037-SYS-55 Bass-Ladder Bass", "100-User-mine"}) touch(fdir + "/" + n + ".xpl");
+	for (const char *n : {"000-Basics-Init", "001-Keys-Pluck", "037-900 Series Bass-Ladder Bass", "100-User-mine"}) touch(fdir + "/" + n + ".xpl");
 	touch(udir + "/mine.xpl");
 	xplkit::Info info;
 	info.folder = folder;
@@ -38,20 +38,20 @@ int main()
 
 	p.setSource(1);
 	p.takeChanged();
-	check("factory: named for people, in the order made", p.text(0) == "Basics - Init" && p.text(1) == "Keys - Pluck" && p.text(2) == "SYS-55 Bass - Ladder Bass", p.text(2));
+	check("factory: named for people, in the order made", p.text(0) == "Basics - Init" && p.text(1) == "Keys - Pluck" && p.text(2) == "900 Series Bass - Ladder Bass", p.text(2));
 	check("the user's mirrored copies are not listed", p.text(3) == " ");
 	check("the count says factory", p.text(cm::PresetUi::kInfo).find("3 factory") == 0, p.text(cm::PresetUi::kInfo));
 
 	p.pickRow(2);
 	p.button(cm::PresetUi::kLoad, 1000);
-	check("Load takes the factory file, not the shown name", loaded == fdir + "/037-SYS-55 Bass-Ladder Bass.xpl", loaded);
+	check("Load takes the factory file, not the shown name", loaded == fdir + "/037-900 Series Bass-Ladder Bass.xpl", loaded);
 	p.button(cm::PresetUi::kDel, 2000);
 	p.button(cm::PresetUi::kDel, 2100);
 	p.takeChanged();
-	check("Delete is refused, the file stays", exists(fdir + "/037-SYS-55 Bass-Ladder Bass.xpl") && p.text(cm::PresetUi::kInfo).find("no delete") != std::string::npos, p.text(cm::PresetUi::kInfo));
+	check("Delete is refused, the file stays", exists(fdir + "/037-900 Series Bass-Ladder Bass.xpl") && p.text(cm::PresetUi::kInfo).find("no delete") != std::string::npos, p.text(cm::PresetUi::kInfo));
 	p.button(cm::PresetUi::kFav, 3000);
 	p.takeChanged();
-	check("Fav is for your own presets", p.text(2) == "SYS-55 Bass - Ladder Bass" && p.text(cm::PresetUi::kInfo).find("your own presets") != std::string::npos, p.text(cm::PresetUi::kInfo));
+	check("Fav is for your own presets", p.text(2) == "900 Series Bass - Ladder Bass" && p.text(cm::PresetUi::kInfo).find("your own presets") != std::string::npos, p.text(cm::PresetUi::kInfo));
 
 	p.button(cm::PresetUi::kSaveAs, 4000);
 	p.takeChanged();

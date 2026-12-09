@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""SYS-55's cards in the 1970s studio modular's manner (drawn by tools/moog_look.py): mm from a card's top left (core/tools/items.py).
+"""The 900 Series' cards in the 1970s studio modular's manner (drawn by tools/moog_look.py): mm from a card's top left (core/tools/items.py).
 Widths follow the originals': a one-unit-wide original is our half unit (160 px), the filters and the oscillator one unit.
 Rotary selectors stand for the originals' multi-position switches; knobs carry printed dial scales.
     python3 tools/cards.py --check build/modules.txt"""

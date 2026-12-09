@@ -272,7 +272,7 @@ private:
 	std::string path(const std::string &name) const { return m_dir + "/" + name + ".xpl"; }
 	// the file of row `i` of the list now (a factory file's name is not what the list shows)
 	std::string fileOf(int i) const { return (m_factory ? m_fdir : m_dir) + "/" + m_files[size_t(i)] + ".xpl"; }
-	// "037-SYS-55 Bass-Ladder Bass" -> "SYS-55 Bass - Ladder Bass": the number off, the last hyphen (the folder from the name) spaced
+	// "037-900 Series Bass-Ladder Bass" -> "900 Series Bass - Ladder Bass": the number off, the last hyphen (the folder from the name) spaced
 	static std::string factoryName(std::string f)
 	{
 		size_t d = 0;

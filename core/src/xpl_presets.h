@@ -359,6 +359,18 @@ inline void retargetPresets(const std::string &folder, const std::string &librar
 		}
 		::closedir(d);
 	}
+	// The 900 Series was called SYS-55 in beta 1: an update copied over the folder leaves both sets of factory presets. A file of the old
+	// name goes when the new one with the same number is there. (Only the factory folder: the user's own presets are elsewhere.)
+	const size_t head = (folder + "/Presets/").size();
+	for (size_t i = 0; i < files.size();) {
+		const std::string name = files[i].substr(head);
+		bool stale = false;
+		if (name.size() > 11 && name.compare(3, 7, "-SYS-55") == 0 && (name[10] == ' ' || name[10] == '-'))
+			for (const std::string &o : files)
+				stale = stale || o.compare(head, 14, name.substr(0, 4) + "900 Series") == 0;
+		if (stale && std::remove(files[i].c_str()) == 0) files.erase(files.begin() + long(i));
+		else ++i;
+	}
 	const std::string marker = "@LIBRARY@", path = xmlEscape(library);
 	for (const std::string &f : files) {
 		std::string t = readAll(f);

@@ -30,7 +30,7 @@ FULL = {
     "basics.adsr": ("Polyphonic envelope generator", "A polyphonic envelope after VCV Fundamental's ADSR, with control voltage over every stage."),
     "basics.vca": ("Polyphonic amplifier", "A polyphonic amplifier after VCV Fundamental's VCA, with linear or exponential response."),
     "basics.cvout": ("Control voltage outputs to the MPC", "Sends up to four signals to the MPC's control voltage and gate outputs."),
-    # SYS-55
+    # 900 Series
     "sys55.921": ("Voltage controlled oscillator", "Models the 921: an oscillator with sine, saw, triangle and pulse, range, frequency, pulse width and sync."),
     "sys55.904a": ("Voltage controlled low pass filter", "Models the 904A: a 24 dB low pass ladder filter with three ranges, control inputs and regeneration."),
     "sys55.904b": ("Voltage controlled high pass filter", "Models the 904B: a 24 dB high pass filter with low and high ranges."),

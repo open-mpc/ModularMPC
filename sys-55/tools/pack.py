@@ -1,7 +1,8 @@
 """What makes the skin SYS-55's (core/tools/make_skin.py imports this and cards.py): names, descriptions, Q-Link layouts."""
 from cards import PX, UNIT_PX
 
-NAME = "SYS-55"                     # printed on every panel
+NAME = "SYS-55"                     # the self-contained plugin: on its own pages
+SERIES = "900 Series"               # its modules' series: on cards, the Modules page and the website
 UNIT = UNIT_PX
 THEME = "studio"                        # the rack's own parts (core/tools/studio.py)
 CARD_STYLE = "moog"                     # the cards: our own drawing after the originals' panels (tools/moog_look.py)

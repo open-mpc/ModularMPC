@@ -1,13 +1,13 @@
 # Signals between series
 
-ModularMPC puts modules from different systems in one rack: SYS-100M (after a 1980s Japanese modular), SYS-55 (after a 1970s
+ModularMPC puts modules from different systems in one rack: SYS-100M (after a 1980s Japanese modular), 900 Series (after a 1970s
 American studio modular), BASICS (open-source Rack modules) and, later, others. This is how their cables agree. Plan agreed with
 the user on 2026-12-06; the code below the "Now" column is how things stand today (offline, not measured on a device).
 
 ## The rule: real volts, each series true to its original
 
 A cable carries volts (`cm::Jack`, doubles). There is no hidden scaling between series: a module puts out what its original
-did and reads its inputs the way its original did. Patching a SYS-55 envelope into a SYS-100M VCA then behaves as it would with
+did and reads its inputs the way its original did. Patching a 900 Series envelope into a SYS-100M VCA then behaves as it would with
 the real hardware side by side, including the "wrong" patches people make on purpose.
 
 The common ground the series already share, and that new series must keep:
@@ -25,7 +25,7 @@ The common ground the series already share, and that new series must keep:
 | Series | Keyboard source | 0 V means | Oscillators at 0 V |
 | --- | --- | --- | --- |
 | SYS-100M | MIDI-CV | C2 (MIDI note 36) | the 110 / 112 at 8': C2, 65.4 Hz |
-| SYS-55 | MIDI-CV | C2 | the 921 at 8': C2 |
+| 900 Series | MIDI-CV | C2 | the 921 at 8': C2 |
 | BASICS | KEYS (Rack's MIDI-CV) | C4 (note 60) | the VCO: C4, 261.6 Hz |
 
 Within a series the keyboard and the oscillators agree. Across the two groups a keyboard plays its oscillator two octaves off
@@ -56,6 +56,6 @@ ever refusing it. Not built yet.
 ## Now (2026-12-06, offline)
 
 - Volts everywhere; no scaling at series boundaries. Engine tests check each module's levels against its series' sources.
-- Gate thresholds: SYS-100M 3.5 V; SYS-55 1 V (sync, triggers); BASICS: Rack's Schmitt triggers (about 0.1 / 1-2 V).
-- 0 V: C2 for SYS-100M and SYS-55 (`core/src/cm/midicv.h`), C4 for BASICS (`core/src/cm/midipoly.h`). REFERENCE not built yet.
+- Gate thresholds: SYS-100M 3.5 V; 900 Series 1 V (sync, triggers); BASICS: Rack's Schmitt triggers (about 0.1 / 1-2 V).
+- 0 V: C2 for SYS-100M and 900 Series (`core/src/cm/midicv.h`), C4 for BASICS (`core/src/cm/midipoly.h`). REFERENCE not built yet.
 - The CV OUT module (BASICS) maps 0..5 V to the MPC's CV outputs; its pitch calibration is still to do (see `docs/HANDOFF.md`).

@@ -35,6 +35,7 @@ The combined work is offered under the AGPL-3.0, which GPL-3.0 section 13 permit
 
 ## Names
 
-SYS-100M and SYS-55 are our names for modules modelled on classic systems. Module numbers and the name "System-100M" are used only to say what each module is a
+SYS-100M, 900 Series and SYS-55 are our names: the first two for series of modules modelled on classic systems, SYS-55 for the
+self-contained plugin that holds the 900 Series. Module numbers and the name "System-100M" are used only to say what each module is a
 model of. This project is not affiliated with, endorsed by or sponsored by Akai, Roland, VCV or the makers of any original hardware, and the names of those products and
 companies belong to their owners.

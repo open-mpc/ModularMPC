@@ -41,7 +41,7 @@ if THEME:
     import studio
     for _k, _v in getattr(PACK, "THEME_PALETTE", {}).items():   # a family plugin's own colours and face over the studio theme's
         setattr(studio, _k, _v)
-brand = getattr(PACK, "brand", lambda t: PACK.NAME)        # the name printed on a module's card
+brand = getattr(PACK, "brand", lambda t: getattr(PACK, "SERIES", PACK.NAME))        # the name printed on a module's card
 GEN = os.path.abspath(os.environ["GEN"]) if os.environ.get("GEN") else ROOT       # where skins/ and src/*.h are written
 
 _mods = {}
