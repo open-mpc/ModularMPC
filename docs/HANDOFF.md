@@ -16,13 +16,13 @@ Start here to resume ModularMPC work. SYS-100M's own state and history: [`sys-10
 - Clear modules takes a second tap.
 - Modules page: Controls / Inputs / Outputs open a full list; Prev no longer reads "Next" (a beta 1 bug).
 - MIDI-CV reference switch clear of the card edge.
-- Module packs, plan A, first half of the trial: [`PACKS.md`](PACKS.md).
+- Module packs, plan A: a pack replaces a built-in module's sound, **working inside MPC on the Live III** (2026-12-09): [`PACKS.md`](PACKS.md).
 
 ### Still to come, in order
 1. **Owner checks the installed build** on screen, then release it as beta 2 (`modular/release.sh`, `gh release create`, then
    `docs/site/publish.sh`: the manual pages already describe the new features, so do not publish the site before that).
-2. **Packs trial inside MPC** (`PACKS.md` step 1; ask before restarting), then new modules from a pack, then downloading. **Fallback: plan B**,
-   modules bundled in releases that the Modules page fetches.
+2. **Packs, next:** a *new* module from a pack (card layout and art read at run time, `PACKS.md` step 2), then downloading. **Fallback:
+   plan B**, modules bundled in releases that the Modules page fetches.
 3. New screen recordings for the demo GIFs (they show the old SYS-M100 name).
 4. 32-bit build: shipped in the zip, never run on a device. Find testers.
 5. A device-side module search; Force and other MPC models.

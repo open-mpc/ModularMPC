@@ -18,19 +18,20 @@ the Modules page fetches.
 | Live III (test program over SSH, not inside MPC) | loads and runs |
 | Extra cost per pack module, Live III | about 50 ns a sample at 96 kHz: about 0.5 % of one core (the 921 itself: 60 ns) |
 | The plugin finds a pack and runs the module (PC) | yes, from the plugin's log |
-| Inside MPC on a device | **not yet tried** |
+| Inside MPC on the Live III (SYS-55 Ladder Bass) | **works**: pack loaded, the rack's 921 built from it, audio running at the full block rate, MPC stayed up |
+| CPU readout, same preset | 5 % with the pack, 5 % built in (the readout is in whole percent) |
 | arm32 | builds; never run |
 
 A first interface that copied every jack through a buffer cost 123 ns a sample on the Live III; the plugin now writes straight into the pack's
 inputs and reads its outputs.
 
 ## Still to prove or build for plan A
-1. Inside MPC on the Live III: put `trial-arm64.so` in `Packs/`, restart, load a SYS-55 voice; the plugin log says
-   `pack audio: a module from a pack is running`. Listen, and check the CPU readout.
+1. Done 2026-12-09 (above). Not judged by ear, and only for a short run: leave it in a project and play it. The trial pack is still in the
+   plugin folder on the test Live III (`Packs/trial-arm64.so`); delete that folder to go back to the built-in 921.
 2. **New** modules, not replacements: the card layout (`lay::kCatalog`) is compiled in. It has to be read at run time from the pack's data,
    and the pack's card art and skin pieces added to `Store/`. This is the larger half of the work.
 3. Open-source Rack modules in a pack need the Rack stand-ins built into the pack.
 4. Who builds packs: the project's CI from reviewed source only. A pack is native code inside MPC: a faulty one can crash it.
 5. Download: catalog file with sizes and SHA-256, `x.new` then rename, from the Modules page.
 
-Fall back to plan B if step 1 crashes or glitches, or step 2 proves too costly.
+Fall back to plan B if step 2 proves too costly.
