@@ -28,6 +28,7 @@ how to make a module cheap ([`sdk/docs/PERFORMANCE.md`](sdk/docs/PERFORMANCE.md)
 | [`sys-55/`](sys-55/README.md) | 900 Series (as its own plugin: SYS-55) | the Moog 900 series modules; the System 55 was Moog's full cabinet of them, preconfigured | 16 module types; engine and host tests on the PC, panels rendered; in ModularMPC |
 | [`basics/`](basics/README.md) | BASICS | open-source modules (VCV Fundamental code), polyphonic | 6 module types; PC-tested, an earlier build is on an MPC Live III awaiting a verdict |
 | [`basics-extra/`](basics-extra) | BASICS (a downloadable pack) | three more of VCV Fundamental's modules: LFO, mixer, noise | 3 module types; PC-tested (audio against the originals); not in the plugin folder: downloaded |
+| [`200-series/`](200-series) | 200 SERIES (a downloadable pack) | west-coast studio modules: a complex oscillator, function generators, a lopass gate, two mixers | 5 module types; tried on an MPC Live III; not in the plugin folder: downloaded |
 
 ## Plan
 

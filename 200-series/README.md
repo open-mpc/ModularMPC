@@ -1,6 +1,6 @@
 # 200 SERIES
 
-A complex oscillator, function generators, a lopass gate and two mixers for [ModularMPC](https://github.com/open-mpc/modularmpc), modelled on the circuits of 1970s west-coast studio modules.
+A complex oscillator, function generators, a lopass gate and two mixers for [ModularMPC](../README.md), modelled on the circuits of 1970s west-coast studio modules.
 
 | Type | Id | What it is |
 | --- | --- | --- |
@@ -13,11 +13,10 @@ A complex oscillator, function generators, a lopass gate and two mixers for [Mod
 How each follows its circuit, and where it departs from it: `docs/`.
 
 ## Check and build
-With this folder beside a clone of ModularMPC:
+From the top of the repository:
 
-    cd modularmpc
-    python3 sdk/tools/modcheck.py ../modularmpc-200-series
-    modular/build.sh prepare && python3 core/tools/make_pack.py ../modularmpc-200-series ../out
+    python3 sdk/tools/modcheck.py 200-series
+    modular/build.sh prepare && python3 core/tools/make_pack.py 200-series ../out
 
 ## The panels
 The cards and their moving parts are modelled and rendered in Blender (`tools/blender/panel.py`); no photograph is used. The renders are in `art/`, so
