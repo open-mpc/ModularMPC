@@ -39,6 +39,9 @@ Needs a **plugin rebuild**. Owner's items, then ours:
 - **1.0.0 installed on the Live III** (2026-12-13; the release zip's files with the two downloaded packs rebuilt): loads, the Modules page shows all 48 types and every pack, factory presets got their library path. Sound and the owner's own try: still to do.
 - A change of ABI stamp makes downloaded packs (BASICS EXTRA, 200 SERIES) unusable until rebuilt: for a device test build them with `core/tools/build_registry.py` and lay their `folder/` over the plugin's.
 
+Done 2026-12-13: the 200 SERIES grew to five modules (292 lopass gate, 281 quad function generator, 259 complex oscillator), released for 1.0.0 on the owner's word after a try on the Live III.
+The 259 is solved from its circuit sheets (its `docs/259-complex-osc.md` says what is assumed).
+
 Done 2026-12-12: the 200 SERIES, first community pack, merged and live; merging a registry change publishes it (`.github/workflows/publish.yml`, `docs/PACKS.md`).
 CABLES: the scroll glitch is confirmed gone on the Gen2 (Live III); Gen1 not checked.
 
