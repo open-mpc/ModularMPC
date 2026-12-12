@@ -1,0 +1,82 @@
+# modules.lock: written by sdk/tools/modcheck.py --update-lock. Order matters: saved patches hold jack and control numbers.
+# Never edit by hand. A change that breaks a saved patch fails the check; appending (new modules, jacks, controls at the end) is allowed.
+MODULE 205 MATRIX MIXER
+I 200series.matrix
+W 1.5
+J IN 1|0
+J IN 2|0
+J IN 3|0
+J IN 4|0
+J IN 5|0
+J OUT A|1
+J OUT B|1
+J OUT C|1
+J OUT D|1
+J MONITOR OUT|1
+C 1>A|0
+C 2>A|0
+C 3>A|0
+C 4>A|0
+C 5>A|0
+C 1>B|0
+C 2>B|0
+C 3>B|0
+C 4>B|0
+C 5>B|0
+C 1>C|0
+C 2>C|0
+C 3>C|0
+C 4>C|0
+C 5>C|0
+C 1>D|0
+C 2>D|0
+C 3>D|0
+C 4>D|0
+C 5>D|0
+C 1 MON|2
+C 2 MON|2
+C 3 MON|2
+C 4 MON|2
+C 5 MON|2
+MODULE 207 MIXER
+I 200series.mixer
+W 1.5
+J IN A|0
+J IN B|0
+J IN C|0
+J IN D|0
+J IN E|0
+J IN F|0
+J L EXP IN|0
+J R EXP IN|0
+J A PAN CV|0
+J F PAN CV|0
+J L OUT|1
+J R OUT|1
+J MONITOR OUT|1
+C A LEVEL|0
+C B LEVEL|0
+C C LEVEL|0
+C D LEVEL|0
+C E LEVEL|0
+C F LEVEL|0
+C B PAN|0
+C C PAN|0
+C D PAN|0
+C E PAN|0
+C A PROG|2
+C B PROG|2
+C C PROG|2
+C D PROG|2
+C E PROG|2
+C F PROG|2
+C A MON|2
+C B MON|2
+C C MON|2
+C D MON|2
+C E MON|2
+C F MON|2
+L A LEFT
+L A RIGHT
+L F LEFT
+L F RIGHT
