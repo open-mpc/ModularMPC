@@ -1,5 +1,5 @@
 #!/bin/sh
-# The website: build it, and push the built files as the repository's gh-pages branch (https://open-mpc.github.io/modularmpc/).
+# The website: build it, and push the built files as the repository's gh-pages branch (https://open-mpc.github.io/ModularMPC/).
 # The packs already on the site stay (CI publishes the community ones: .github/workflows/publish.yml); those of dist/packs are added to them.
 set -e
 cd "$(dirname "$0")/../.."

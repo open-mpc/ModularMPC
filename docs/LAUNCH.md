@@ -26,7 +26,7 @@ It has been designed from the ground up to be a community ecosystem, where other
 It's a pre-release. **Needs** MPC OS 3.10.1 or later with External Plugin Support turned on, and I've only tested it on the **Live III**. Save your project first.
 
 Download: <https://github.com/open-mpc/modularmpc/releases/tag/v0.9.0-beta.1>
-Site and manual: https://open-mpc.github.io/modularmpc/
+Site and manual: https://open-mpc.github.io/ModularMPC/
 
 Have a play and show me what you patch. Bugs and module ideas welcome here.
 
@@ -40,7 +40,7 @@ It has been designed from the ground up to be a community ecosystem, where other
 
 The first beta is ready to try. It needs MPC OS 3.10.1 or later and I've only tested it on the MPC Live III, so save your project first and let me know what breaks.
 
-Download and manual: https://open-mpc.github.io/modularmpc/
+Download and manual: https://open-mpc.github.io/ModularMPC/
 
 ### Reddit
 
@@ -60,12 +60,12 @@ ModularMPC is a modular synth that runs on the MPC standalone as a plugin. It's 
 It has been designed from the ground up to be a community ecosystem, where others can add their own modules.
 
 - 43 modules so far: 21 modelled on the System-100M, 16 on a 1970s studio modular, and 6 polyphonic ones built on VCV Fundamental code. They share one rack.
-- An SDK with a template and a checker that runs on your computer, so you can write your own: https://open-mpc.github.io/modularmpc/sdk.html
+- An SDK with a template and a checker that runs on your computer, so you can write your own: https://open-mpc.github.io/ModularMPC/sdk.html
 - Downloading community modules from inside the plugin is coming. For now they ship with releases.
 
 It has only been tested on the MPC Live III and needs MPC OS 3.10.1 or later with External Plugin Support turned on. It's a beta, so save your project before trying it. I'd like to hear how it runs on other models.
 
-Site and manual: https://open-mpc.github.io/modularmpc/
+Site and manual: https://open-mpc.github.io/ModularMPC/
 Download: https://github.com/open-mpc/modularmpc/releases/tag/v0.9.0-beta.1
 Source: https://github.com/open-mpc/modularmpc
 
@@ -77,7 +77,7 @@ Source: https://github.com/open-mpc/modularmpc
 > ModularMPC is a modular synth for the Akai MPC. Patch cables on the touchscreen, 43 modules from three series, polyphonic cables, Q-Links on whatever you touch. Beta for the MPC Live III is out: https://github.com/open-mpc/modularmpc/releases/tag/v0.9.0-beta.1
 
 **B: the community one**
-> I've been building a modular synth for the MPC, designed from the ground up to be a community ecosystem where others can add their own modules: write one with the SDK, check it on your computer, send it in. Beta now: https://github.com/open-mpc/modularmpc/releases/tag/v0.9.0-beta.1 SDK: https://open-mpc.github.io/modularmpc/sdk.html
+> I've been building a modular synth for the MPC, designed from the ground up to be a community ecosystem where others can add their own modules: write one with the SDK, check it on your computer, send it in. Beta now: https://github.com/open-mpc/modularmpc/releases/tag/v0.9.0-beta.1 SDK: https://open-mpc.github.io/ModularMPC/sdk.html
 
 **C: the feel one**
 > Drag a plug, drop it on a jack. The jacks it can reach light up, every cable is numbered, and Patch Mode locks the knobs so you can see the whole patch. ModularMPC beta for the MPC Live III: https://github.com/open-mpc/modularmpc/releases/tag/v0.9.0-beta.1
@@ -100,8 +100,8 @@ Alt text for `patched-rack.png`: "A modular voice on the MPC screen in Patch Mod
 > It's a beta, tested on the MPC Live III. Save your project before you try it.
 >
 > Download: https://github.com/open-mpc/modularmpc/releases/tag/v0.9.0-beta.1
-> Website and manual: https://open-mpc.github.io/modularmpc/
-> Write a module: https://open-mpc.github.io/modularmpc/sdk.html
+> Website and manual: https://open-mpc.github.io/ModularMPC/
+> Write a module: https://open-mpc.github.io/ModularMPC/sdk.html
 
 ---
 
@@ -122,13 +122,13 @@ Alt text for `patched-rack.png`: "A modular voice on the MPC screen in Patch Mod
 > - The rack scrolls by arrow buttons, by swiping bare panel, or by dragging a cable to the screen edge.
 > - A Modules page shows everything available and how many module types you have installed (up to 64).
 >
-> **Make your own modules.** It has been designed from the ground up to be a community ecosystem, where others can add their own modules. The SDK has a template pack, a contract that keeps every contributor's modules consistent (signal levels, saved-patch stability, CPU, card layout, licences) and a checker that tests every module on your own computer. No MPC needed. Details on the Build page: https://open-mpc.github.io/modularmpc/sdk.html
+> **Make your own modules.** It has been designed from the ground up to be a community ecosystem, where others can add their own modules. The SDK has a template pack, a contract that keeps every contributor's modules consistent (signal levels, saved-patch stability, CPU, card layout, licences) and a checker that tests every module on your own computer. No MPC needed. Details on the Build page: https://open-mpc.github.io/ModularMPC/sdk.html
 >
 > **Try it.** Beta `0.9.0-beta.1` for the MPC Live III (the only device I've tested): https://github.com/open-mpc/modularmpc/releases/tag/v0.9.0-beta.1. The install steps are in the zip. It's a beta: save your project first, and tell me what you hit.
 >
 > **Coming next.** Downloadable community modules from the Modules page, a fuller module browser on the device, and the same modules on other MPC models.
 >
-> Site and manual: https://open-mpc.github.io/modularmpc/   Source: https://github.com/open-mpc/modularmpc
+> Site and manual: https://open-mpc.github.io/ModularMPC/   Source: https://github.com/open-mpc/modularmpc
 
 ---
 
@@ -137,13 +137,13 @@ Alt text for `patched-rack.png`: "A modular voice on the MPC screen in Patch Mod
 1. > What's next for ModularMPC after the beta, a thread. 1/4
 2. > Community modules you can download from the Modules page. Right now modules ship with the plugin; the SDK is ready, the download side is next. 2/4
 3. > A fuller module browser on the MPC: every control, input and output of a module, readable before you add it. 3/4
-4. > More of the MPC models. And if you want to build a module, the SDK can already render it to a sound file so you can hear it as you go: https://open-mpc.github.io/modularmpc/sdk.html 4/4
+4. > More of the MPC models. And if you want to build a module, the SDK can already render it to a sound file so you can hear it as you go: https://open-mpc.github.io/ModularMPC/sdk.html 4/4
 
 ---
 
 ## A post that asks for contributors
 
-> Looking for people to write modules for ModularMPC. If you know a circuit, a filter design, an oscillator, or a sequencer you wish the MPC had, the SDK takes you from a template to a checked module: https://open-mpc.github.io/modularmpc/sdk.html. The checker runs on your own computer and tells you what to fix before anyone has to read your code.
+> Looking for people to write modules for ModularMPC. If you know a circuit, a filter design, an oscillator, or a sequencer you wish the MPC had, the SDK takes you from a template to a checked module: https://open-mpc.github.io/ModularMPC/sdk.html. The checker runs on your own computer and tells you what to fix before anyone has to read your code.
 
 ---
 

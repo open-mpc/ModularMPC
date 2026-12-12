@@ -25,7 +25,7 @@
 
 namespace dl {
 
-constexpr const char *kBase = "https://open-mpc.github.io/modularmpc/packs/";
+constexpr const char *kBase = "https://open-mpc.github.io/ModularMPC/packs/";
 constexpr size_t kMaxPack = 64u << 20, kMaxCatalog = 4u << 20;
 
 // ---- SHA-256 ----------------------------------------------------------------------------------------------------------------

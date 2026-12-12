@@ -25,13 +25,14 @@ Merging a change to `packs/registry.json` is the approval. `.github/workflows/pu
 1. **plan**: finds the latest plugin release, its two stamps, and which community packs the site lacks for it (`packs/<stamps>/sources.json` holds the commit each was built from);
 2. **build**: builds each from its commit, for *that* plugin. Runs the pack's code, so it can only read;
 3. **publish**: checks the result (only that pack, only those stamps, size, SHA-256, no id of another pack), adds it to the catalog on `gh-pages` beside the others. Never runs a pack's code;
-4. **verify**: fetches the catalog and every pack from the address built into the released plugin, and fails if any is missing or different.
+4. **verify**: fetches the catalog and every pack from the site and fails if any is missing or different; warns if the released plugin looks for them at another address.
 
 A new plugin release runs it too: every community pack is built again for the new plugin. By hand: the Actions page, "publish", Run workflow (a pack's name builds that one again).
 A red run means something did not go live; packs that did build still do. `docs/site/publish.sh` (the site, and the project's own packs from `dist/packs`) keeps what CI has published.
 To take a pack down: remove its entry from the registry **and** from `packs/<stamps>/catalog.json` on `gh-pages` (the workflow only adds).
 
-**The repository's name is part of every installed plugin**: it downloads from `open-mpc.github.io/modularmpc/`, and that address is case-sensitive.
+**The repository's name is part of every installed plugin**: it downloads from `open-mpc.github.io/ModularMPC/`, and that address is case-sensitive. Beta 2 and beta 3 have
+`modularmpc` in lower case, from before the repository was renamed: they cannot download (404) and need a newer plugin. Do not rename it again.
 
 ## Results (2026-12-09)
 | Check | Result |

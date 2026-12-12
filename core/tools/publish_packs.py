@@ -8,7 +8,8 @@
         adds the packs of a catalog folder (core/tools/make_catalog.py's output: <new>/<stamp>/catalog.json and its .mpk files) to the site's,
         keeping every other pack. With --pack, only that pack and only for that stamp: anything else in it is an error.
     publish_packs.py verify --release TAG --stamp STAMP --site DIR [--wait SECONDS]
-        asks for the catalog and every pack at the address the released plugin has built in, and compares them with the site's.
+        downloads the catalog and every pack from the address in core/src/pack_download.h and compares them with the site's files (a difference is an
+        error); then says if the released plugin has another address built in, and whether that one works (a warning: only a new plugin can fix it).
 
 The site's packs/<stamp>/sources.json holds the commit each community pack was built from."""
 import argparse, hashlib, json, os, re, shutil, subprocess, sys, time, urllib.request
@@ -99,25 +100,34 @@ def merge(a):
             src_file = os.path.join(dst, "sources.json")
             write(src_file, dict(load(src_file, {}), **{a.pack: a.commit}))
 
+def base_of(ref):
+    return re.search(r'kBase = "([^"]+)"', show(ref, "core/src/pack_download.h").decode()).group(1)
+
+def fetched(url):
+    """The SHA-256 of what is at `url`, or why there is none."""
+    try:
+        q = urllib.request.Request(url + "?t=%d" % time.time(), headers={"User-Agent": "ModularMPC"})
+        return hashlib.sha256(urllib.request.urlopen(q, timeout=60).read()).hexdigest(), ""
+    except Exception as e:
+        return None, str(e)
+
 def verify(a):
-    base = re.search(r'kBase = "([^"]+)"', show(a.release, "core/src/pack_download.h").decode()).group(1) + a.stamp + "/"
+    base, old = base_of("HEAD") + a.stamp + "/", base_of(a.release) + a.stamp + "/"
     folder = os.path.join(a.site, "packs", a.stamp)
     files = ["catalog.json"] + [p["file"] for p in json.load(open(os.path.join(folder, "catalog.json")))["packs"]]
     end = time.time() + a.wait
     for f in files:
         want = hashlib.sha256(open(os.path.join(folder, f), "rb").read()).hexdigest()
         while True:
-            try:
-                q = urllib.request.Request(base + f + "?t=%d" % time.time(), headers={"User-Agent": "ModularMPC"})
-                got = hashlib.sha256(urllib.request.urlopen(q, timeout=60).read()).hexdigest()
-                why = "" if got == want else "an older or other file"
-            except Exception as e:
-                why = str(e)
-            if not why:
+            got, why = fetched(base + f)
+            if got == want:
                 print("ok   " + base + f); break
             if time.time() > end:
-                sys.exit("FAIL %s%s: %s\nThis is the address built into %s: users of that plugin cannot download it." % (base, f, why, a.release))
+                sys.exit("FAIL %s%s: %s" % (base, f, why or "an older or other file"))
             time.sleep(10)
+    if old != base:
+        why = fetched(old + "catalog.json")[1]
+        print("::warning::%s looks for packs at %s: %s" % (a.release, old, "users of it cannot download (%s); they need a newer plugin" % why if why else "works"))
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)

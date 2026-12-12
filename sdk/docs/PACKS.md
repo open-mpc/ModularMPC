@@ -77,7 +77,7 @@ source by the project** (section 6), never taken as a binary from its author.
 The Modules page lists what the catalog offers that is not in the folder ("Not downloaded", with the size). **Download** fetches the pack and queues its modules
 for **Apply and re-skin**, as for any install; then the user re-adds the plugin on its track.
 
-- **Where from.** `https://open-mpc.github.io/modularmpc/packs/<abi stamp>-<screen stamp>/catalog.json`: a catalog per plugin build, so what is offered is what will load.
+- **Where from.** `https://open-mpc.github.io/ModularMPC/packs/<abi stamp>-<screen stamp>/catalog.json`: a catalog per plugin build, so what is offered is what will load.
   `catalog.url` in the plugin folder (one line) points somewhere else: another site, or `file://` for trying a pack before it is published.
 - **When.** Once, when the Modules page is first used in a session. Nothing is sent but the request (no identifier, no list of what is installed).
 - **How.** The MPC's own `libcurl` (it checks certificates), HTTPS only (unless `catalog.url` is there). A pack is one file with its size and SHA-256 in the catalog:

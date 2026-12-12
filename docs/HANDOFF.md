@@ -9,7 +9,7 @@ Start here to resume ModularMPC work. SYS-100M's own state and history: [`sys-10
 - The combined plugin: 43 modules in three series, patching on the touchscreen, Modules page, factory and user presets, cable colour modes
   with a key, Clear cables / modules.
 - SDK (template, checker, card preview, render to WAV).
-- Source `open-mpc/modularmpc`; release `v0.9.0-beta.1` (zip with arm32 and arm64); website https://open-mpc.github.io/modularmpc/ (the
+- Source `open-mpc/modularmpc`; release `v0.9.0-beta.1` (zip with arm32 and arm64); website https://open-mpc.github.io/ModularMPC/ (the
   `gh-pages` branch, `docs/site/publish.sh`); ModularMPC listed on the sd88me site under Open MPC; announcement drafts in `docs/LAUNCH.md`.
 
 **Since beta 1, on `master`, not released.** (The Live III has the build of 2026-12-09 morning: before everything below the first line. Nothing from the second half of that day is installed in MPC.)
