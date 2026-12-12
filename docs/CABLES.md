@@ -64,8 +64,9 @@ copy of the pad sits above the full cables while they are shown.
 ## Result
 
 - A glitch in the sound when scrolling with CABLES on was put down to the burst of bead moves. The chunked, paced redraw fixed it:
-  the owner confirms there is no glitch now.
-- The pacing was developed and tested on the Live III. There are no recorded timings from a Force or a Live 2.
+  the owner confirms there is no glitch now on a Gen2 device (the Live III).
+  It has not been checked on a Gen1 device (Force, Live 2).
+- The pacing was developed and tested on the Live III. There are no recorded timings from a Gen1 device (Force, Live 2).
 
 ## Cost
 
