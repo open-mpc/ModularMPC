@@ -97,8 +97,8 @@ Like the VCV Library: you give the project a repository and a commit; **the proj
    `{"pack": "my-pack", "repo": "https://github.com/you/my-pack", "commit": "<the full 40-character hash>", "path": "."}`.
 3. CI (`.github/workflows/packs.yml`) fetches that commit, runs `modcheck`, builds the pack with the pinned compiler and the plugin's headers, and keeps the result as an
    artifact. It has read access only and no secrets, because it runs your code.
-4. A maintainer reads the source (a pack runs inside MPC), listens to it, tries it on a device, and publishes the artifact: the packs and a new `catalog.json` go
-   to the site with their SHA-256. From then on every user's Modules page offers it.
+4. A maintainer reads the source (a pack runs inside MPC), listens to it, tries it on a device, and merges. **That publishes it**: CI builds the pack again for the released plugin and
+   adds it to the site's catalog with its SHA-256, a few minutes later. From then on every user's Modules page offers it. Each plugin release builds every pack again.
 5. A fix is a new pull request with a new commit. The pack's `modules.lock` (CONTRACT section 2) is what keeps a fix from breaking saved patches.
 
 **Licences.** The project is AGPL-3.0-only. Your pack's code may be anything in CONTRACT section 6's list; third-party code is listed in `pack.json`.

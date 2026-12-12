@@ -1,0 +1,138 @@
+# Puts the community packs of packs/registry.json on the site, where the plugin's Modules page finds them (docs/PACKS.md).
+# Runs when a registry change is merged (the merge is the approval), when a plugin release is published (every pack is built again for it), and by hand.
+# Two kinds of job, kept apart: `build` runs a pack's own Python and C++, so it may only read; `publish` may write to the site and never runs any of it.
+name: publish
+on:
+  push:
+    branches: [master]
+    paths: ["packs/registry.json"]
+  release:
+    types: [released]
+  workflow_dispatch:
+    inputs:
+      pack:
+        description: "Build and publish this pack again (empty: whatever the site lacks)"
+        default: ""
+permissions:
+  contents: read
+concurrency:
+  group: publish-packs
+defaults:
+  run:
+    shell: bash               # (with pipefail: a failure before a pipe counts)
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      release: ${{ steps.release.outputs.tag }}
+      ref: ${{ steps.plan.outputs.ref }}
+      stamp: ${{ steps.plan.outputs.stamp }}
+      packs: ${{ steps.plan.outputs.packs }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: site
+          persist-credentials: false
+      - name: The plugin people have
+        id: release
+        run: echo "tag=$(gh release view --json tagName --jq .tagName)" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: What the site lacks
+        id: plan
+        run: python3 core/tools/publish_packs.py plan --release "$TAG" --site site --only "$ONLY" | tee -a "$GITHUB_OUTPUT"
+        env:
+          TAG: ${{ steps.release.outputs.tag }}
+          ONLY: ${{ inputs.pack }}
+
+  build:
+    needs: plan
+    if: needs.plan.outputs.packs != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false        # one pack that does not build does not hold up the others
+      matrix:
+        entry: ${{ fromJSON(needs.plan.outputs.packs) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.plan.outputs.ref }}
+          persist-credentials: false
+      - name: The registry as merged
+        run: git fetch -q --depth 1 origin master && git show FETCH_HEAD:packs/registry.json > "$RUNNER_TEMP/registry.json"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: "Tools (the compiler version must match modular/ZIG_VERSION: it is part of the ABI stamp)"
+        run: |
+          pip install pillow cairosvg "ziglang==$(cat modular/ZIG_VERSION)"
+          mkdir -p "$HOME/bin"
+          printf '#!/bin/sh\nexec python3 -m ziglang "$@"\n' > "$HOME/bin/zig"
+          chmod +x "$HOME/bin/zig"
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+      - name: The plugin's side, without the SDK
+        run: modular/build.sh prepare
+      - name: Build the pack
+        run: python3 core/tools/build_registry.py out --community-only --only "$PACK"
+        env:
+          PACK: ${{ matrix.entry.pack }}
+          REGISTRY: ${{ runner.temp }}/registry.json
+          PACK_TMP: ${{ runner.temp }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pack-${{ matrix.entry.pack }}
+          path: out/catalog/
+          if-no-files-found: error
+
+  publish:
+    needs: [plan, build]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.packs != '[]' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write         # the gh-pages branch
+      pages: write            # ask for the site to be built
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: site
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: pack-*
+          path: new
+      - name: Add the packs to the site
+        run: |
+          mkdir -p new
+          echo "$PACKS" | jq -r '.[] | [.pack, .commit] | @tsv' | while read -r pack commit; do
+            [ -d "new/pack-$pack" ] || { echo "::warning::$pack was not built"; continue; }
+            python3 core/tools/publish_packs.py merge --site site --new "new/pack-$pack" --pack "$pack" --stamp "$STAMP" --commit "$commit"
+          done
+          cd site
+          git add packs
+          if git diff --cached --quiet; then echo "nothing new"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -qm "Packs: $(echo "$PACKS" | jq -r 'map(.pack) | join(", ")') for $STAMP"
+          git push -q origin HEAD:gh-pages
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" > /dev/null
+        env:
+          PACKS: ${{ needs.plan.outputs.packs }}
+          STAMP: ${{ needs.plan.outputs.stamp }}
+          GH_TOKEN: ${{ github.token }}
+      - name: The plugin can download them
+        run: python3 core/tools/publish_packs.py verify --release "$TAG" --stamp "$STAMP" --site site --wait 600
+        env:
+          TAG: ${{ needs.plan.outputs.release }}
+          STAMP: ${{ needs.plan.outputs.stamp }}

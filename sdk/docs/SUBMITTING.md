@@ -31,8 +31,8 @@ You do not send a binary. The project builds your pack from your repository, so 
    compiler, checks the plugin's parameters would not change, and keeps the pack and its catalog entry as a download. It has read access only and no secrets.
 3. **A maintainer** reads the source (a pack runs inside MPC and can take it down), listens, tries it on a Live III in a rack with others (the knobs and Q-Links by hand, the CPU
    line in the Actions menu, a saved patch loaded again), and may ask for changes.
-4. **Publishing.** The pack goes to the project's site with its SHA-256, in the catalog for each plugin build. The Modules page offers it ("Not downloaded", its size);
-   a user taps Download, then Apply and re-skin, then re-adds the plugin.
+4. **Publishing** is automatic once it is merged: CI builds the pack for the released plugin and puts it on the project's site with its SHA-256. The Modules page offers it
+   ("Not downloaded", its size); a user taps Download, then Apply and re-skin, then re-adds the plugin.
 5. **Plugin updates.** When the plugin's headers or skin tools change, CI builds the registered packs again from the same commits: you do nothing unless they no longer compile.
 
 Maintainers also can still bundle a pack with the plugin itself (as SYS-100M and the 900 Series are): the same build, installed in the folder the plugin ships with.

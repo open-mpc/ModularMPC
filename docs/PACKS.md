@@ -20,6 +20,19 @@ Plan B (modules bundled in plugin releases only, as Cardinal does) is no longer 
   `download_test.sh`: a series downloaded through the Modules page, what a pack file may not do, catalogs), `tests/packs/stress.sh` (15 broken or hostile libraries, 20,000 modules made and dropped,
   a million samples re-patched with up to 16 voices, four threads), all with address and undefined-behaviour checkers where they load packs.
 
+## Publishing (automatic)
+Merging a change to `packs/registry.json` is the approval. `.github/workflows/publish.yml` then, with `core/tools/publish_packs.py`:
+1. **plan**: finds the latest plugin release, its two stamps, and which community packs the site lacks for it (`packs/<stamps>/sources.json` holds the commit each was built from);
+2. **build**: builds each from its commit, for *that* plugin. Runs the pack's code, so it can only read;
+3. **publish**: checks the result (only that pack, only those stamps, size, SHA-256, no id of another pack), adds it to the catalog on `gh-pages` beside the others. Never runs a pack's code;
+4. **verify**: fetches the catalog and every pack from the address built into the released plugin, and fails if any is missing or different.
+
+A new plugin release runs it too: every community pack is built again for the new plugin. By hand: the Actions page, "publish", Run workflow (a pack's name builds that one again).
+A red run means something did not go live; packs that did build still do. `docs/site/publish.sh` (the site, and the project's own packs from `dist/packs`) keeps what CI has published.
+To take a pack down: remove its entry from the registry **and** from `packs/<stamps>/catalog.json` on `gh-pages` (the workflow only adds).
+
+**The repository's name is part of every installed plugin**: it downloads from `open-mpc.github.io/modularmpc/`, and that address is case-sensitive.
+
 ## Results (2026-12-09)
 | Check | Result |
 | --- | --- |
