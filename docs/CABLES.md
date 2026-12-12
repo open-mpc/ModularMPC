@@ -61,10 +61,10 @@ copy of the pad sits above the full cables while they are shown.
 
   `docs/HANDOFF.md` ties the plugin's 64-type allowance to these two limits (load time and the MPC's memory).
 
-## Not verified
+## Result
 
-- The glitch in the sound when scrolling with CABLES on was put down to the burst of bead moves, and the chunked, paced redraw was
-  the fix. The handoff notes mark it "not verified on the device".
+- A glitch in the sound when scrolling with CABLES on was put down to the burst of bead moves. The chunked, paced redraw fixed it:
+  the owner confirms there is no glitch now.
 - The pacing was developed and tested on the Live III. There are no recorded timings from a Force or a Live 2.
 
 ## Cost
