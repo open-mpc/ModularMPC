@@ -7,7 +7,7 @@ THEME = "studio"                        # the rack's own parts (core/tools/studi
 CARD_STYLE = "own"                      # the cards: our own renders (tools/panel_look.py)
 PROFILE = dict(places=None, nctl=32, njack=16, nlamp=8, whole_wide=False)
 SINGLES = ()
-SHORT = {"205 MATRIX MIXER": "205", "207 MIXER": "207"}                              # rack-bar names that are too long
+SHORT = {"205 MATRIX MIXER": "205", "207 MIXER": "207", "292 LOPASS GATE": "292", "281 QUAD FUNCTION": "281", "259 COMPLEX OSC": "259"}                              # rack-bar names that are too long
 
 def _look():
     import importlib.util, os, sys
@@ -49,6 +49,11 @@ def qlink_layout():
     The controls you use most come first. A control missing here can only be turned on the touchscreen."""
     one = lambda t, *b: (t, [(t, list(b))])
     return dict([
+        one("259 COMPLEX OSC", ["PITCH", "TIMBRE", "ORDER", "SYMMETRY"], ["M FREQ", "MOD INDEX", "TIMBRE CV AMT", "INDEX CV AMT"],
+            ["FM AMT", "PITCH CV AMT", "M FM AMT", "M CV AMT"], ["FINE", "M FINE", "WAVE", "M RANGE"]),
+        one("281 QUAD FUNCTION", ["A ATTACK", "A DECAY", "B ATTACK", "B DECAY"], ["C ATTACK", "C DECAY", "D ATTACK", "D DECAY"],
+            ["A MODE", "B MODE", "C MODE", "D MODE"], ["A-B QUAD", "C-D QUAD", "B LEVEL", "D LEVEL"]),
+        one("292 LOPASS GATE", ["1 LEVEL", "2 LEVEL", "3 LEVEL", "4 LEVEL"], ["1 MODE", "2 MODE", "3 MODE", "4 MODE"]),
         one("205 MATRIX MIXER", ["1>A", "2>A", "3>A", "4>A"], ["1>B", "2>B", "3>B", "4>B"], ["1>C", "2>C", "3>C", "4>C"], ["1>D", "2>D", "3>D", "4>D"]),
         one("207 MIXER", ["A LEVEL", "B LEVEL", "C LEVEL", "D LEVEL"], ["E LEVEL", "F LEVEL", "B PAN", "C PAN"],
             ["D PAN", "E PAN", "A PROG", "B PROG"], ["C PROG", "D PROG", "E PROG", "F PROG"]),

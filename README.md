@@ -1,11 +1,14 @@
 # 200 SERIES
 
-Two mixers for [ModularMPC](https://github.com/open-mpc/modularmpc), modelled on the circuits of 1970s west-coast studio modules.
+A complex oscillator, function generators, a lopass gate and two mixers for [ModularMPC](https://github.com/open-mpc/modularmpc), modelled on the circuits of 1970s west-coast studio modules.
 
 | Type | Id | What it is |
 | --- | --- | --- |
 | 205 MATRIX MIXER | `200series.matrix` | 5 inputs to 4 outputs, a level at every crossing, and a monitor switch per input. Polyphonic. |
 | 207 MIXER | `200series.mixer` | 6 channels to stereo: pan knobs on B to E, voltage-controlled pan on A and F, program and monitor switches, expansion inputs. Polyphonic cables are mixed down. |
+| 292 LOPASS GATE | `200series.lpg` | 4 gates that work as an amplifier, a lowpass or both, each with a model of its light-controlled resistor, and a mix of the four. Polyphonic. |
+| 281 QUAD FUNCTION | `200series.quadfg` | 4 attack / decay generators: triggered, sustained or cycling, and two pairs in quadrature. |
+| 259 COMPLEX OSC | `200series.complexosc` | A modulation oscillator, a principal oscillator, a wavefolder and its shaping. Polyphonic. |
 
 How each follows its circuit, and where it departs from it: `docs/`.
 

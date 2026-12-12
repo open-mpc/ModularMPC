@@ -61,7 +61,7 @@ WHITE = mat("white", srgb(245, 245, 242), 0.5)
 BLACK = mat("black", srgb(26, 26, 28), 0.30, spec=0.5, coat=0.3)
 LENS = mat("lens", srgb(150, 8, 16), 0.12, coat=1.0)
 MARK = mat("mark", srgb(44, 20, 26), 0.6)
-COLOUR = {"red": srgb(206, 12, 8), "navy": srgb(2, 38, 138), "blue": srgb(4, 108, 208), "yellow": srgb(250, 226, 10)}
+COLOUR = {"orange": srgb(236, 78, 16), "red": srgb(206, 12, 8), "navy": srgb(2, 38, 138), "blue": srgb(4, 108, 208), "yellow": srgb(250, 226, 10)}
 PLASTIC = {k: mat("pl_" + k, v, 0.24, spec=0.4, coat=0.22) for k, v in COLOUR.items()}
 
 def spun():
@@ -204,15 +204,25 @@ def cap_knob(d, colour):
     bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1); bmesh.ops.scale(bm, verts=bm.verts, vec=(mm(0.55), mm(R * 0.74), mm(0.06)))
     s = obj("line", bm, MARK, r, flat=True); s.location = (0, mm(R * 0.42), mm(7.38)); return r
 
-def toggle(colour, up):
+def round_knob(d):
+    """A broad black knob: knurled side, a flat dished top and a white line at its edge. Points up at 0."""
+    r = empty(); R = d / 2
+    lathe([(0, 0.4), (R, 0.4), (R, 1.4), (R * 0.93, 1.9), (R * 0.88, 2.2)], BLACK, r, 128, bev=0.12)
+    lathe([(R * 0.88, 2.0), (R * 0.85, 7.4), (R * 0.80, 8.2), (R * 0.70, 8.5)], BLACK, r, 432, flutes=(36, 0.42, 0, 1))
+    lathe([(0, 8.0), (R * 0.56, 8.15), (R * 0.62, 8.7), (R * 0.71, 8.5)], BLACK, r, 128)
+    bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1); bmesh.ops.scale(bm, verts=bm.verts, vec=(mm(0.6), mm(R * 0.30), mm(0.08)))
+    s = obj("line", bm, WHITE, r, flat=True); s.location = (0, mm(R * 0.82), mm(8.55)); return r
+
+def toggle(colour, throw):
+    up = throw > 0
     """A bat toggle: washer, hexagonal nut, threaded bush, steel lever with a coloured sleeve, thrown up or down."""
     r = empty()
     lathe([(0, 0.1), (2.65, 0.1), (2.65, 0.4), (1.8, 0.4)], DULL, r, bev=0.06)
     n = hexnut(5.2, 1.5, 1.85, NICKEL, r, 12); n.location.z = mm(0.4)
     lathe([(1.95, 1.6), (1.95, 3.0), (1.8, 3.2), (1.3, 3.2), (1.2, 2.6), (1.2, 0.4)], NICKEL, r); lathe([(0, 0.5), (1.25, 0.5)], HOLE, r)
-    arm = empty(); arm.parent = r; arm.location.z = mm(1.6); arm.rotation_euler = (math.radians(-25 if up else 25), 0, 0)
+    arm = empty(); arm.parent = r; arm.location.z = mm(1.6); arm.rotation_euler = (math.radians(-25 * throw), 0, 0)
     lathe([(0.72, 0), (0.85, 2.5), (0.95, 4.0)], STEEL, arm, 48)
-    lathe([(0.95, 2.6), (1.18, 2.7), (1.30, 3.8), (1.42, 5.6), (1.38, 6.4), (1.12, 7.0), (0.65, 7.35), (0, 7.45)], PLASTIC[colour], arm, 64)
+    lathe([(0.95, 2.6), (1.18, 2.7), (1.30, 3.8), (1.42, 5.6), (1.38, 6.4), (1.12, 7.0), (0.65, 7.35), (0, 7.45)], PLASTIC.get(colour, BLACK), arm, 64)
     return r
 
 def bead(colour):
@@ -242,7 +252,10 @@ for c in JOB["cards"]:
     p = plane(w, h, face(os.path.join(DIR, c["ink"]))); p.location = (mm(w / 2), -mm(h / 2), 0)
     for i in c["items"]:
         k, x, y = i["kind"], i.get("x"), -i.get("y", 0)
-        if k == "jack": (banana_jack if i.get("style") == "banana" else nickel_jack)(x, y)
+        if k == "jack":
+            st = i.get("style", "nickel")
+            if st.startswith("banana"): banana_jack(x, y, PLASTIC.get(st.partition("_")[2]))
+            else: nickel_jack(x, y)
         elif k == "led": lens(x, y)
         elif k == "slider": slot(x, i["y0"], i["y1"])
     for x, y in c["screws"]: screw(x, -y)
@@ -255,12 +268,12 @@ for q in JOB["parts"]:
     plane(200, 200, face(None)).is_shadow_catcher = True
     w, h = q["w"], q["h"]
     if q["kind"] == "knob":
-        o = (cap_knob if q["style"] == "blue" else skirted_knob)(q["d"], q["style"])
+        o = skirted_knob(q["d"], "blue") if q["style"].startswith("skirt") else round_knob(q["d"]) if q["style"] == "black" else (cap_knob if q["style"] == "blue" else skirted_knob)(q["d"], q["style"])
         for f in range(q["frames"]):
             o.rotation_euler = (0, 0, -math.radians(-135 + 270 * f / (q["frames"] - 1))); shoot(os.path.join(DIR, "%s_%02d.png" % (q["name"], f)), 0, 0, w, h, PXMM)
     elif q["kind"] == "toggle":
-        for f, up in enumerate((False, True)):
-            r = toggle(q["style"], up); shoot(os.path.join(DIR, "%s_%02d.png" % (q["name"], f)), 0, 0, w, h, PXMM)
+        for f, throw in enumerate((-1, 1) if q["frames"] == 2 else (-1, 0, 1)):
+            r = toggle(q["style"], throw); shoot(os.path.join(DIR, "%s_%02d.png" % (q["name"], f)), 0, 0, w, h, PXMM)
             for o in [r] + list(r.children_recursive): bpy.data.objects.remove(o, do_unlink=True)
     elif q["kind"] == "bead":
         bead(q["style"]); shoot(os.path.join(DIR, q["name"] + "_00.png"), 0, 0, w, h, PXMM)

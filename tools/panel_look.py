@@ -16,7 +16,10 @@ CONDENSED, WIDE = os.path.join(FONTS, "RobotoCondensed-Bold.ttf"), os.path.join(
 Z = 4                                                                  # the renders' scale over the skin's pixels
 INK = (12, 108, 212)                                                  # the series' one print colour: the 207 is the template for every card
 FRAMES = 64
-SCREWS = {"205 MATRIX MIXER": [(20.5, 45.65), (58.5, 45.65), (20.5, 82.65), (58.5, 82.65)], "207 MIXER": [(34.6, 32.2), (69.7, 32.2)]}
+SCREWS = {"205 MATRIX MIXER": [(20.5, 45.65), (58.5, 45.65), (20.5, 82.65), (58.5, 82.65)], "207 MIXER": [(34.6, 32.2), (69.7, 32.2)],
+          "292 LOPASS GATE": [(65.6, 44.0), (6.6, 87.0)],
+          "281 QUAD FUNCTION": [(39.1, 46.6), (23.6, 118.0)],
+          "259 COMPLEX OSC": [(19.0, 111.0), (89.0, 111.0)]}
 
 def slug(t):
     return "card_" + t.split()[0]
@@ -51,7 +54,8 @@ def printing(t, items, w, h, k):
                 d.polygon([((x + s * 0.6) * k, y * k), ((x - s * 2.2) * k, (y - 1.0) * k), ((x - s * 2.2) * k, (y + 1.0) * k)], fill=full)
         elif i["kind"] == "text" and i.get("pill"):                                  # the title: upright capitals, widely spaced
             num, _, name = i["text"].partition(" ")
-            text(im, "%s  MODEL %s" % (name, num), i["x"] * k, i["y"] * k, 1.75 * k, col, space=0.30, slant=0, path=WIDE)
+            narrow = w / k < 80                                                  # (a one-unit panel: tighter, between the screw holes)
+            text(im, "%s  MODEL %s" % (name, num), i["x"] * k, i["y"] * k, (1.6 if narrow else 1.75) * k, col, space=0.08 if narrow else (0.10 if len(name) > 30 else 0.30), slant=0, path=WIDE)
         elif i["kind"] == "text":
             s = i["text"].lower() if i.get("case") == "lower" else i["text"].replace(" ", "  ")
             text(im, s, i["x"] * k, i["y"] * k, i["size"] * 0.80 * k, col, {"c": "m"}.get(i["align"], i["align"]), space=0.10)
@@ -72,7 +76,7 @@ def printing(t, items, w, h, k):
 def part_of(i):
     """The rendered part a control uses: (name, what Blender needs), or None."""
     if i["kind"] == "knob": return dict(name="knob_%s" % i["style"], kind="knob", style=i["style"], d=i["d"], w=i["d"] + 4.0, h=i["d"] + 4.0, frames=FRAMES)
-    if i["kind"] == "switch": return dict(name="toggle_%s" % i["colour"], kind="toggle", style=i["colour"], w=7.6, h=9.4, frames=2)
+    if i["kind"] == "switch": n = len(i["values"]); return dict(name="toggle_%s%s" % (i["colour"], "" if n == 2 else n), kind="toggle", style=i["colour"], w=7.6, h=9.4, frames=n)
     if i["kind"] == "slider": return dict(name="bead_blue", kind="bead", style="blue", w=8.0, h=9.0, frames=1)
     return None
 
@@ -113,16 +117,22 @@ def small(im):
     return im.convert("RGBa").resize((im.width // Z, im.height // Z), Image.LANCZOS).convert("RGBA")
 
 def finish(out):
-    os.makedirs(ART, exist_ok=True); j = json.load(open(os.path.join(out, "job.json"))); made = {}
+    """Takes in what was rendered; a card or part left out of this run keeps its picture (and its old stamp)."""
+    os.makedirs(ART, exist_ok=True); j = json.load(open(os.path.join(out, "job.json"))); record = os.path.join(ART, "made_from.json")
+    made = json.load(open(record)) if os.path.exists(record) else {}
     for t in _cards():
-        im = Image.open(os.path.join(out, slug(t) + ".png")).convert("RGB")
+        src = os.path.join(out, slug(t) + ".png")
+        if not os.path.exists(src): continue
+        im = Image.open(src).convert("RGB")
         im.resize((im.width // Z, im.height // Z), Image.LANCZOS).save(os.path.join(ART, slug(t) + ".png"), optimize=True); made[t] = stamp(t)
     for p in j["parts"]:
-        fr = [small(unveil(Image.open(os.path.join(out, "%s_%02d.png" % (p["name"], f))))) for f in range(p["frames"])]
+        files = [os.path.join(out, "%s_%02d.png" % (p["name"], f)) for f in range(p["frames"])]
+        if not all(map(os.path.exists, files)): continue
+        fr = [small(unveil(Image.open(f))) for f in files]
         s = Image.new("RGBA", (fr[0].width, fr[0].height * len(fr)), (0, 0, 0, 0))
         for n, f in enumerate(fr): s.paste(f, (0, n * f.height))
         s.save(os.path.join(ART, p["name"] + ".png"), optimize=True)
-    json.dump(made, open(os.path.join(ART, "made_from.json"), "w"), indent=1)
+    json.dump({t: made[t] for t in _cards() if t in made}, open(record, "w"), indent=1)
     print("art:", ", ".join(sorted(os.listdir(ART))))
 
 # ---- what the skin tool asks for --------------------------------------------------------------------------------------------------------
