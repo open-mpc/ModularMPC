@@ -4,6 +4,7 @@
   "packs": [
     {"pack": "sys-100m", "source": "this", "path": "sys-100m", "bundled": true, "note": "ships inside the plugin; built on the maintainers' computer (its art is rendered in Blender)"},
     {"pack": "sys-55", "source": "this", "path": "sys-55", "bundled": true, "note": "the 900 Series; as above"},
-    {"pack": "basics-extra", "source": "this", "path": "basics-extra", "bundled": false}
+    {"pack": "basics-extra", "source": "this", "path": "basics-extra", "bundled": false},
+    {"pack": "200-series", "repo": "https://github.com/sd88me/modularmpc-200-series", "commit": "ce5ab6b2f8be78c62eac4a4ceddfb3893bda39ad", "path": "."}
   ]
 }
