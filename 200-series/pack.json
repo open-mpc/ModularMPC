@@ -1,0 +1,10 @@
+{
+  "pack": "200-series",
+  "series": "200 SERIES",
+  "add": "add200series",
+  "entries": "cm/entries.h",
+  "author": "sd88me",
+  "licence": "AGPL-3.0-only",
+  "third_party": [],
+  "geometry": "faithful"
+}
