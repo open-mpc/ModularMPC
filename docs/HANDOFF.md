@@ -1,6 +1,11 @@
-# ModularMPC: plan and handoff (updated 2026-12-13, after 1.0.0)
+# ModularMPC: plan and handoff (updated 2026-12-14, after 1.1.0)
 
 Start here to resume ModularMPC work. SYS-100M's own state and history: [`sys-100m/docs/HANDOFF.md`](../sys-100m/docs/HANDOFF.md).
+
+## Release 1.1.0 (2026-12-14)
+
+The four 200 SERIES modules, the TUNER, MIDI-CV in BASICS, the 200 SERIES factory presets and the heading-button fix
+([RELEASE_NOTES_1.1.0.md](RELEASE_NOTES_1.1.0.md)). The owner tried every new preset on the Live III before asking for it.
 
 ## Release 1.0.0 (planned 2026-12-12, released 2026-12-13)
 Needs a **plugin rebuild**. Owner's items, then ours:
@@ -39,7 +44,7 @@ Needs a **plugin rebuild**. Owner's items, then ours:
 - **1.0.0 installed on the Live III** (2026-12-13; the release zip's files with the two downloaded packs rebuilt): loads, the Modules page shows all 48 types and every pack, factory presets got their library path. Sound and the owner's own try: still to do.
 - A change of ABI stamp makes downloaded packs (BASICS EXTRA, 200 SERIES) unusable until rebuilt: for a device test build them with `core/tools/build_registry.py` and lay their `folder/` over the plugin's.
 
-2026-12-13, later: the 200 SERIES moved from its own repository into [`200-series/`](../200-series) (with its history) at the owner's request, and the old repository was retired. It is now one of the
+2026-12-13, later: the 200 SERIES moved from its own repository into [`200-series/`](../200-series) (with its history) at the owner's request, and the old repository is to be deleted. It is now one of the
 project's own packs, like BASICS EXTRA: `modular/build.sh` builds it, `release.sh` puts it in `dist/packs/`, `docs/site/publish.sh` publishes it. CI no longer publishes it on a merge. The catalog
 on the site still holds the build of the same sources. No pack in `packs/registry.json` comes from another repository now.
 
@@ -48,6 +53,39 @@ The 259 is solved from its circuit sheets (its `docs/259-complex-osc.md` says wh
 
 Done 2026-12-12: the 200 SERIES, first community pack, merged and live; merging a registry change publishes it (`.github/workflows/publish.yml`, `docs/PACKS.md`).
 CABLES: the scroll glitch is confirmed gone on the Gen2 (Live III); Gen1 not checked.
+
+## BASICS: MIDI-CV moved in, and a TUNER (2026-12-13)
+
+MIDI-CV is listed and drawn as BASICS' (its id is still `sysm100.midi-cv`; CV EXP stays in SYS-100M's list; SYS-100M's own plugin
+keeps it too: `MOVED` in `modular/tools/packs.py`). New module `basics.tuner` (`basics/src/cm/tuner.h`). The 200 SERIES cards no
+longer carry the SD88ME mark. On the dev Live III since 2026-12-14; released in 1.1.0.
+
+## 200 SERIES presets, and the title buttons (2026-12-14)
+
+Fourteen factory presets in `200-series/tools/factory_presets.h`, built into the plugin as a stopgap ([ROADMAP.md](ROADMAP.md));
+`gen_presets` takes downloaded packs' folders to place their modules by id. A preset writes every control, so keyboard presets set
+MIDI-CV's REFERENCE to C4 themselves. The buttons over card headings now keep off jacks (`heading_box` in `core/tools/make_skin.py`):
+they had covered the 259's top outputs.
+
+## 200 SERIES: 266, 284, 291 and 258 (2026-12-13)
+
+Four more modules in `200-series/`, from Buchla's sheets (notes: `200-series/docs/`); nine in the pack. Released in 1.1.0.
+No original schematic found for the 245 or 285.
+
+## Contributor problems still open (from the cold-start contributor test, 2026-12-12; re-checked against the code 2026-12-13)
+
+The rest of that test's findings are fixed. These are not:
+
+1. `make_pack.py` run before `modular/build.sh prepare` stops with a bare `FileNotFoundError` for `modular/build/modules.txt`.
+   It should say to run `prepare` first, or run it.
+2. `build.sh` prints "zig is not <ZIG_VERSION>: packs built here will not match the plugin of the release", and `sdk/docs/GUIDE.md`
+   does not say what that means for a contributor (a local pack is for trying; CI builds the published one).
+3. The print audit (`core/tools/audit.py`) checks print against print, parts and the card's edge, not against the edge of an output
+   plate, so a letter can collide with a plate and only the preview shows it.
+4. `modular/store/` is tracked and `build.sh prepare` writes it, so a contributor's clone can show changes they did not make. It stayed
+   unchanged on this computer; not tried with other versions of the tools.
+5. A type name with "/" is allowed (`conform`'s `nameValid`), but the audit uses the name as a file name and cannot write its picture;
+   `modcheck` only warns that the audit did not run. Sanitise the file name, or forbid "/" in the contract.
 
 ## The plan: done and still to come (2026-12-09)
 

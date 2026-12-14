@@ -1,10 +1,10 @@
 # ModularMPC
 
-Modular synthesizer plugins for Akai MPC OS standalone devices. Patch real cables on the touchscreen between 43 modules from three series, in one
+Modular synthesizer plugins for Akai MPC OS standalone devices. Patch real cables on the touchscreen between 44 modules from three series, in one
 rack, and download more from the Modules page. It is a community project: anyone can write a module with the [SDK](sdk/README.md).
 
-**Status: 1.0.0** (the combined plugin). Needs MPC OS 3.10.1 or later; tested on an MPC Live III only.
-[Download](https://github.com/open-mpc/modularmpc/releases/tag/v1.0.0) · [Website and manual](https://open-mpc.github.io/ModularMPC/) · [Release notes](docs/RELEASE_NOTES_1.0.0.md)
+**Status: 1.1.0** (the combined plugin). Needs MPC OS 3.10.1 or later; tested on an MPC Live III only.
+[Download](https://github.com/open-mpc/modularmpc/releases/tag/v1.1.0) · [Website and manual](https://open-mpc.github.io/ModularMPC/) · [Release notes](docs/RELEASE_NOTES_1.1.0.md)
 
 > Not affiliated with or endorsed by Akai, Roland, VCV or the makers of the original hardware ([`NOTICE.md`](NOTICE.md)).
 
@@ -26,9 +26,9 @@ how to make a module cheap ([`sdk/docs/PERFORMANCE.md`](sdk/docs/PERFORMANCE.md)
 | --- | --- | --- | --- |
 | [`sys-100m/`](sys-100m/README.md) | SYS-100M | the Roland System 100M (circuit by circuit) | 21 module types; tried on an MPC Live III; manual and screenshots in its README |
 | [`sys-55/`](sys-55/README.md) | 900 Series (as its own plugin: SYS-55) | the Moog 900 series modules; the System 55 was Moog's full cabinet of them, preconfigured | 16 module types; engine and host tests on the PC, panels rendered; in ModularMPC |
-| [`basics/`](basics/README.md) | BASICS | open-source modules (VCV Fundamental code), polyphonic | 6 module types; PC-tested, an earlier build is on an MPC Live III awaiting a verdict |
+| [`basics/`](basics/README.md) | BASICS | open-source modules (VCV Fundamental code), polyphonic | 8 module types, with MIDI-CV and a tuner; tried on an MPC Live III |
 | [`basics-extra/`](basics-extra) | BASICS (a downloadable pack) | three more of VCV Fundamental's modules: LFO, mixer, noise | 3 module types; PC-tested (audio against the originals); not in the plugin folder: downloaded |
-| [`200-series/`](200-series) | 200 SERIES (a downloadable pack) | west-coast studio modules: a complex oscillator, function generators, a lopass gate, two mixers | 5 module types; tried on an MPC Live III; not in the plugin folder: downloaded |
+| [`200-series/`](200-series) | 200 SERIES (a downloadable pack) | west-coast studio modules: two oscillator modules and a complex one, envelopes, function generators, random voltages, filters, a lopass gate, two mixers | 9 module types; tried on an MPC Live III; not in the plugin folder: downloaded |
 
 ## Plan
 

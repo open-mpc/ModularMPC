@@ -14,8 +14,8 @@ Plan B (modules bundled in plugin releases only, as Cardinal does) is no longer 
 - `core/src/pack_download.h`: catalog, SHA-256, libcurl, a safe unpacker; the Modules page (`modules_ui.h`, `module_manager.h`) lists "Not downloaded" modules and Download queues them.
 - `core/tools/make_pack.py` (a series -> folder overlay + `.mpk` + catalog entry), `make_catalog.py`, `build_registry.py`, `stamps.py`, `compose_set.cpp`; `packs/registry.json`;
   `.github/workflows/packs.yml` (CI builds community packs from source).
-- Packs: `sys-100m` (19 modules) and `sys-55` (the 900 Series, 16) ship with the plugin; `basics-extra` (LFO, MIXER, NOISE from VCV Fundamental) and `200-series` (the 200 SERIES: 205, 207, 292, 281, 259) are download only. The plugin itself holds
-  BASICS, MIDI-CV and CV EXP.
+- Packs: `sys-100m` (19 modules) and `sys-55` (the 900 Series, 16) ship with the plugin; `basics-extra` (LFO, MIXER, NOISE from VCV Fundamental) and `200-series` (the 200 SERIES: 205, 207, 292, 281, 259, 266, 284, 291, 258) are download only. The plugin itself holds
+  BASICS (MIDI-CV among them) and CV EXP.
 - Tests: `modular/build.sh test` (the whole plugin with the packs; `pack_module_test.sh`: a new module, 259 damaged screen files, 70 extra modules in 1, 4 and 12 series, BASICS EXTRA's audio;
   `download_test.sh`: a series downloaded through the Modules page, what a pack file may not do, catalogs), `tests/packs/stress.sh` (15 broken or hostile libraries, 20,000 modules made and dropped,
   a million samples re-patched with up to 16 voices, four threads), all with address and undefined-behaviour checkers where they load packs.
