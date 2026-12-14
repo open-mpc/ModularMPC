@@ -105,8 +105,8 @@ int main(int argc, char **argv)
 		return fails ? 1 : 0;
 	}
 	check("the page's parameters exist", prm::k_md_sel >= 0 && lay::kMdRows == 7);
-	check("the allowance: all 43 types installed", has(text("md_t_allow"), "43 of 64 types"), text("md_t_allow"));
-	check("the bar follows", num("md_bar") == 43);
+	check("the allowance: all 44 types installed", has(text("md_t_allow"), "44 of 64 types"), text("md_t_allow"));
+	check("the bar follows", num("md_bar") == 44);
 	check("rows use the common abbreviations; a long one is cut at 31", text("md_name0") == "110 - VCO, VCF and VCA" && text("md_t_title") == "110 - VCO, VCF and VCA" && text("md_name1") == "112 - Dual VCO" && text("md_name6") == "140 - Dual envelope...", text("md_name0"));
 	check("its meta line: series, type, width", text("md_meta0") == "SYS-100M / Oscillators / 3 u", text("md_meta0"));
 	check("the first module is selected and described", num("md_sel") == 1 && has(text("md_t_title"), "110 - VCO") && has(text("md_t_text1"), "complete voice"), text("md_t_title"));
@@ -117,18 +117,18 @@ int main(int argc, char **argv)
 	setInt("md_list", 0); sleepMs(500);
 	check("closed: the lines empty", text("md_l0") == "", text("md_l0"));
 	check("its action is Remove", text("md_t_act_txt") == "Remove", text("md_t_act_txt"));
-	check("the series list: All, then each series with a count", text("md_fname0") == "All series" && text("md_fname1") == "SYS-100M" && text("md_fcnt1") == "21" && text("md_fname2") == "BASICS" && text("md_fname3") == "900 Series", text("md_fname1") + " " + text("md_fcnt1"));
-	check("the type counts", text("md_tcnt0") == "43" && text("md_tcnt2") == "9", text("md_tcnt2"));
+	check("the series list: All, then each series with a count", text("md_fname0") == "All series" && text("md_fname1") == "SYS-100M" && text("md_fcnt1") == "20" && text("md_fname2") == "BASICS" && text("md_fname3") == "900 Series", text("md_fname1") + " " + text("md_fcnt1"));
+	check("the type counts", text("md_tcnt0") == "44" && text("md_tcnt2") == "9", text("md_tcnt2"));
 
 	// filters: family, then type
 	setInt("md_fam", 2);
 	check("series BASICS: its first module", has(text("md_name0"), "KEYS - Poly MIDI to CV"), text("md_name0"));
-	check("and a page of six", text("md_t_page") == "1 / 1" && text("md_name5") != "" && text("md_name6") == "", text("md_t_page"));
+	check("and a page of seven, the eighth on the next", text("md_t_page") == "1 / 2" && text("md_name6") != "", text("md_t_page"));
 	setInt("md_fam", 0);
 	setInt("md_type", 2);
 	check("type Filters: nine modules, two pages", text("md_t_page") == "1 / 2", text("md_t_page"));
 	setInt("md_type", 0);
-	check("pages: 43 modules, 7 a page: 7 pages", text("md_t_page") == "1 / 7", text("md_t_page"));
+	check("pages: 44 modules, 7 a page: 7 pages", text("md_t_page") == "1 / 7", text("md_t_page"));
 	tap("md_b_next");
 	check("next page", text("md_t_page") == "2 / 7", text("md_t_page"));
 	tap("md_b_prev");
@@ -139,7 +139,7 @@ int main(int argc, char **argv)
 	check("tapping a row selects it", has(text("md_t_title"), "112 - Dual VCO"), text("md_t_title"));
 	tap("md_b_act");
 	check("Remove queues it: the row shows it, one change waiting", num("md_state1") == 3 && has(text("md_t_note"), "1 change"), text("md_t_note"));
-	check("the allowance counts it", has(text("md_t_allow"), "42 of 64") && num("md_pending") == 1, text("md_t_allow"));
+	check("the allowance counts it", has(text("md_t_allow"), "43 of 64") && num("md_pending") == 1, text("md_t_allow"));
 	check("the action becomes Keep", text("md_t_act_txt") == "Keep");
 	tap("md_b_act");
 	check("Keep cancels", num("md_state1") == 1 && num("md_pending") == 0);
@@ -153,7 +153,7 @@ int main(int argc, char **argv)
 	tap("md_b_apply");
 	sleepMs(300);
 	check("Apply: the page says to re-add", has(text("md_t_note"), "Re-add"), text("md_t_note"));
-	check("and 42 are installed", has(text("md_t_allow"), "42 of 64"), text("md_t_allow"));
+	check("and 43 are installed", has(text("md_t_allow"), "43 of 64"), text("md_t_allow"));
 	setInt("md_show", 2);
 	check("Show: Available lists the removed one", has(text("md_name0"), "112 - Dual VCO") && text("md_t_act_txt") == "Install", text("md_name0"));
 	e->dispatcher(e, effMainsChanged, 0, 0, nullptr, 0);

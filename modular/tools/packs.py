@@ -7,6 +7,13 @@ PACKS = ("sys-100m", "basics", "sys-55")       # in the lists' order (a module n
 PACKS += tuple(p for p in os.environ.get("EXTRA_PACKS", "").split(os.pathsep) if p)
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+# A module two series list (SYS-100M's own plugin needs a keyboard too) that is this one's in ModularMPC.
+MOVED = {"MIDI-CV": "basics"}
+
+def theirs(pack, table):
+    """`table` (by module type) without what is another series' here."""
+    return {t: v for t, v in table.items() if MOVED.get(t, pack) == pack}
+
 def types_in_order(pack):
     """The module types of a series, in the order its entries.h lists them (append only, so places in the lists never move)."""
     f = os.path.join(REPO, pack, "src", "cm", "entries.h")
@@ -17,7 +24,8 @@ def ranks():
     out = {}
     for n, p in enumerate(PACKS):
         for i, t in enumerate(types_in_order(p)):
-            out.setdefault(t, (n + 1) * 1000 + i)
+            if MOVED.get(t, p) == p:
+                out.setdefault(t, (n + 1) * 1000 + i)
     return out
 
 def load(pack, name):

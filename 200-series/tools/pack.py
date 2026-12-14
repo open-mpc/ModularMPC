@@ -7,7 +7,7 @@ THEME = "studio"                        # the rack's own parts (core/tools/studi
 CARD_STYLE = "own"                      # the cards: our own renders (tools/panel_look.py)
 PROFILE = dict(places=None, nctl=32, njack=16, nlamp=8, whole_wide=False)
 SINGLES = ()
-SHORT = {"205 MATRIX MIXER": "205", "207 MIXER": "207", "292 LOPASS GATE": "292", "281 QUAD FUNCTION": "281", "259 COMPLEX OSC": "259"}                              # rack-bar names that are too long
+SHORT = {"205 MATRIX MIXER": "205", "207 MIXER": "207", "292 LOPASS GATE": "292", "281 QUAD FUNCTION": "281", "259 COMPLEX OSC": "259", "266 UNCERTAINTY": "266", "284 QUAD ENVELOPE": "284", "291 DUAL FILTER": "291", "258 DUAL OSC": "258"}                              # rack-bar names that are too long
 
 def _look():
     import importlib.util, os, sys
@@ -49,6 +49,12 @@ def qlink_layout():
     The controls you use most come first. A control missing here can only be turned on the touchscreen."""
     one = lambda t, *b: (t, [(t, list(b))])
     return dict([
+        one("284 QUAD ENVELOPE", *[["%s %s" % (n, k) for n in "1234"] for k in ("ATTACK", "DURATION", "DECAY", "DELAY")]),
+        one("291 DUAL FILTER", ["1 CENTER FREQ", "1 BANDWIDTH", "2 CENTER FREQ", "2 BANDWIDTH"], ["1 CF CV AMT", "1 BW CV AMT", "2 CF CV AMT", "2 BW CV AMT"],
+            ["1 FM AMT", "1 Q", "2 FM AMT", "2 Q"]),
+        one("258 DUAL OSC", ["1 FREQ", "1 SHAPE", "2 FREQ", "2 SHAPE"], ["1 FINE", "1 FM AMT", "2 FINE", "2 FM AMT"],
+            ["1 CV AMT", "1 CV 2 AMT", "2 CV AMT", "2 CV 2 AMT"]),
+        one("266 UNCERTAINTY", ["FRV 1 RATE", "FRV 2 RATE", "QUANTIZE", "PROBABILITY"], ["TIME"]),
         one("259 COMPLEX OSC", ["PITCH", "TIMBRE", "ORDER", "SYMMETRY"], ["M FREQ", "MOD INDEX", "TIMBRE CV AMT", "INDEX CV AMT"],
             ["FM AMT", "PITCH CV AMT", "M FM AMT", "M CV AMT"], ["FINE", "M FINE", "WAVE", "M RANGE"]),
         one("281 QUAD FUNCTION", ["A ATTACK", "A DECAY", "B ATTACK", "B DECAY"], ["C ATTACK", "C DECAY", "D ATTACK", "D DECAY"],

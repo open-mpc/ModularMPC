@@ -5,7 +5,7 @@ NAME = "BASICS"                         # printed on every panel
 UNIT = UNIT_PX
 THEME = "studio"                        # the rack's own parts (core/tools/studio.py)
 CARD_STYLE = "studio"                   # and the cards: drawn in the theme, a type colour each
-PROFILE = dict(places=None, nctl=12, njack=12, nlamp=8, whole_wide=False)
+PROFILE = dict(places=None, nctl=12, njack=12, nlamp=16, whole_wide=False)
 SINGLES = ()
 SHORT = {}                              # rack-bar names that are too long
 
@@ -26,5 +26,7 @@ def qlink_layout():
         one("VCF", ["CUTOFF", "RES", "DRIVE", "FREQ CV"], ["RES CV", "DRIVE CV"]),
         one("ADSR", ["ATTACK", "DECAY", "SUSTAIN", "RELEASE"], ["ATT CV", "DEC CV", "SUS CV", "REL CV"]),
         one("VCA", ["LEVEL", "RESPONSE"]),
+        one("MIDI-CV", ["PORTAMENTO", "TRANSPOSE", "BEND RANGE", "REFERENCE"]),
+        one("TUNER", ["A4"]),
         one("CV OUT", ["PORT %d" % n for n in (1, 2, 3, 4)], ["MODE %d" % n for n in (1, 2, 3, 4)]),
     ])

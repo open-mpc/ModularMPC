@@ -1,13 +1,16 @@
 // The factory presets: MPC preset files (.xpl) written from the plugin's own fresh state. The SDK's presets.json carries parameter
 // values only, and a patch is also its cables (the extra state), so the files are made here instead.
 //   (in a pack folder) g++ -std=c++17 -O1 -I $SDK/framework -I src -I ../core/src -I tools ../core/tools/gen_presets.cpp -o build/gen_presets -ldl
-//   ./build/gen_presets build/native/sys-100m.so "build/sd88me - VST - SYS-100M/Presets" [plugin folder with packs]
+//   ./build/gen_presets build/native/sys-100m.so "build/sd88me - VST - SYS-100M/Presets" [plugin folder with packs] [pack folders]
+// A pack folder after that is a pack the plugin does not ship: its presets name its modules by id, and load once it is installed.
 // With packs (ModularMPC): build with -DCM_ALL_SERIES (every series' modules) and give the folder, composed (core/tools/compose_set.cpp).
 #include <dlfcn.h>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <algorithm>
+#include <dirent.h>
 #include <map>
 #include <memory>
 #include <string>
@@ -97,6 +100,23 @@ int main(int argc, char **argv)
 		for (int i = 0; i < lay::kTypes; ++i) places.push_back({lay::kType[i].name, lay::kType[i].id, lay::kType[i].halves});
 	}
 
+	const size_t shipped = places.size(); // then the modules of packs that are only downloaded: no place in the set, only an id
+	for (int a = 4; a < argc; ++a) {
+		const std::string dir = std::string(argv[a]) + "/Packs/";
+		std::vector<std::string> found;
+		if (DIR *d = opendir(dir.c_str())) {
+			while (dirent *e_ = readdir(d))
+				if (std::strstr(e_->d_name, ".module.json")) found.push_back(e_->d_name);
+			closedir(d);
+		}
+		std::sort(found.begin(), found.end());
+		if (found.empty()) { std::fprintf(stderr, "no modules in %s\n", dir.c_str()); return 1; }
+		for (const std::string &f : found) {
+			const skin::J m = skin::Parser(skin::readFile(dir + f)).parse();
+			places.push_back({m.at("type").s, f.substr(0, f.size() - 12), m.at("layout").at("halves").num()});
+		}
+	}
+
 	std::map<std::string, size_t> at;
 	for (size_t i = 0; i < base.size(); ++i) at[base[i].id] = i;
 	const std::string out = argv[2];
@@ -119,7 +139,8 @@ int main(int argc, char **argv)
 				if (places[size_t(i)].name == type) t = i + 1;
 			if (type && !t) { std::fprintf(stderr, "%s: no module %s\n", pr.name, type); ++bad; }
 			mods.push_back(t ? cm::makeModule(type) : nullptr);
-			put(id("s%02d_module", s), t, double(t) / lay::kMissing);
+			const int value = t > int(shipped) ? lay::kMissing : t; // (the id in the state is what a load goes by)
+			put(id("s%02d_module", s), value, double(value) / lay::kMissing);
 			for (int k = 0; k < lay::kControls; ++k) {
 				double e_ = 0, norm = 0;
 				if (t && k < int(mods[size_t(s)]->controls.size())) {

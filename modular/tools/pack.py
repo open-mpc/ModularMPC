@@ -1,7 +1,7 @@
 """What makes the skin ModularMPC's (core/tools/make_skin.py imports this and cards.py): each pack's names and Q-Link layouts,
 in the combined rack's profile."""
 from cardlib import UNIT_PX
-from packs import cards_of, pack_of, ranks
+from packs import PACKS, cards_of, pack_of, ranks, theirs
 
 NAME = "ModularMPC"                     # on the plugin's own pages; a card carries its pack's name
 UNIT = UNIT_PX
@@ -11,8 +11,8 @@ UI_KIT = True                           # the plugins' own pages in the shared l
 THEME = "studio"                        # core/tools/studio.py; the cards keep their packs' styles
 _PACKS = pack_of()
 _OF = {}
-for _p, _c in zip(_PACKS, cards_of()):  # (a name two packs share is the first pack's)
-    for _t in _c.CARDS:
+for _name, _p, _c in zip(PACKS, _PACKS, cards_of()):  # (a name two packs share is the first pack's, unless moved)
+    for _t in theirs(_name, _c.CARDS):
         _OF.setdefault(_t, _p)
 SINGLES = tuple(s for p in _PACKS for s in p.SINGLES)
 SHORT = {k: v for p in _PACKS for k, v in p.SHORT.items()}
@@ -56,7 +56,7 @@ def section_spans(t, w):
 
 def qlink_layout():
     out = {}
-    for p in _PACKS:
-        for t, v in p.qlink_layout().items():
+    for name, p in zip(PACKS, _PACKS):
+        for t, v in theirs(name, p.qlink_layout()).items():
             out.setdefault(t, v)
     return out

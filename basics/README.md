@@ -12,10 +12,18 @@ verdict.**
 | ADSR | 1 unit | envelope with CV over every stage and a gate button | VCV Fundamental `ADSR` |
 | VCA | 1/2 unit | amplifier, exponential or linear CV | VCV Fundamental `VCA-1` |
 | CV OUT | 1 unit | four inputs to the MPC's rear CV / Gate outputs (below) | ModularMPC core |
+| MIDI-CV | 1/2 unit | one voice of the MPC's MIDI as CV, GATE, TRIG, VELOCITY, MOD, BEND; feeds the keyboard bus | ModularMPC core |
+| TUNER | 1/2 unit | a signal's note and how far off it is, on lamps (below) | ModularMPC core |
 
 A new instance holds a six-voice synth: KEYS, VCO, VCF, ADSR, VCA, out through the bottom row; the five are four units wide
 and fit one screen. Presets: Init, Pluck, Slow Eight.
 Cables carry all voices; patching, scrolling, Q-Links and presets work as in [SYS-100M](../sys-100m/README.md).
+
+## TUNER
+Patch a signal into IN; THRU passes it on. The left column of lamps shows the note (with SHARP below for a sharp), the right one is
+a meter: the middle lamp is within 3 cents, then 10, 25 and more, flat downwards and sharp upwards. The A4 knob sets the reference, 430 to 450 Hz. It reads 27.5 Hz to 4186 Hz
+(within a quarter of a cent in the tests), updates about ten times a second (slower for low notes), shows no octave, and takes the
+first voice of a polyphonic cable.
 
 ## Credits and licences
 The VCO, VCF, ADSR and VCA are the code of **Fundamental** by VCV, copyright VCV, GPL-3.0-or-later, built against the headers

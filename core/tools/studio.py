@@ -187,9 +187,12 @@ def card(items, units, name, brand, description, colour, ink, W, H, PX, printed=
     if printed:
         d.rectangle((2 * s, 2 * s, (W - 2) * s, 8 * s), fill=colour + (255,))
     left = 30 if units >= 1 else 28              # (clear of the corner screw)
-    say(im, name, left * s, 31 * s, 29 * s, align="l")
     with type_face():
-        after = left + draw.width(name, 29, 0.96) + 12
+        room = W - left - 27                    # (a long name is set smaller, short of the other screw)
+        size = min(29.0, 29.0 * room / max(1.0, draw.width(name, 29, 0.96)))
+    say(im, name, left * s, 31 * s, size * s, align="l")
+    with type_face():
+        after = left + draw.width(name, size, 0.96) + 12
     if units >= 1:                              # what it is and whose, if there is room
         with type_face("SemiBold"):
             room = W - after - 30

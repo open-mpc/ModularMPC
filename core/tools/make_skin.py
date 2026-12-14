@@ -881,6 +881,21 @@ GLYPH_NAMES = {"tri": "TRI", "saw": "SAW", "pls": "PULSE", "sin": "SINE", "zz": 
 def ctl_x(i):
     return i["x"]
 
+def heading_box(x0, x1, jacks):
+    """(left, right, top, bottom) in a card's px of the clear button over a section's heading. It lies over the touch pad, so it
+    keeps off the jacks: shorter where they begin below it, else in the widest gap between those beside the heading."""
+    left, right, top, bottom = x0 + 6, x1 - 6, 46, 94
+    near = [(x, y) for x, y in jacks if left - HIT_R < x < right + HIT_R and y - HIT_R < bottom and y + HIT_R > top]
+    if near:
+        lowest = min(y for _, y in near) - HIT_R
+        if lowest - top >= 22:
+            bottom = int(lowest)
+        else:
+            edges = [left] + [e for x, _ in sorted(near) for e in (x - HIT_R, x + HIT_R)] + [right]
+            left, right = max(zip(edges[::2], edges[1::2]), key=lambda g: g[1] - g[0])
+            assert right - left >= 44, ("no room beside the jacks for a section's heading button", x0, x1)
+    return int(left), int(right), top, bottom
+
 def banks(t, names):
     """[(title, x0, x1 (mm), [16 control indices, -1 for a Q-Link left idle])] in the card's order of sections."""
     if not names:
@@ -1540,14 +1555,16 @@ def main():
             bk = banks(t, [c[0] for c in m["controls"]])
             for b, (title, bx0, bx1, ids) in enumerate(bk):          # tap a section's heading: the Q-Links take it
                 xa, xb = x0 + bx0 * PX, x0 + bx1 * PX
+                left, right, top, bottom = heading_box(bx0 * PX, bx1 * PX, jl)
                 shared = [o for o in bk if o[1] == bx0]
                 if len(shared) > 1:          # banks sharing a heading (two channels of one section): a row each
-                    ya, yb = (46, 70) if title == shared[0][0] else (70, 94)
+                    mid = (top + bottom) // 2
+                    ya, yb = (top, mid) if title == shared[0][0] else (mid, bottom)
                 else:
-                    ya, yb = 46, 94
-                if xa < PAGE_W:
+                    ya, yb = top, bottom
+                if x0 + left < PAGE_W:
                     focus_layer.append(button("focus %d %s %d" % (k, t, b), clear_img, clear_img, P["focus_req"],
-                                              B_(xa + 6, ya, min(xb, PAGE_W) - xa - 12, yb - ya), k * NBANK + b + 1, COLS * NBANK + 1, ind=ind))
+                                              B_(x0 + left, ya, min(x0 + right, PAGE_W) - x0 - left, yb - ya), k * NBANK + b + 1, COLS * NBANK + 1, ind=ind))
             layout[t] = {"jacks": jl, "controls": cl, "halves": halves(t), "banks": bk}
             for n, l in layers.items():
                 frags.setdefault(t, {}).setdefault(n, {})[k] = (ti, l[starts[n]:])

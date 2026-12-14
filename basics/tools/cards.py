@@ -2,7 +2,7 @@
 """BASICS' cards: our own layouts (mm from a card's top left; core/tools/items.py), not the panels of the modules' makers.
     python3 tools/cards.py --check build/modules.txt"""
 import sys
-from items import J, S, K, W_, B, T, R
+from items import J, S, K, W_, B, L, T, R
 from cardlib import PX, UNIT_PX, CARD_H_PX, STRIP_H_PX, U, H, TOPJ, BOTJ, F0, F1, STRIP, check
 
 def head(title, units):
@@ -47,6 +47,21 @@ CARDS = {
     "VCA": (0.5, head("VCA", 0.5) + jacks(TOPJ + 2, ("OUT", U / 4), out=True) + [
         S("LEVEL", 10, 45, 92, "LEVEL"), W_("RESPONSE", 22.5, 68, [1, 0], ["LIN", "EXP"], label="CV")]
         + jacks(BOTJ, ("CV", W05[0]), ("IN", W05[1]))),
+    # the keyboard with one voice; its left column of jacks is also what is on the case's keyboard bus
+    "MIDI-CV": (0.5, head("MIDI-CV", 0.5) + [
+        K("TRANSPOSE", W05[0], 33, 13, "TRANSPOSE", marks=["-2", "0", "+2"], steps=5), K("BEND RANGE", W05[1], 33, 13, "BEND", steps=13),
+        K("PORTAMENTO", W05[0], 55, 13, "PORTA"), W_("REFERENCE", W05[1], 55, [0, 1], ["C2", "C4"], label="0 V"), T("FEEDS KYBD BUS", U / 4, 68, 2.0)]
+        + jacks(81, ("CV", W05[0]), ("VELOCITY", W05[1], "VEL"), out=True) + jacks(96.5, ("GATE", W05[0]), ("MOD", W05[1]), out=True)
+        + jacks(112, ("TRIG", W05[0]), ("BEND", W05[1]), out=True)),
+    # two columns of lamps: the note (B at the top, as a keyboard rises, and its sharp), and a meter from flat up to sharp
+    "TUNER": (0.5, head("TUNER", 0.5)
+        + [L(n, 14.0, 26.0 + 7.2 * i, (60, 200, 90)) for i, n in enumerate("BAGFEDC")] + [T(n, 8.0, 26.0 + 7.2 * i, 3.4) for i, n in enumerate("BAGFEDC")]
+        + [L("SHARP", 14.0, 77.5, (255, 160, 30)), T("SHARP", 23.0, 77.5, 2.6)]
+        + [L(n, 23.0, 26.0 + 7.2 * (6 - i), (60, 200, 90) if i == 3 else (220, 30, 30))
+           for i, n in enumerate(("FLAT 3", "FLAT 2", "FLAT 1", "IN TUNE", "SHARP 1", "SHARP 2", "SHARP 3"))]
+        + [T(t, 29.5, 26.0 + 7.2 * (6 - i), 2.4) for i, t in ((0, "-25"), (1, "-10"), (2, "-3"), (3, "0"), (4, "+3"), (5, "+10"), (6, "+25"))]
+        + [K("A4", U / 4, 95, 11, "A4 Hz", marks=["430", "440", "450"], steps=21)]
+        + jacks(112, ("IN", W05[0])) + jacks(112, ("THRU", W05[1]), out=True)),
 }
 
 if __name__ == "__main__":

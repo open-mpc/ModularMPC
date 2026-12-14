@@ -268,7 +268,7 @@ for q in JOB["parts"]:
     plane(200, 200, face(None)).is_shadow_catcher = True
     w, h = q["w"], q["h"]
     if q["kind"] == "knob":
-        o = skirted_knob(q["d"], "blue") if q["style"].startswith("skirt") else round_knob(q["d"]) if q["style"] == "black" else (cap_knob if q["style"] == "blue" else skirted_knob)(q["d"], q["style"])
+        o = skirted_knob(q["d"], "blue") if q["style"].startswith("skirt") else round_knob(q["d"]) if q["style"] in ("black", "big", "small") else (cap_knob if q["style"] == "blue" else skirted_knob)(q["d"], q["style"])
         for f in range(q["frames"]):
             o.rotation_euler = (0, 0, -math.radians(-135 + 270 * f / (q["frames"] - 1))); shoot(os.path.join(DIR, "%s_%02d.png" % (q["name"], f)), 0, 0, w, h, PXMM)
     elif q["kind"] == "toggle":

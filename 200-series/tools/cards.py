@@ -193,7 +193,112 @@ CARD_259 = ([dict(T("259 PROGRAMMABLE COMPLEX WAVEFORM GENERATOR", W259 / 2, 6.0
     + [legend(t, x, 120.4, 1.7, case="lower") for t, x in (("f.m. in", 10.0), ("c.v. in", 27.0), ("keyboard", 40.4), ("c.v. in", 58.2),
                                                           ("f.m. in", 80.0), ("c.v. in", 97.0), ("keyboard", 110.4), ("c.v. in", 127.8))])
 
-CARDS = {"259 COMPLEX OSC": (2.0, CARD_259), "281 QUAD FUNCTION": (1.0, CARD_281), "292 LOPASS GATE": (1.0, CARD_292), "205 MATRIX MIXER": (1.5, CARD_205), "207 MIXER": (1.5, CARD_207)}
+# --- 266: noise, then the three random voltages with their inputs left and outputs right; integrator and sample and hold below ------
+IX, KX, LX, OX6 = 7.0, 27.0, 83.5, 95.0                   # inputs, the choosing knobs, lamps, outputs
+
+def section(text, y):
+    return [R(0, y, W, y), legend(text, W / 2, y + 2.6, 2.0)]
+
+def ticks(x, y, heights, step=1.5):                      # a little distribution graph
+    return [R(x + step * i, y, x + step * i, y - h) for i, h in enumerate(heights)]
+
+CARD_266 = (head("266 UNCERTAINTY")
+    + [legend("NOISE", 14.0, 19.6, 2.4), legend("SOURCE", 14.0, 24.0, 2.4)]
+    + [jack("NOISE " + n, x, 22.6, out=True) for n, x in (("-3", 42.0), ("FLAT", 66.0), ("+3", 90.0))]
+    + [legend("-3db/oct", 42.0, 28.8, 2.0, case="lower"), legend("flat", 66.0, 28.8, 2.0, case="lower"), legend("+3db/oct", 90.0, 28.8, 2.0, case="lower")]
+    + section("FLUCTUATING RANDOM VOLTAGES", 31.6)
+    + [jack("FRV 1 CV", IX, 40.2, style="banana"), jack("FRV 2 CV", 19.0, 49.8, style="banana"),
+       knob("FRV 1 RATE", 40.0, 42.0, 10.6, "skirtblue"), knob("FRV 2 RATE", 66.0, 48.6, 10.6, "skirtblue"),
+       L("FRV 1", LX, 40.2), L("FRV 2", LX, 49.8), jack("FRV 1", OX6, 40.2, out=True, style="banana_blue"), jack("FRV 2", OX6, 49.8, out=True, style="banana_blue"),
+       legend(".05", 32.0, 47.2, 1.7), legend("50", 48.0, 47.2, 1.7), legend(".05", 58.0, 53.8, 1.7), legend("50", 74.0, 53.8, 1.7),
+       legend("probable rate of change", 30.0, 54.6, 2.0, case="lower")]
+    + section("QUANTIZED RANDOM VOLTAGES", 57.0)
+    + [jack("QUANT PULSE", IX, 65.2, style="banana_orange"), jack("QUANT CV", IX, 74.6, style="banana"), knob("QUANTIZE", KX, 70.2, 11.6, "skirtblue"),
+       legend("1", KX - 8.0, 75.6, 1.7), legend("2", KX - 8.6, 68.4, 1.7), legend("3", KX - 4.6, 63.2, 1.7),
+       legend("4", KX + 4.6, 63.2, 1.7), legend("5", KX + 8.6, 68.4, 1.7), legend("6", KX + 8.0, 75.6, 1.7)]
+    + ticks(48.0, 67.4, [3.6] * 8) + ticks(48.0, 76.4, [0.8, 1.6, 2.8, 3.6, 3.6, 2.8, 1.6, 0.8])
+    + [legend("2^n states", 69.0, 65.4, 2.0, case="lower"), legend("n+1 states", 69.0, 74.4, 2.0, case="lower"),
+       L("2N", LX, 65.2), L("N+1", LX, 74.6), jack("2N OUT", OX6, 65.2, out=True, style="banana_blue"), jack("N+1 OUT", OX6, 74.6, out=True, style="banana_blue")]
+    + section("STORED RANDOM VOLTAGES", 79.6)
+    + [jack("STORED PULSE", IX, 87.8, style="banana_orange"), jack("STORED CV", IX, 96.6, style="banana"), knob("PROBABILITY", KX, 92.4, 11.6, "skirtblue"),
+       legend("low", KX - 9.0, 98.6, 1.7, case="lower"), legend("high", KX + 9.0, 98.6, 1.7, case="lower")]
+    + shape((48.0, 89.6), (49.6, 86.6), (58.0, 86.6), (59.6, 89.6))
+    + shape((48.0, 98.2), (51.0, 95.2), (54.0, 98.2)) + shape((51.0, 98.2), (55.0, 95.2), (59.6, 98.2))
+    + [legend("even", 69.0, 87.6, 2.0, case="lower"), legend("shaped", 69.0, 96.4, 2.0, case="lower"),
+       L("EVEN", LX, 87.8), L("SHAPED", LX, 96.6), jack("EVEN OUT", OX6, 87.8, out=True, style="banana_blue"), jack("SHAPED OUT", OX6, 96.6, out=True, style="banana_blue")]
+    + [R(0, 100.8, W, 100.8), R(42.6, 100.8, 42.6, 122.2), legend("INTEGRATOR", 21.0, 103.0, 1.9), legend("SAMPLE AND HOLD", 73.0, 103.0, 1.9)]
+    + [jack("INT IN", 7.0, 108.6, style="banana"), jack("INT CV", 7.0, 117.6, style="banana"), knob("TIME", 21.6, 111.6, 11.0, "skirtblue"),
+       legend("time", 21.6, 119.8, 1.7, case="lower"), jack("INT OUT", 35.6, 108.6, out=True, style="banana_blue")]
+    + [jack("SAMPLE PULSE", 50.0, 108.6, style="banana_orange"), jack("SAMPLE IN", 50.0, 117.6, style="banana"),
+       jack("PULSE 1", 66.0, 108.6, out=True, style="banana_red"), jack("PULSE 2", 81.0, 108.6, out=True, style="banana_red"),
+       jack("SAMPLE 1", 66.0, 117.6, out=True, style="banana_blue"), jack("SAMPLE 2", 81.0, 117.6, out=True, style="banana_blue"),
+       jack("SAMPLE OUT", 96.4, 117.6, out=True, style="banana_blue"),
+       legend("pulse", 56.6, 108.6, 1.7, case="lower"), legend("in", 56.6, 117.6, 1.7, case="lower"),
+       legend("1", 72.0, 117.6, 1.8), legend("2", 87.0, 117.6, 1.8), legend("last", 96.4, 111.6, 1.7, case="lower")])
+
+# --- 284: four envelope generators, one to a row, as the panel has them: inputs, control, the four times, outputs -----------------
+EY = [28.0 + 25.4 * i for i in range(4)]                 # the rows
+EKX = (20.6, 40.4, 60.4, 90.2, 110.2)                    # control, delay, attack, duration, decay
+
+def marks284(x, y):                                      # the printed times round a knob
+    return [legend(".025", x - 6.6, y - 9.0, 1.7), legend(".5", x + 6.8, y - 9.0, 1.7), legend(".002", x - 6.6, y + 9.2, 1.7), legend("10", x + 6.8, y + 9.2, 1.7)]
+
+def row284(i):
+    n, y = str(i + 1), EY[i]
+    return ([jack("%s CONTROL IN" % n, 5.8, y - 6.3, style="banana"), jack("%s PULSE IN" % n, 5.8, y + 6.3, style="banana_red"),
+             knob("%s CONTROL" % n, EKX[0], y, 13.6, "black"), legend("-     +", EKX[0], y + 9.2, 2.0),
+             knob("%s DELAY" % n, EKX[1], y, 13.6, "black"), knob("%s ATTACK" % n, EKX[2], y, 13.6, "black"),
+             switch("%s SUSTAIN" % n, 76.0, y - 2.0, "red"), legend("sustain", 76.2, y + 5.6, 1.9, case="lower"),
+             knob("%s DURATION" % n, EKX[3], y, 13.6, "black"), knob("%s DECAY" % n, EKX[4], y, 13.6, "black"),
+             jack("%s OUT" % n, 130.6, y - 6.3, out=True, style="banana_blue"), L(n, 123.6, y + 6.3), jack("%s PULSE" % n, 132.6, y + 6.3, out=True, style="banana_red"),
+             legend(n, 123.4, y - 6.3, 2.2), R(0, y + 12.2, W259, y + 12.2)]
+            + [p for x in EKX[1:] for p in marks284(x, y)])
+
+CARD_284 = ([dict(T("284 QUAD VOLTAGE CONTROLLED ENVELOPE GENERATOR", W259 / 2, 6.0, 2.7, pill=True), span=(0, W259)), R(0, RULE, W259, RULE)]
+    + [legend(t, x, 13.4, 2.1) for t, x in (("INPUT", 6.4), ("CONTROL", EKX[0]), ("DELAY", EKX[1]), ("ATTACK", EKX[2]), ("DURATION", 82.0), ("DECAY", EKX[4]), ("OUTPUTS", 129.6))]
+    + [R(x, RULE, x, EY[3] + 12.2) for x in (11.4, 30.4, 50.4, 70.4, 100.4, 120.0)]
+    + [p for i in range(4) for p in row284(i)])
+
+# --- 291: two bandpass filters, one above the other -------------------------------------------------------------------------------
+def half291(n, dy):
+    return ([jack("%s SIGNAL" % n, 12.6, 22.0 + dy), jack("%s BW CV" % n, 23.8, 22.0 + dy, style="banana"), jack("%s FM" % n, 35.0, 22.0 + dy),
+             jack("%s CF CV" % n, 46.4, 22.0 + dy, style="banana"), jack("%s OUT" % n, 61.6, 22.0 + dy, out=True), legend("IN", 4.4, 22.2 + dy, 2.2)]
+            + [legend(t, x, 16.0 + dy, 1.9, case="lower") for t, x in (("signal", 12.6), ("b.w.", 23.8), ("f.m.", 35.0), ("c.f.", 46.4), ("out", 61.6))]
+            + [R(0, 27.4 + dy, 55.0, 27.4 + dy), R(55.0, RULE if n == "1" else 66.8, 55.0, 27.4 + dy),
+               knob("%s Q" % n, 7.2, 37.2 + dy, 10.0, "small"), legend("Q", 7.2, 31.0 + dy, 2.2),
+               knob("%s BW CV AMT" % n, 23.8, 36.0 + dy, 13.6, "black"), knob("%s CF CV AMT" % n, 46.4, 36.0 + dy, 13.6, "black"),
+               legend("-        +", 23.8, 29.2 + dy, 2.0), legend("-        +", 46.4, 29.2 + dy, 2.0),
+               legend("BAND-", 9.6, 43.6 + dy, 1.9), legend("WIDTH", 10.0, 46.6 + dy, 1.9), legend("F.M.", 35.0, 45.6 + dy, 2.2),
+               legend("CENTER", 59.6, 43.6 + dy, 1.9), legend("FREQ.", 59.6, 46.6 + dy, 1.9),
+               knob("%s BANDWIDTH" % n, 12.6, 55.6 + dy, 13.6, "black"), knob("%s FM AMT" % n, 35.0, 55.6 + dy, 13.6, "black"),
+               knob("%s CENTER FREQ" % n, 56.8, 55.6 + dy, 13.6, "black"),
+               legend("narrow", 6.6, 64.4 + dy, 1.7, case="lower"), legend("wide", 20.0, 64.4 + dy, 1.7, case="lower"),
+               legend("30 Hz", 48.6, 64.4 + dy, 1.7, case="lower"), legend("15 kc", 64.0, 64.4 + dy, 1.7, case="lower")])
+
+CARD_291 = ([dict(T("291 DUAL FILTER", W292 / 2, 6.0, 2.7, pill=True), span=(0, W292)), R(0, RULE, W292, RULE)]
+    + half291("1", 0.0) + [R(0, 66.8, W292, 66.8)] + half291("2", 54.8))
+
+# --- 258: two oscillators, one above the other; the first goes to sawtooth, the second to square ----------------------------------
+def half258(n, dy):
+    y = 29.8 + dy                                        # the drawing of the far waveform
+    wave = (shape((43.6, y + 1.4), (48.4, y - 2.4), (48.4, y + 1.4)) if n == "1" else
+            shape((43.6, y + 1.4), (43.6, y - 2.2), (46.0, y - 2.2), (46.0, y + 1.4), (48.4, y + 1.4), (48.4, y - 2.2)))
+    return ([jack("%s CV" % n, 8.0, 21.4 + dy, style="banana"), jack("%s FM" % n, 17.6, 21.4 + dy), jack("%s CV 2" % n, 27.2, 21.4 + dy, style="banana"),
+             jack("%s SHAPE CV" % n, 36.8, 21.4 + dy, style="banana"), jack("%s KEY IN" % n, 49.4, 21.4 + dy, style="banana"),
+             jack("%s OUT" % n, 62.2, 21.4 + dy, out=True), legend("INPUTS", 22.4, 16.0 + dy, 2.1), legend("key", 49.4, 16.0 + dy, 1.9, case="lower"),
+             legend("OUTPUT", 62.2, 16.0 + dy, 2.1),
+             legend("F M", 17.6, 27.0 + dy, 2.0), legend("WAVE SHAPE", 34.0, 27.0 + dy, 2.0),
+             knob("%s FM AMT" % n, 17.6, 35.8 + dy, 13.6, "black"), knob("%s SHAPE" % n, 36.0, 35.8 + dy, 13.6, "black"),
+             knob("%s FINE" % n, 62.4, 30.8 + dy, 10.0, "small"), legend("fine", 54.6, 30.8 + dy, 1.9, case="lower"),
+             legend("FREQ", 55.6, 37.2 + dy, 2.2), knob("%s FREQ" % n, 55.6, 50.8 + dy, 21.0, "big"),
+             knob("%s CV AMT" % n, 9.4, 52.8 + dy, 13.6, "black"), knob("%s CV 2 AMT" % n, 27.6, 52.8 + dy, 13.6, "black"),
+             legend("-        +", 9.4, 62.2 + dy, 2.0), legend("-        +", 27.6, 62.2 + dy, 2.0),
+             legend("5cps", 45.0, 63.6 + dy, 1.7, case="lower"), legend("20kc", 66.0, 63.6 + dy, 1.7, case="lower")] + wave)
+
+CARD_258 = ([dict(T("258 DUAL OSC", W292 / 2, 6.0, 2.7, pill=True), span=(0, W292)), R(0, RULE, W292, RULE)]
+    + half258("1", 0.0) + [R(0, 66.2, W292, 66.2)] + half258("2", 54.8))
+
+CARDS = {"284 QUAD ENVELOPE": (2.0, CARD_284), "291 DUAL FILTER": (1.0, CARD_291), "258 DUAL OSC": (1.0, CARD_258), "266 UNCERTAINTY": (1.5, CARD_266), "259 COMPLEX OSC": (2.0, CARD_259), "281 QUAD FUNCTION": (1.0, CARD_281), "292 LOPASS GATE": (1.0, CARD_292), "205 MATRIX MIXER": (1.5, CARD_205), "207 MIXER": (1.5, CARD_207)}
 
 if __name__ == "__main__":
     if len(sys.argv) > 2 and sys.argv[1] == "--check":

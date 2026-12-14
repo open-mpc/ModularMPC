@@ -2,9 +2,10 @@
 // Q-Link banks. The last entry is the bottom row (jacks from its own top left).
 #pragma once
 #include <cstring>
+#include <vector>
 namespace lay {
-constexpr int kSlots = 24, kCols = 8, kControls = 12, kJacks = 12, kTypes = 6, kStrip = 6, kBanks = 4, kQ = 16;
-constexpr int kMissing = 7, kGap = -1, kCovered = 8;       // choices of a view's module parameter
+constexpr int kSlots = 24, kCols = 8, kControls = 12, kJacks = 12, kTypes = 8, kStrip = 8, kBanks = 4, kQ = 16;
+constexpr int kMissing = 9, kGap = -1, kCovered = 10;       // choices of a view's module parameter
 constexpr bool kWholeWide = false;                          // cards of 3 units and up start on whole-unit columns
 constexpr float kColW = 160.f, kCardH = 562.f, kStripY = 562.f, kPageW = 1280.f, kPageH = 628.f, kHitR = 22.0f;
 constexpr int kColours = 4, kDirs = 32, kPool = 128, kHeld = 24, kStripJacks = 9, kChunks = 8, kTags = 24;
@@ -16,7 +17,7 @@ struct Ctl { CtlKind kind; Pt badge; const char *name, *steps; };
 struct Bank { const char *title; float x0, x1; int n; int ctl[kQ]; };
 struct Type { const char *name, *id; int halves; int numJacks; Pt jacks[kJacks]; int numControls; Ctl controls[kControls]; int numBanks; Bank banks[kBanks]; };
 // every module this plugin has (the store's order); the places are filled from these by install()
-constexpr int kCatalogSize = 6;
+constexpr int kCatalogSize = 8;
 constexpr Type kCatalog[kCatalogSize + 1] = {
   {"KEYS", "basics.keys", 1, 4, {{43.2f, 409.4f}, {116.8f, 409.4f}, {43.2f, 501.4f}, {116.8f, 501.4f}}, 3, {{kKnob, {80.0f, 233.2f}, "VOICES", "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"}, {kKnob, {43.2f, 339.0f}, "BEND RANGE", "0|1|2|3|4|5|6|7|8|9|10|11|12"}, {kSwitch, {92.4f, 299.0f}, "REFERENCE", "C2|C4"}}, 1, {{"KEYS", 0.0f, 160.0f, 5, {0, 1, -1, -1, 2}}}},
   {"VCO", "basics.vco", 2, 8, {{46.0f, 510.6f}, {121.4f, 510.6f}, {197.8f, 510.6f}, {274.2f, 510.6f}, {46.0f, 133.4f}, {121.4f, 133.4f}, {197.8f, 133.4f}, {274.2f, 133.4f}}, 6, {{kKnob, {151.8f, 253.0f}, "FREQ", ""}, {kKnob, {273.7f, 287.5f}, "PW", ""}, {kKnob, {55.2f, 463.2f}, "FM", ""}, {kKnob, {265.0f, 463.2f}, "PW CV", ""}, {kSwitch, {67.6f, 340.4f}, "FM MODE", "V/OCT|LIN"}, {kSwitch, {178.0f, 340.4f}, "SYNC MODE", "SOFT|HARD"}}, 1, {{"VCO", 0.0f, 320.0f, 6, {0, 1, 2, 3, 4, 5}}}},
@@ -24,6 +25,8 @@ constexpr Type kCatalog[kCatalogSize + 1] = {
   {"ADSR", "basics.adsr", 2, 7, {{46.0f, 510.6f}, {121.4f, 510.6f}, {197.8f, 510.6f}, {274.2f, 510.6f}, {121.4f, 133.4f}, {197.8f, 133.4f}, {274.2f, 133.4f}}, 9, {{kSlider, {30.4f, 380.0f}, "ATTACK", ""}, {kSlider, {105.8f, 380.0f}, "DECAY", ""}, {kSlider, {182.2f, 380.0f}, "SUSTAIN", ""}, {kSlider, {258.5f, 380.0f}, "RELEASE", ""}, {kKnob, {46.0f, 454.0f}, "ATT CV", ""}, {kKnob, {121.4f, 454.0f}, "DEC CV", ""}, {kKnob, {197.8f, 454.0f}, "SUS CV", ""}, {kKnob, {274.2f, 454.0f}, "REL CV", ""}, {kButton, {16.1f, 133.4f}, "PUSH", "0|1"}}, 1, {{"ADSR", 0.0f, 320.0f, 8, {0, 1, 2, 3, 4, 5, 6, 7}}}},
   {"VCA", "basics.vca", 1, 3, {{43.2f, 510.6f}, {116.8f, 510.6f}, {80.0f, 133.4f}}, 2, {{kSlider, {30.4f, 435.2f}, "LEVEL", ""}, {kSwitch, {103.5f, 349.1f}, "RESPONSE", "EXP|LIN"}}, 1, {{"VCA", 0.0f, 160.0f, 2, {0, 1}}}},
   {"CV OUT", "basics.cvout", 2, 4, {{46.0f, 510.6f}, {121.4f, 510.6f}, {197.8f, 510.6f}, {274.2f, 510.6f}}, 8, {{kSwitch, {35.0f, 335.8f}, "PORT 1", "OFF|1|2|3|4|5|6|7|8"}, {kSwitch, {76.8f, 225.4f}, "PORT 2", "OFF|1|2|3|4|5|6|7|8"}, {kSwitch, {153.2f, 225.4f}, "PORT 3", "OFF|1|2|3|4|5|6|7|8"}, {kSwitch, {229.5f, 225.4f}, "PORT 4", "OFF|1|2|3|4|5|6|7|8"}, {kSwitch, {35.0f, 447.1f}, "MODE 1", "CV|GATE|BIP"}, {kSwitch, {110.4f, 447.1f}, "MODE 2", "CV|GATE|BIP"}, {kSwitch, {186.8f, 447.1f}, "MODE 3", "CV|GATE|BIP"}, {kSwitch, {263.1f, 447.1f}, "MODE 4", "CV|GATE|BIP"}}, 1, {{"CV OUT", 0.0f, 320.0f, 8, {0, 1, 2, 3, 4, 5, 6, 7}}}},
+  {"MIDI-CV", "sysm100.midi-cv", 1, 6, {{43.2f, 372.6f}, {43.2f, 443.9f}, {43.2f, 515.2f}, {116.8f, 372.6f}, {116.8f, 443.9f}, {116.8f, 515.2f}}, 4, {{kKnob, {43.2f, 293.0f}, "PORTAMENTO", ""}, {kKnob, {43.2f, 191.8f}, "TRANSPOSE", "-2|-1|0|+1|+2"}, {kKnob, {116.8f, 191.8f}, "BEND RANGE", "0|1|2|3|4|5|6|7|8|9|10|11|12"}, {kSwitch, {116.8f, 289.3f}, "REFERENCE", "C2|C4"}}, 1, {{"MIDI-CV", 0.0f, 160.0f, 4, {0, 1, 2, 3}}}},
+  {"TUNER", "basics.tuner", 1, 2, {{43.2f, 515.2f}, {116.8f, 515.2f}}, 1, {{kKnob, {80.0f, 472.4f}, "A4", "0|1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17|18|19|20"}}, 1, {{"TUNER", 0.0f, 160.0f, 1, {0}}}},
   {"STRIP", "strip", 0, 9, {{1100.0f, 39.0f}, {1146.0f, 39.0f}, {1100.0f, 39.0f}, {96.0f, 33.0f}, {172.0f, 33.0f}, {248.0f, 33.0f}, {132.0f, 33.0f}, {208.0f, 33.0f}, {284.0f, 33.0f}}, 0, {}, 0, {}},
 };
 
@@ -31,13 +34,22 @@ constexpr Type kCatalog[kCatalogSize + 1] = {
 // order; install() puts a set (by id, in order) in them, as the plugin's rackset.txt names it. Changes nothing on screen
 // by itself: the skin (TUI.json) must hold the same set in the same order (core/src/skin_compose.h).
 inline Type kType[kTypes + 1] = {};
+// modules added by packs while the plugin runs (core/src/pack_modules.h); never destroyed
+inline std::vector<Type> &extras() { static std::vector<Type> &v = *new std::vector<Type>(); return v; }
 inline int kInstalled = 0, kGeneration = 0;      // modules in places; bumped by every install()
-inline int install(const char *const *ids, int n)  // ids not in the catalog, and more than kTypes, are left out
+// An id nobody has (a pack taken away or refused) keeps its place, empty: the skin's places must not shift. Over kTypes is left out.
+inline int install(const char *const *ids, int n)
 {
 	int p = 0;
 	for (int i = 0; i < n && p < kTypes; ++i)
-		for (int c = 0; c < kCatalogSize; ++c)
-			if (std::strcmp(ids[i], kCatalog[c].id) == 0) { kType[p++] = kCatalog[c]; break; }
+	{
+		const Type *found = nullptr;
+		for (int c = 0; c < kCatalogSize && !found; ++c)
+			if (std::strcmp(ids[i], kCatalog[c].id) == 0) found = &kCatalog[c];
+		for (size_t c = 0; c < extras().size() && !found; ++c)
+			if (std::strcmp(ids[i], extras()[c].id) == 0) found = &extras()[c];
+		kType[p++] = found ? *found : Type{"", "", 2, 0, {}, 0, {}, 0, {}};
+	}
 	kInstalled = p;
 	for (int q = p; q < kTypes; ++q) kType[q] = Type{"", "", 2, 0, {}, 0, {}, 0, {}};
 	kType[kTypes] = kCatalog[kCatalogSize];

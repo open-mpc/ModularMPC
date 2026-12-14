@@ -13,6 +13,9 @@
 #include "../../sys-55/tools/factory_presets.h"
 #undef voice
 #undef bank
+#define bank b200Bank
+#include "../../200-series/tools/factory_presets.h"
+#undef bank
 
 namespace {
 
@@ -26,10 +29,17 @@ std::vector<Preset> bank()
 	b.insert(b.end(), s.begin(), s.end());
 	static std::vector<std::string> folders; // the 900 Series' under folders of their own (its names repeat SYS-100M's: Squelch, Pulse Sub)
 	std::vector<Preset> g = sys55Bank();
-	folders.reserve(g.size());
+	folders.reserve(64); // (the presets point into these: they must not move)
 	for (Preset &p : g) {
 		if (std::string(p.name) == "Empty Rack") continue;
 		folders.push_back(std::string("900 Series") + (*p.folder ? std::string(" ") + p.folder : std::string()));
+		p.folder = folders.back().c_str();
+		b.push_back(p);
+	}
+	// the 200 Series', last and under folders of its own: its modules are downloaded, so these load with gaps until they are
+	std::vector<Preset> t = b200Bank();
+	for (Preset &p : t) {
+		folders.push_back(std::string("200 Series ") + p.folder);
 		p.folder = folders.back().c_str();
 		b.push_back(p);
 	}

@@ -6,6 +6,7 @@
 #include "cvout.h"
 #include "midipoly.h"
 #include "registry.h"
+#include "tuner.h"
 
 namespace cm {
 
@@ -23,6 +24,9 @@ inline void addBasics(std::vector<Entry> &r)
 		{"basics.adsr", "ADSR", "envelopes", "POLY ENVELOPE", makeBasicsAdsr},
 		{"basics.vca", "VCA", "amplifiers", "POLY AMP", makeBasicsVca},
 		{"basics.cvout", "CV OUT", "utilities", "TO THE MPC'S CV OUTPUTS", []() -> std::unique_ptr<Module> { return std::make_unique<CvOut>(); }},
+		// (SYS-100M's id, where it came from: saved patches hold it)
+		{"sysm100.midi-cv", "MIDI-CV", "utilities", "MPC MIDI TO CV", []() -> std::unique_ptr<Module> { return std::make_unique<MidiCv>(); }},
+		{"basics.tuner", "TUNER", "utilities", "NOTE AND CENTS OF A SIGNAL", []() -> std::unique_ptr<Module> { return std::make_unique<Tuner>(); }},
 	};
 	r.insert(r.end(), mine.begin(), mine.end());
 }

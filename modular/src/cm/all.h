@@ -7,6 +7,7 @@
 #ifdef CM_ALL_SERIES // (tools only: gen_presets checks the factory presets against every series)
 #include "../../../sys-100m/src/cm/entries.h"
 #include "../../../sys-55/src/cm/entries.h"
+#include "../../../200-series/src/cm/entries.h"
 #endif
 #include "midicv.h"
 #include "output.h"
@@ -18,8 +19,7 @@ inline const std::vector<Entry> &registry()
 	// never destroyed: static destructors at dlclose crash the zig builds
 	static const std::vector<Entry> &r = *new std::vector<Entry>([] {
 		std::vector<Entry> v = {
-			// (their ids are SYS-100M's, where they came from: saved patches hold them)
-			{"sysm100.midi-cv", "MIDI-CV", "utilities", "MPC MIDI TO CV", []() -> std::unique_ptr<Module> { return std::make_unique<MidiCv>(); }},
+			// (its id is SYS-100M's, where it came from: saved patches hold it. MIDI-CV is one of BASICS')
 			{"sysm100.cv-exp", "CV EXP", "utilities", "VOICES 2 - 4", []() -> std::unique_ptr<Module> { return std::make_unique<MidiExp>(); }},
 		};
 		addBasics(v);
@@ -27,6 +27,7 @@ inline const std::vector<Entry> &registry()
 		std::vector<Entry> series;
 		addSysm100(series);
 		addSys55(series);
+		add200series(series);
 		for (const Entry &e : series) { // a module type two series share (MIDI-CV: the same core module) is the first's
 			bool have = false;
 			for (const Entry &o : v) have = have || std::string(o.type) == e.type;
