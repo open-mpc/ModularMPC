@@ -1,0 +1,84 @@
+# modules.lock: written by sdk/tools/modcheck.py --update-lock. Order matters: saved patches hold jack and control numbers.
+# Never edit by hand. A change that breaks a saved patch fails the check; appending (new modules, jacks, controls at the end) is allowed.
+MODULE CARTESIAN
+I sd88me.cartesian
+W 3.5
+J X CLK|0
+J Y CLK|0
+J X RESET|0
+J Y RESET|0
+J ROOT CV|0
+J SCALE CV|0
+J X DIR IN|0
+J X LOCK IN|0
+J Y DIR IN|0
+J Y LOCK IN|0
+J PITCH|1
+J GATE|1
+J TRIG|1
+J ROW 1|1
+J ROW 2|1
+J ROW 3|1
+J ROW 4|1
+J COL 1|1
+J COL 2|1
+J COL 3|1
+J COL 4|1
+C PITCH 1|0
+C PITCH 2|0
+C PITCH 3|0
+C PITCH 4|0
+C PITCH 5|0
+C PITCH 6|0
+C PITCH 7|0
+C PITCH 8|0
+C PITCH 9|0
+C PITCH 10|0
+C PITCH 11|0
+C PITCH 12|0
+C PITCH 13|0
+C PITCH 14|0
+C PITCH 15|0
+C PITCH 16|0
+C GATE 1|2
+C GATE 2|2
+C GATE 3|2
+C GATE 4|2
+C GATE 5|2
+C GATE 6|2
+C GATE 7|2
+C GATE 8|2
+C GATE 9|2
+C GATE 10|2
+C GATE 11|2
+C GATE 12|2
+C GATE 13|2
+C GATE 14|2
+C GATE 15|2
+C GATE 16|2
+C ROOT|12
+C SCALE|16
+C RANGE|5
+C OCTAVE|5
+C PATH|4
+C GATE LEN|5
+C X DIR|2
+C Y DIR|2
+C X LOCK|2
+C Y LOCK|2
+L STEP 1
+L STEP 2
+L STEP 3
+L STEP 4
+L STEP 5
+L STEP 6
+L STEP 7
+L STEP 8
+L STEP 9
+L STEP 10
+L STEP 11
+L STEP 12
+L STEP 13
+L STEP 14
+L STEP 15
+L STEP 16

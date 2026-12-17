@@ -105,6 +105,9 @@ def audit(t, out=None):
     for a in range(len(items)):
         for b in range(a + 1, len(items)):
             if foot[a] is not None and foot[b] is not None:
+                ka, kb = items[a].get("kind"), items[b].get("kind")
+                if {ka, kb} == {"led", "switch"} and (items[a]["x"], items[a]["y"]) == (items[b]["x"], items[b]["y"]):
+                    continue                                    # a lamp in the middle of its own pad (a lit pad)
                 n, where = count(foot[a], foot[b])
                 if n > 6:
                     found.append((n, "PARTS", label(items[a]), label(items[b]), where))

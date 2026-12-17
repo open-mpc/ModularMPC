@@ -87,6 +87,13 @@ public:
 	}
 	double rate() const { return m_fs; }
 
+	// The host's time at the start of a block (the audio thread, before process()); the rack then counts the position on, a sample at a time.
+	struct Time {
+		double ppq = 0, bpm = 0, barBeats = 4;
+		bool playing = false, synced = false;
+	};
+	void setTime(const Time &t) { m_time = t; }
+
 	int add(std::unique_ptr<Module> m) // returns the slot
 	{
 		m->prepare(m_fs);
@@ -217,7 +224,8 @@ private:
 	// one sample of every module, in patch order
 	template <bool Metered> void run(double &left, double &right)
 	{
-		Bus bus = onBus(m_keys ? m_keys->bus() : Bus());
+		Bus bus = timed(onBus(m_keys ? m_keys->bus() : Bus()));
+		if (m_time.playing && m_time.synced && m_time.bpm > 0) m_time.ppq += m_time.bpm / 60.0 / m_fs;   // (the host's position is read again every block)
 		for (const Step &st : m_steps) {
 			if (st.bypassed) {
 				pass(*st.m);
@@ -241,7 +249,7 @@ private:
 			if (bad != bad)
 				repair(st);
 			if (st.m == m_keys)
-				bus = onBus(m_keys->bus());
+				bus = timed(onBus(m_keys->bus()), bus);
 		}
 		left = right = 0;
 		for (const auto &o : m_outputs) {
@@ -286,6 +294,14 @@ private:
 	}
 
 	Bus onBus(const Bus &b) const { return m_strip ? m_strip->feed(b) : b; }
+	Bus timed(Bus b) const { return timed(b, b, true); }
+	Bus timed(Bus b, const Bus &was, bool now = false) const   // the host's time on a bus (the keyboard's values may change mid-sample: its time does not)
+	{
+		if (now) { b.ppq = m_time.ppq; b.bpm = m_time.bpm; b.barBeats = m_time.barBeats; b.playing = m_time.playing; b.synced = m_time.synced; }
+		else { b.ppq = was.ppq; b.bpm = was.bpm; b.barBeats = was.barBeats; b.playing = was.playing; b.synced = was.synced; }
+		return b;
+	}
+	Time m_time;
 	bool valid(JackRef j) const
 	{
 		return j.slot >= 0 && j.slot < slots() && m_modules[size_t(j.slot)] && j.jack >= 0 &&

@@ -77,14 +77,14 @@ int main(int argc, char **argv)
 	void *h = dlopen(argv[1], RTLD_NOW);
 	if (!h) { std::printf("dlopen: %s\n", dlerror()); return 1; }
 	e = open(h);
-	check("without the pack: 28 modules, two series", has(text("md_t_allow"), "28 of 64") && text("md_fname3").empty(), text("md_t_allow"));
+	check("without the pack: 32 modules, two series", has(text("md_t_allow"), "32 of 64") && text("md_fname3").empty(), text("md_t_allow"));
 	setInt("md_show", 2); sleepMs(1500);                 // Available: the catalog is asked for
 	check("the catalog adds the series: 16 modules to download", waitFor("md_fname3", "900 Series") && text("md_fcnt3") == "16", text("md_fname3") + " " + text("md_fcnt3"));
 	check("listed under Available, not downloaded", text("md_t_state") == "Not downloaded" && text("md_t_act_txt") == "Download" && has(text("md_t_cost"), "MB download"),
 	      text("md_name0") + " / " + text("md_t_state") + " / " + text("md_t_cost"));
 	check("nothing was written by looking", slurp(folder + "/Packs/sys-55-native.so").empty());
 	tap("md_b_act");
-	check("downloaded, and its modules queued", waitFor("md_t_note", "Downloaded: tap Apply") && has(text("md_t_allow"), "44 of 64"), text("md_t_note") + " / " + text("md_t_allow"));
+	check("downloaded, and its modules queued", waitFor("md_t_note", "Downloaded: tap Apply") && has(text("md_t_allow"), "48 of 64"), text("md_t_note") + " / " + text("md_t_allow"));
 	check("the files are in the folder", !slurp(folder + "/Packs/sys55.921.module.json").empty() && !slurp(folder + "/Packs/sys-55.files").empty());
 	check("the log says so", has(slurp(folder + "/modularmpc.log"), "download sys-55: 16 module(s)"));
 	tap("md_b_apply"); sleepMs(2500);
@@ -103,7 +103,7 @@ int main(int argc, char **argv)
 	e->dispatcher(e, effMainsChanged, 0, 0, nullptr, 0);
 	e->dispatcher(e, effClose, 0, 0, nullptr, 0);
 	e = open(h); // "remove it from the track and add it again"
-	check("after adding it again: all 44, three series", has(text("md_t_allow"), "44 of 64") && text("md_fname3") == "900 Series", text("md_t_allow"));
+	check("after adding it again: all 48, three series", has(text("md_t_allow"), "48 of 64") && text("md_fname3") == "900 Series", text("md_t_allow"));
 	e->setParameter(e, idx("s05_module"), 0.f);
 	std::string state;
 	{

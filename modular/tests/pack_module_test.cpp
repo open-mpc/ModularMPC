@@ -95,7 +95,7 @@ int main(int argc, char **argv)
 	if (!h) { std::printf("dlopen: %s\n", dlerror()); return 1; }
 	e = open(h);
 	check("the log says the module was added", has(slurp(folder + "/modularmpc.log"), "LFO added to the catalog"));
-	check("the allowance still counts the 44 it came with", has(text("md_t_allow"), "44 of 64 types"), text("md_t_allow"));
+	check("the allowance still counts the 48 it came with", has(text("md_t_allow"), "48 of 64 types"), text("md_t_allow"));
 	check("a new series on the Modules page", text("md_fname4") == "EXAMPLE" && text("md_fcnt4") == "1", text("md_fname4") + " " + text("md_fcnt4"));
 	setInt("md_fam", 4); sleepMs(600);
 	check("its one module: the LFO, not installed", has(text("md_name0"), "LFO") && text("md_t_state") == "Not installed" && text("md_t_act_txt") == "Install",
@@ -104,7 +104,7 @@ int main(int argc, char **argv)
 	check("its inputs are listed", text("md_l0") == "Rate" && text("md_l1") == "Reset", text("md_l0") + ", " + text("md_l1"));
 	setInt("md_list", 0);
 	tap("md_b_act");
-	check("queued", has(text("md_t_allow"), "45 of 64"), text("md_t_allow"));
+	check("queued", has(text("md_t_allow"), "49 of 64"), text("md_t_allow"));
 	tap("md_b_apply"); sleepMs(2500);
 	check("applied: the set names it", has(slurp(folder + "/rackset.txt"), "example.lfo"));
 	const std::string tui = slurp(folder + "/Plugin Skins/TUI.json");

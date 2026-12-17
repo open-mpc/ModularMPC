@@ -36,7 +36,7 @@ done
 g++ -std=c++17 -O1 -I "$SDK/framework" -I src -I $CORE/src $CORE/tools/compose_set.cpp -o build/compose_set -ldl
 ./build/compose_set "$OUT"
 # the packs that are only downloaded (not part of the plugin's folder)
-for p in basics-extra 200-series; do
+for p in basics-extra 200-series sd88me; do
 	python3 $CORE/tools/make_pack.py ../$p build/packs/$p --native
 done
 g++ -std=c++17 -O1 -DCM_ALL_SERIES -I "$SDK/framework" -I src -I $CORE/src -I $CORE/src/cm -I tools $CORE/tools/gen_presets.cpp build/librk.a -ffunction-sections -Wl,--gc-sections -o build/gen_presets -ldl

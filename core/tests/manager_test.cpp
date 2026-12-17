@@ -30,14 +30,14 @@ int main(int argc, char **argv)
 		check("no store: load fails with a reason", !ok && !none.error().empty() && !none.loaded());
 	}
 	check("loads the store", m.load());
-	check("without rackset.txt every module is installed", m.installedCount() == int(m.modules().size()) && m.installedCount() == 44);
-	check("the allowance is 40 here and 4 over", m.free() == -4);
+	check("without rackset.txt every module is installed", m.installedCount() == int(m.modules().size()) && m.installedCount() == 48);
+	check("the allowance is 40 here and 8 over", m.free() == -8);
 
 	for (const mm::Module &x : m.modules())
 		if (x.family != "SYS-100M" && x.installed) m.queueRemove(x.id);
 	int sys = 0;
 	for (const mm::Module &x : m.modules()) sys += x.family == "SYS-100M";
-	check("removals queue", m.pending() == 44 - sys && m.afterCount() == sys);
+	check("removals queue", m.pending() == 48 - sys && m.afterCount() == sys);
 	check("apply writes the set", m.apply());
 	check("the installed count follows", m.installedCount() == sys && m.pending() == 0 && m.needsReadd());
 

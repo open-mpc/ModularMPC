@@ -6,7 +6,11 @@
 #include "cvout.h"
 #include "midipoly.h"
 #include "registry.h"
+#include "quantizer.h"
 #include "tuner.h"
+#include "clock.h"
+#include "cvnote.h"
+#include "cvcc.h"
 
 namespace cm {
 
@@ -27,6 +31,10 @@ inline void addBasics(std::vector<Entry> &r)
 		// (SYS-100M's id, where it came from: saved patches hold it)
 		{"sysm100.midi-cv", "MIDI-CV", "utilities", "MPC MIDI TO CV", []() -> std::unique_ptr<Module> { return std::make_unique<MidiCv>(); }},
 		{"basics.tuner", "TUNER", "utilities", "NOTE AND CENTS OF A SIGNAL", []() -> std::unique_ptr<Module> { return std::make_unique<Tuner>(); }},
+		{"basics.clock", "CLOCK", "utilities", "CLOCK IN TIME WITH THE MPC", []() -> std::unique_ptr<Module> { return std::make_unique<Clock>(); }},
+		{"basics.cvnote", "CV-NOTE", "utilities", "CV TO MIDI NOTES", []() -> std::unique_ptr<Module> { return std::make_unique<CvNote>(); }},
+		{"basics.cvcc", "CV-CC", "utilities", "CV TO MIDI CONTROLLERS", []() -> std::unique_ptr<Module> { return std::make_unique<CvCc>(); }},
+		{"basics.quantizer", "QUANTIZER", "utilities", "PITCH TO THE NOTES OF A SCALE", []() -> std::unique_ptr<Module> { return std::make_unique<Quantizer>(); }},
 	};
 	r.insert(r.end(), mine.begin(), mine.end());
 }

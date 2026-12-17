@@ -28,7 +28,7 @@ from pack import SINGLES, shown_name
 CATEGORIES = ("oscillators", "filters", "amplifiers", "envelopes", "modulators", "utilities", "sequencers", "effects")
 # The combined rack's fixed bounds: its parameter table is the same whatever is installed. Wide cards (3 units and up) start
 # only on whole-unit columns there, so the skin carries them at half the columns.
-RACK = dict(places=64, nctl=32, njack=48, nlamp=16, whole_wide=True, paged=True)
+RACK = dict(places=64, nctl=48, njack=48, nlamp=16, whole_wide=True, paged=True)
 # paged: the picker is one set of widgets with family and type filters and pages (pk_view picks the page shown, pk_pick the
 # choice, applied to the column in ui_open); else a page of every module per column.
 PK_VIEWS = 64                                 # pages the parameter table allows for

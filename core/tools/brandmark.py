@@ -46,7 +46,7 @@ def lockup(family, h=24, gap=7):
     im.alpha_composite(s, (m.width + 2 * gap + 1, 1))
     return im
 
-PLACE = {"SYS-100M": "head", "BASICS": "none", "ModularMPC": "bottom", "900 Series": "none", "200 SERIES": "none"}   # BASICS: none (the user's call)   # the 900 Series' own cards draw it themselves (sys-55/tools/moog_look.py)
+PLACE = {"SYS-100M": "head", "BASICS": "none", "ModularMPC": "bottom", "900 Series": "none", "200 SERIES": "none", "SD88ME": "none"}   # BASICS: none (the user's call)   # the 900 Series' own cards draw it themselves (sys-55/tools/moog_look.py)
 
 def stamp(im, family, px, head_y=28, margin=40):
     """Puts the lockup on a card image (skin px) and returns it (RGBA)."""

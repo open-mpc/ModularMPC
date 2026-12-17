@@ -1,0 +1,9 @@
+{
+  "pack": "sd88me",
+  "series": "SD88ME",
+  "add": "addSd88me",
+  "entries": "cm/entries.h",
+  "author": "sd88me",
+  "licence": "AGPL-3.0-only",
+  "third_party": []
+}

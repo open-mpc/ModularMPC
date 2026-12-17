@@ -94,7 +94,7 @@ A card is the module's face: a Python layout in **millimetres** from the card's 
   - knobs 10 mm or more across (13 mm or more for the main controls: *review*); printed text 1.7 mm or more high (2.2 mm for anything a hand needs to read);
   - a header from `head()`.
 - A card that **copies a hardware panel** keeps the original's spacing: set `"geometry": "faithful"` in `pack.json` and the spacing findings become warnings for the reviewer. (The SYS-100M cards are the example: `modcheck sys-100m --faithful` passes with warnings only.) A new design does not get this.
-- **Capacity per card**: 32 controls, 48 jacks, 16 lamps (`core/tools/make_skin.py`, RACK). More than that does not fit in the plugin's parameter table. *(conform: limits)*
+- **Capacity per card**: 48 controls, 48 jacks, 16 lamps (`core/tools/make_skin.py`, RACK). More than that does not fit in the plugin's parameter table. *(conform: limits)*
 - **Print clashes** (`core/tools/audit.py`, run by modcheck): parts on parts and anything off the edge fail; print touching print is a warning. The shipped cards have a few (a title against a screw).
 - **Q-Links** (`tools/pack.py`, `qlink_layout()`): the 16 Q-Links of the MPC follow the module being touched: up to 4 rows of 4 controls per section. The controls a hand reaches for first go in the first row. A control with no Q-Link works on the touchscreen only (modcheck lists them). *(modcheck: Q-Links)*
 

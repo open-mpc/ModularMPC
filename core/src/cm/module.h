@@ -79,6 +79,10 @@ struct Control {
 // The case's keyboard bus (the 190 / 191J DIN bus).
 struct Bus {
 	double cv = 0, gate = 0, trig = 0;
+	// The host's time, for this sample (the rack fills it in; a module that does not keep time ignores it): the song position in quarter
+	// notes, the tempo, the bar's length in quarter notes, and whether the host is playing and gave a tempo and a position (synced).
+	double ppq = 0, bpm = 0, barBeats = 4;
+	bool playing = false, synced = false;
 };
 
 // What a module can be besides a module (declared in output.h, midicv.h and cvout.h).
@@ -87,6 +91,7 @@ struct MidiSink;
 class MidiCv;
 class MidiExp;
 class StripModule;
+class MidiSource;
 class CvOut;
 
 class Module {
@@ -109,6 +114,7 @@ public:
 	virtual AudioSink *audioSink() { return nullptr; }
 	virtual MidiSink *midiSink() { return nullptr; }
 	virtual MidiCv *midiCv() { return nullptr; }
+	virtual MidiSource *midiSource() { return nullptr; } // a module that sends MIDI out (midiout.h)
 	virtual MidiExp *midiExp() { return nullptr; }
 	virtual StripModule *strip() { return nullptr; }
 	virtual const CvOut *cvOut() const { return nullptr; }

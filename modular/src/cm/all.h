@@ -8,6 +8,7 @@
 #include "../../../sys-100m/src/cm/entries.h"
 #include "../../../sys-55/src/cm/entries.h"
 #include "../../../200-series/src/cm/entries.h"
+#include "../../../sd88me/src/cm/entries.h"
 #endif
 #include "midicv.h"
 #include "output.h"
@@ -28,6 +29,7 @@ inline const std::vector<Entry> &registry()
 		addSysm100(series);
 		addSys55(series);
 		add200series(series);
+		addSd88me(series);
 		for (const Entry &e : series) { // a module type two series share (MIDI-CV: the same core module) is the first's
 			bool have = false;
 			for (const Entry &o : v) have = have || std::string(o.type) == e.type;

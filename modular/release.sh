@@ -83,4 +83,4 @@ mv "$W/$NAME-mpc-sdk.zip" "$DIST/"
 
 # the catalog for the site: every pack of this build (the plugin asks for the one of its own build, <abi>-<screen>/catalog.json)
 rm -rf "$DIST/packs"
-python3 ../core/tools/make_catalog.py "$DIST/packs" build/packs/sys-100m build/packs/sys-55 build/packs/basics-extra build/packs/200-series
+python3 ../core/tools/make_catalog.py "$DIST/packs" build/packs/sys-100m build/packs/sys-55 build/packs/basics-extra build/packs/200-series build/packs/sd88me

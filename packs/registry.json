@@ -5,6 +5,7 @@
     {"pack": "sys-100m", "source": "this", "path": "sys-100m", "bundled": true, "note": "ships inside the plugin; built on the maintainers' computer (its art is rendered in Blender)"},
     {"pack": "sys-55", "source": "this", "path": "sys-55", "bundled": true, "note": "the 900 Series; as above"},
     {"pack": "basics-extra", "source": "this", "path": "basics-extra", "bundled": false},
-    {"pack": "200-series", "source": "this", "path": "200-series", "bundled": false}
+    {"pack": "200-series", "source": "this", "path": "200-series", "bundled": false},
+    {"pack": "sd88me", "source": "this", "path": "sd88me", "bundled": false}
   ]
 }

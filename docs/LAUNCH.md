@@ -1,3 +1,37 @@
+# 1.0.0 announcement (draft)
+
+The owner posts these. Picture: `docs/site/shots/patched-rack.png` (or `drag-cable.gif` for motion). The beta posts are below, as they went.
+
+## Long (Discord, Facebook, forums, Reddit)
+
+**Title:** ModularMPC 1.0: a modular synth for the MPC, out of beta (free, open source)
+
+> ModularMPC 1.0 is out. 🎛️
+>
+> It's a modular synth that runs on the MPC standalone as a plugin. Patch cables on the touchscreen, the Q-Links follow whatever module you touch, play it from the pads, and save the whole rack as a preset.
+>
+> **43 modules in the box**, in three series (21 modelled on the System-100M, 16 on a 1970s studio modular, 6 polyphonic ones built on VCV Fundamental code), all patching into each other. **More to download** from inside the plugin: BASICS EXTRA, and the first community pack, two mixers in the 200 SERIES.
+>
+> **New since the last beta**
+> - **Randomise:** shake up the whole patch or one module, by as much as you like, with Undo. Cables, output level and (unless you ask) tuning stay put.
+> - **Chords get through:** filters, amplifiers, mixers and effects now hear every voice of a polyphonic cable.
+> - **A Modules page with room to grow**, filtered by series and by type.
+> - **Downloads fixed** (they failed in beta 2 and 3).
+>
+> **Updating from a beta:** save your project, then copy the new folder over the old one (don't delete the old one first). Then download your extra packs again from the Modules page.
+>
+> It needs MPC OS 3.10.1 or later with External Plugin Support turned on. I've tested it on the **MPC Live III** only, and I'd like to hear how it goes on other models.
+>
+> Download: https://github.com/open-mpc/modularmpc/releases/tag/v1.0.0
+> Website and manual: https://open-mpc.github.io/ModularMPC/
+> Write your own module (no MPC needed to test it): https://open-mpc.github.io/ModularMPC/sdk.html
+
+## Short (X, Bluesky, Mastodon)
+
+> ModularMPC 1.0 is out: a free, open-source modular synth for the Akai MPC. Patch on the touchscreen, Q-Links on whatever you touch, 43 modules plus downloads. Tested on the Live III. https://github.com/open-mpc/modularmpc/releases/tag/v1.0.0
+
+---
+
 # Beta launch material
 
 Posts for the beta (`v0.9.0-beta.1`). The owner cleared publication on 2026-12-08. The owner posts these.

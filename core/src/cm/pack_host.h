@@ -79,7 +79,7 @@ inline bool intactLibrary(const std::string &path)
 }
 
 // The bounds the rack was built to (lay::kJacks, kControls and the panel's lamps).
-constexpr int kPackJacks = 48, kPackControls = 32, kPackLamps = 16, kPackModules = 64;
+constexpr int kPackJacks = 48, kPackControls = 48, kPackLamps = 16, kPackModules = 64;
 
 // Why a pack's module cannot be used, or "" if it can. `builtin` (may be empty) gives the module of this id already in the plugin: a
 // replacement has to have the same jacks and controls in the same order, since patches and cables hold their numbers.

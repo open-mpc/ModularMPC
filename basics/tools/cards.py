@@ -53,6 +53,35 @@ CARDS = {
         K("PORTAMENTO", W05[0], 55, 13, "PORTA"), W_("REFERENCE", W05[1], 55, [0, 1], ["C2", "C4"], label="0 V"), T("FEEDS KYBD BUS", U / 4, 68, 2.0)]
         + jacks(81, ("CV", W05[0]), ("VELOCITY", W05[1], "VEL"), out=True) + jacks(96.5, ("GATE", W05[0]), ("MOD", W05[1]), out=True)
         + jacks(112, ("TRIG", W05[0]), ("BEND", W05[1]), out=True)),
+    # the scales as a grid of lamps, a three-letter code under each (CHR chromatic, MAJ major, MIN minor, HRM harmonic minor, MEL melodic minor,
+    # DOR, PHR, LYD, MIX, LOC the modes, PMJ and PMN the pentatonics, BLU blues, WHL whole tone, DIM diminished, R+5 root and fifth): half a unit wide
+    "QUANTIZER": (0.5, head("QUANTIZER", 0.5)
+        + [L(n, 6.0 + 7.6 * (i % 4), 22.0 + 7.4 * (i // 4), (60, 200, 90)) for i, n in enumerate(['CHROMATIC', 'MAJOR', 'MINOR', 'HARM MINOR', 'MEL MINOR', 'DORIAN', 'PHRYGIAN', 'LYDIAN', 'MIXOLYDIAN', 'LOCRIAN', 'MAJOR PENT', 'MINOR PENT', 'BLUES', 'WHOLE TONE', 'DIMINISHED', 'ROOT FIFTH'])]
+        + [T(c, 6.0 + 7.6 * (i % 4), 25.6 + 7.4 * (i // 4), 1.7) for i, c in enumerate(['CHR', 'MAJ', 'MIN', 'HRM', 'MEL', 'DOR', 'PHR', 'LYD', 'MIX', 'LOC', 'PMJ', 'PMN', 'BLU', 'WHL', 'DIM', 'R+5'])]
+        + [K("SCALE", W05[0], 68, 14, "SCALE", steps=16), K("ROOT", W05[1], 68, 14, "ROOT", marks=["C", "F#", "B"], steps=12)]
+        + jacks(96.5, ("PITCH IN", W05[0], "PITCH"), ("TRIG IN", W05[1], "TRIG"))
+        + jacks(112, ("PITCH OUT", W05[0], "PITCH"), ("CHANGE", W05[1]), out=True)),
+    # pitch, gate and velocity to MIDI notes, through the rack's MIDI port: the channel, an octave shift, a lamp for the gate and one that flashes when a message goes out
+    "CV-NOTE": (0.5, head("CV-NOTE", 0.5)
+        + [L("GATE", W05[0], 22.5, (60, 200, 90)), T("GATE", W05[0], 26.1, 2.0), L("SENT", W05[1], 22.5, (255, 160, 30)), T("SENT", W05[1], 26.1, 2.0)]
+        + [K("CHANNEL", W05[0], 49, 13, "CHANNEL", steps=16), K("OCTAVE", W05[1], 49, 13, "OCTAVE", marks=["-3", "0", "+3"], steps=7)]
+        + [T("MIDI OUT", U / 4, 70, 2.2)]
+        + jacks(81, ("PITCH", W05[0]), ("GATE", W05[1]))
+        + jacks(96.5, ("VELOCITY", W05[0], "VEL")) + [T("DEFAULT 100", W05[1], 97.5, 1.8)]),
+    # four voltages to MIDI controllers: a controller number and a channel for each, one lamp per input flashing when a value goes out, RANGE for 0..10 V or +-5 V
+    "CV-CC": (1, head("CV-CC", 1)
+        + [L("SENT %d" % (i + 1), W1[i], 22.5, (255, 160, 30)) for i in range(4)]
+        + [K("CC %d" % (i + 1), W1[i], 45, 13, "CC %d" % (i + 1), steps=128) for i in range(4)]
+        + [K("CH %d" % (i + 1), W1[i], 71, 11, "CH %d" % (i + 1), marks=["1", "", "16"], steps=16) for i in range(4)]
+        + [W_("RANGE", U / 2, 89, [0, 1], ["0-10 V", "+-5 V"], label="RANGE")]
+        + jacks(108, ("IN 1", W1[0], "IN 1"), ("IN 2", W1[1], "IN 2"), ("IN 3", W1[2], "IN 3"), ("IN 4", W1[3], "IN 4"))),
+    # the host's clock: the four beats of the bar, PLAY and a flash on each pulse, a big RATE (slowest to fastest), SWING and the SYNC switch (host or free)
+    "CLOCK": (0.5, head("CLOCK", 0.5)
+        + [L("BEAT %d" % (i + 1), 6.5 + 7.4 * i, 22.0, (60, 200, 90)) for i in range(4)] + [T(str(i + 1), 6.5 + 7.4 * i, 25.6, 2.0) for i in range(4)]
+        + [L("PLAY", W05[0], 31.5, (60, 200, 90)), T("PLAY", W05[0], 35.1, 2.0), L("CLOCK", W05[1], 31.5, (255, 160, 30)), T("PULSE", W05[1], 35.1, 2.0)]
+        + [K("RATE", U / 4, 55, 17, "RATE", marks=["1/1", "1/8T", "24"], steps=11)]
+        + [K("SWING", W05[1], 80, 12, "SWING"), W_("SYNC", 8.0, 78, [0, 1], ["HOST", "FREE"], label="SYNC")]
+        + jacks(96.5, ("CLOCK", W05[0]), ("RESET", W05[1]), out=True) + jacks(112, ("RUN", W05[0]), ("BAR", W05[1]), out=True)),
     # two columns of lamps: the note (B at the top, as a keyboard rises, and its sharp), and a meter from flat up to sharp
     "TUNER": (0.5, head("TUNER", 0.5)
         + [L(n, 14.0, 26.0 + 7.2 * i, (60, 200, 90)) for i, n in enumerate("BAGFEDC")] + [T(n, 8.0, 26.0 + 7.2 * i, 3.4) for i, n in enumerate("BAGFEDC")]

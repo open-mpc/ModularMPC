@@ -16,7 +16,7 @@ NAME = "ModularMPC"
 TYPES = ("oscillators", "filters", "amplifiers", "envelopes", "modulators", "utilities", "sequencers", "effects")
 TYPE_COLOUR = {"oscillators": "#f2c230", "filters": "#4fc36b", "amplifiers": "#4a9be8", "envelopes": "#f08a34", "modulators": "#a878e0",
                "utilities": "#9aa0a8", "sequencers": "#e86ea8", "effects": "#35c6d0"}
-FAMILY_COLOUR = {"SYS-100M": "#d62828", "900 Series": "#ec6028", "BASICS": "#a0a0a6", "200 SERIES": "#2f7fd0"}
+FAMILY_COLOUR = {"SYS-100M": "#d62828", "900 Series": "#ec6028", "BASICS": "#a0a0a6", "200 SERIES": "#2f7fd0", "SD88ME": "#d31145"}
 
 CSS = """
 @font-face{font-family:'Titillium Web';font-weight:400;src:url(%(r)sfonts/TitilliumWeb-Regular.ttf)}
@@ -219,8 +219,8 @@ def home(mods):
     body = ('<script>document.documentElement.className="js"</script>'
             '<section class="hero"><h1>A community modular synth ecosystem, built from the ground up for MPC</h1>'
             '<p class="lead">Patch cables, move around the rack, play it from the Q-Links, save presets and manage your modules, and download more from inside the plugin.</p>'
-            '<div class="cta"><a class="btn primary" href="https://github.com/open-mpc/modularmpc/releases/tag/v1.1.0">Download</a><a class="btn" href="#screen">See it working</a><a class="btn" href="#community">Build a module</a></div>'
-            '<p class="muted" style="margin:16px 0 0;font-size:15px">Version 1.1.0 for MPC OS 3.10.1 or later. Tested on the MPC Live III.</p></section>'
+            '<div class="cta"><a class="btn primary" href="https://github.com/open-mpc/modularmpc/releases/tag/v1.2.0">Download</a><a class="btn" href="#screen">See it working</a><a class="btn" href="#community">Build a module</a></div>'
+            '<p class="muted" style="margin:16px 0 0;font-size:15px">Version 1.2.0 for MPC OS 3.10.1 or later. Tested on the MPC Live III.</p></section>'
             + wall
             + '<div class="stats">' + stat("#d31145", n, "modules so far") + stat("#f2c230", k, "series so far") + stat("#4a9be8", "64", "module types at once, for now")
             + stat("#4fc36b", "Open", "SDK for your own modules") + '</div>'

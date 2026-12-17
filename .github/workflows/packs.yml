@@ -4,7 +4,7 @@
 name: packs
 on:
   pull_request:
-    paths: ["packs/registry.json", "core/**", "sdk/**", "basics/**", "basics-extra/**", "sys-100m/src/**", "sys-55/src/**"]
+    paths: ["packs/registry.json", "core/**", "sdk/**", "basics/**", "basics-extra/**", "sd88me/**", "sys-100m/src/**", "sys-55/src/**"]
   workflow_dispatch: {}
 permissions:
   contents: read

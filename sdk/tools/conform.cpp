@@ -22,7 +22,7 @@
 namespace {
 
 // ---- the constants of the contract ------------------------------------------------------------------------------------------------
-constexpr int kMaxControls = 32, kMaxJacks = 48, kMaxLamps = 16;  // what a card can hold in ModularMPC (core/tools/make_skin.py RACK)
+constexpr int kMaxControls = 48, kMaxJacks = 48, kMaxLamps = 16;  // what a card can hold in ModularMPC (core/tools/make_skin.py RACK)
 constexpr size_t kMaxName = 24, kMaxDesc = 31, kMaxId = 40;       // a label, the picker's line (the MPC shows 31 characters), an id
 constexpr double kHostRate = 48000;                               // the rack runs at the host's rate times oversample()
 constexpr double kTypicalBound = 30, kExtremeBound = 100;         // volts: outputs with +-5 V in; with +-12 V in (finite, no blow-up)
@@ -240,7 +240,7 @@ void testEntry(const cm::Entry &e, std::set<std::string> &ids, std::set<std::str
 	report(!desc.empty() && desc.size() <= kMaxDesc, id, "description is 1-31 characters", "(" + std::to_string(desc.size()) + ")");
 
 	// ---- the interface ------------------------------------------------------------------------------------------------------------
-	report(int(m.controls.size()) <= kMaxControls, id, "at most 32 controls", std::to_string(m.controls.size()));
+	report(int(m.controls.size()) <= kMaxControls, id, "at most 48 controls", std::to_string(m.controls.size()));
 	report(int(m.jacks.size()) <= kMaxJacks && !m.jacks.empty(), id, "between 1 and 48 jacks", std::to_string(m.jacks.size()));
 	report(int(m.lampNames.size()) <= kMaxLamps, id, "at most 16 lamps", std::to_string(m.lampNames.size()));
 	{

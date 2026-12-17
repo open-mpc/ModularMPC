@@ -16,6 +16,7 @@
 #endif
 #include "cm/all.h"
 #include "cm/cvout.h"
+#include "cm/midiout.h"
 #include "cm/rack.h"
 #include "cv_port.h"
 #include "layout.h"
@@ -433,6 +434,16 @@ public:
 			if (r != l) std::memset(r, 0, sizeof(float) * size_t(ctx.numFrames));
 			return;
 		}
+		{	// the host's time, for the modules that keep it (the CLOCK)
+			cm::Rack::Time t;
+			const mpc::Transport &h = ctx.transport;
+			t.synced = h.valid && h.tempoValid && h.ppqValid && h.bpm > 0;
+			t.playing = h.playing;
+			t.bpm = t.synced ? h.bpm : 0;
+			t.ppq = t.synced ? h.ppqPos : 0;
+			t.barBeats = h.timeSigDenominator > 0 && h.timeSigNumerator > 0 ? 4.0 * h.timeSigNumerator / h.timeSigDenominator : 4.0;
+			rack_.setTime(t);
+		}
 		int at = 0;
 		for (int e = 0; e <= ctx.numMidiEvents; ++e) {
 			const int until = e < ctx.numMidiEvents ? std::clamp(ctx.midi[e].sampleOffset, at, ctx.numFrames) : ctx.numFrames;
@@ -505,6 +516,7 @@ private:
 
 	void midi(const mpc::MidiEvent &e)
 	{
+		if (cm::MidiEcho::get().swallow(e.data)) return; // our own MIDI out coming back through a track's input
 		const int st = e.data[0] & 0xF0;
 		for (cm::MidiSink *k : rack_.midiSinks()) {
 			if (st == 0x90) k->noteOn(e.data[1], e.data[2]);
@@ -1963,6 +1975,30 @@ private:
 		}
 	}
 
+	// the MIDI the CV-NOTE and CV-CC modules queued, out through the one ALSA port of the process (this thread alone changes the modules)
+	void sendMidi()
+	{
+		bool any = false;
+		cm::MidiMsg m;
+		for (int s = 0; s < NS; ++s) {
+			cm::Module *mod = rack_.get(s);
+			cm::MidiSource *src = mod ? mod->midiSource() : nullptr;
+			if (!src) continue;
+			any = true;
+			if (rack_.bypassed(s)) { // not running: what sounds is ended
+				cm::MidiMsg off[16];
+				const int n = src->heldOffs(off, 16);
+				for (int i = 0; i < n; ++i) cm::MidiOutHub::get().send(off[i]);
+			}
+			for (int k = 0; k < 256 && src->pop(m); ++k) cm::MidiOutHub::get().send(m);
+		}
+		if (any) cm::MidiOutHub::get().ensureOpen();
+		if (any) {
+			const std::string st = cm::MidiOutHub::get().state();
+			if (st != midiState_) { midiState_ = st; logf("midi out: %s", midiState_.c_str()); }
+		}
+	}
+
 	void updateLamps() // the columns' lamps follow the modules (only changes reach the host)
 	{
 		for (int k = 0; k < NV; ++k) {
@@ -2035,6 +2071,7 @@ private:
 			if (s != lastSeq_) { lastSeq_ = s; onTouch(); }
 			handleDirty();
 			sendCv();
+			sendMidi();
 			presetTick(now);
 			if (prm::k_md_sel >= 0) modulesTick(now);
 			if (prm::k_act_open >= 0) { actionsTick(); probeTick(now); cpuTick(now); }
@@ -2101,6 +2138,7 @@ private:
 
 	cm::Rack rack_;
 	cm::CvPort cvPort_;
+	std::string midiState_;
 	std::string cvState_ = "not used";
 	std::vector<int> types_;
 	std::vector<std::string> slotId_, pendingIds_; // patchMu_ for writing: each slot's module id (kept while it is missing)
