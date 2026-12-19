@@ -89,10 +89,12 @@ A card is the module's face: a Python layout in **millimetres** from the card's 
 - **Layout rules** (touch and legibility on a 7-inch screen; the numbers are ours, found by use on the Live III): *(modcheck: card geometry)*
   - **jack placement is yours to choose.** The usual layout is outputs on a plate along the top (`TOPJ`) and inputs along the bottom (`BOTJ`), so cables run the same way on most cards, and it is a good default for a new design. Group jacks with their controls, in sections, or in a hardware panel's own order if that reads better. Nothing checks it; a reviewer only asks that signal flow is easy to follow and outputs are told apart from inputs (the output plate, labels or colour);
   - **jack centres 15 mm or more apart**; no part's footprint overlaps another's;
-  - **nothing but the header between 11 and 20 mm from the top**: that strip is the touch area that gives the card its Q-Links;
+  - **nothing but the header between 11 and 20 mm from the top**, unless the card has no heading buttons (its section pills carry `strip=False`: touching any control gives the Q-Links its section);
   - every part's centre at least 3.5 mm inside the card;
   - knobs 10 mm or more across (13 mm or more for the main controls: *review*); printed text 1.7 mm or more high (2.2 mm for anything a hand needs to read);
-  - a header from `head()`.
+  - a header from `head()`;
+  - **panels** (the boxes the pack says it draws: `panels()` in `cards.py`, a jack's `plate_box`, an item's `panel`): none touching or overlapping, one gap between neighbours, plates set evenly in their panels, even margins (`core/tools/panel_layout.py` docks them for you);
+  - **touch**: no control's touch box (its picture's frame) covers a jack or is under 7 mm a side; a two-position control is a tap-key (`tap=True`), a selector of six or more positions shows its names (`lit`), an input's normal names a real output (`normal=`).
 - A card that **copies a hardware panel** keeps the original's spacing: set `"geometry": "faithful"` in `pack.json` and the spacing findings become warnings for the reviewer. (The SYS-100M cards are the example: `modcheck sys-100m --faithful` passes with warnings only.) A new design does not get this.
 - **Capacity per card**: 48 controls, 48 jacks, 16 lamps (`core/tools/make_skin.py`, RACK). More than that does not fit in the plugin's parameter table. *(conform: limits)*
 - **Print clashes** (`core/tools/audit.py`, run by modcheck): parts on parts and anything off the edge fail; print touching print is a warning. The shipped cards have a few (a title against a screw).

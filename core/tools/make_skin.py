@@ -16,6 +16,8 @@ CORE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.environ.get("PACK", os.getcwd()))      # the pack's folder: its cards, its build/, skins/ and src/
 sys.path[:0] = [CORE, os.path.join(ROOT, "tools")]
 import draw
+import cardparts
+from items import NORMAL_DY
 import brandmark
 import modules_page
 import settings_page
@@ -265,6 +267,8 @@ def _panel_art(t, items, ink, units, near):
         if k == "jack":
             if not ink:
                 draw.jack_socket(im, mm(x), mm(y), mm(2.9), i["big"])
+            if i.get("normal"):
+                draw.tag(im, i["normal"], mm(x), mm(y + NORMAL_DY), mm(1.7))
             if lab:
                 dx, dy = {"above": (0, -6.2), "below": (0, 6.4), "left": (-7.5, 0), "right": (6.5, 0)}[i["lpos"]]
                 n = lab.count("\n")
@@ -280,10 +284,13 @@ def _panel_art(t, items, ink, units, near):
             if lab:
                 draw.text(im, lab, mm(x), mm(i["y0"] - 3.4 - lab.count("\n") * 1.2), mm(2.2))
         elif k == "knob":
-            draw.knob_scale(im, mm(x), mm(y), mm(i["d"] / 2), i["marks"], mm(1.9))
+            if not i.get("lit"):               # (a lit knob's names are in its frames)
+                draw.knob_scale(im, mm(x), mm(y), mm(i["d"] / 2), i["marks"], mm(1.9))
             if lab:
                 top = i["marks"] and (len(i["marks"]) % 2 == 1 or len(i["marks"]) > 5)         # a mark at the top: the label goes above it
                 draw.text(im, lab, mm(x), mm(y - i["d"] / 2 - (1.9 * 1.75 + 3.3 if top else 3.6) - lab.count("\n") * 1.2), mm(2.2))
+        elif k == "switch" and (i.get("btn") or i.get("within")):
+            pass                     # a push key or a cap in a knob carries its own name
         elif k == "switch":
             n = len(i["values"])
             if i.get("ud"):          # the two positions named above and below
@@ -338,6 +345,18 @@ def edged(im):
 
 # ---- Blender: the printed layer and the geometry for tools/blender/centum.py (2x the skin's size) ----------------------------
 RENDER = os.path.join(ROOT, "build", "skin", "render")
+
+def own_moving(t, i):
+    """(key, frames) of a control the pack draws itself, else of a flagged one in the neutral look (core/tools/cardparts.py: lit, btn, within), else None."""
+    own = getattr(PACK, "moving_frames", None)
+    got = own(t, i, PX) if own else None
+    return got or cardparts.default().moving(i, PX)
+
+def own_lamp(t, i):
+    """(key, strip of two frames) of a lamp the pack draws itself (art="ring" is drawn in the neutral look when it does not), else None."""
+    own = getattr(PACK, "lamp_strip", None)
+    got = own(t, i) if own else None
+    return got or cardparts.default().lamp_strip(i)
 
 def switch_size(n, orient):
     return (5.0 * PX, (4.6 * n + 2) * PX) if orient == "v" else ((5.2 * n + 3) * PX, 5.0 * PX)
@@ -1429,8 +1448,7 @@ def main():
         """((strip file, w, h, frames), (x, y) of its widget on the card): a control's moving part."""
         colour = studio_card(t)
         x, y = i["x"] * PX, i.get("y", 0) * PX
-        own = getattr(PACK, "moving_frames", None)        # a pack that draws its own (SYS-55): (key, [frames]), centred on the item
-        got = own(t, i, PX) if own else None
+        got = own_moving(t, i)                            # a pack that draws its own (SYS-55): (key, [frames]), centred on the item
         if got:
             key, frames = got
             if ("own", key) not in strips:
@@ -1483,8 +1501,7 @@ def main():
     frags = {}                    # module type -> layer -> column -> (its place, its widgets)
     lamps = {}
     def lamp(colour, item=None, t=None):
-        own = getattr(PACK, "lamp_strip", None)        # a pack that draws its own lamps (SD88ME's ring round a knob): (key, strip of two frames)
-        got = own(t, item) if own and item is not None else None
+        got = own_lamp(t, item) if item is not None else None      # a pack that draws its own lamps (SD88ME's ring round a knob): (key, strip of two frames)
         if got:
             key = ("own", got[0])
             if key not in lamps:
@@ -1558,8 +1575,8 @@ def main():
                     ctl_layer.append(entry("btn %d %s %d" % (k, t, cn), "Knob",
                                            {"version": 3, "knobType": "FilmStrip", "filmStrip": f, "numFrames": n, "invert": False,
                                             "dragOrientation": "AbsoluteRotaryKnob", "handleName": "ResetOnGestureEnd/" + h}, box, ind))
-                elif i.get("tap") and n == 2:      # a two-state control that a tap flips (the pack's two frames, as a toggle button)
-                    got = getattr(PACK, "moving_frames", None)(t, i, PX)
+                elif i.get("tap") and n == 2 and own_moving(t, i):      # a two-state control that a tap flips (the pack's two frames, as a toggle button)
+                    got = own_moving(t, i)
                     off, on = (save(fr, "tap_%s_%d.png" % (got[0], q)) for q, fr in enumerate(got[1]))
                     ctl_layer.append(button("tap %d %s %d" % (k, t, cn), on, off, h, box, 1, 1, ind=ind))
                 else:

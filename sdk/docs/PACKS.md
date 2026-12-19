@@ -25,11 +25,11 @@ it has Rack's price: a pack must be built against *exactly* the headers and the 
 | Stamp | What it covers | Where it is checked |
 | --- | --- | --- |
 | **ABI stamp** | a hash of the module headers (`core/src/cm/module.h`, `registry.h`, `output.h`, `midicv.h`, `midipoly.h`, `cvout.h`, `pack_abi.h`), the compiler's version and its standard library | compiled into the pack's library (`mpk_pack()` returns it); the plugin compares it with its own before using a single module |
-| **Screen stamp** | a hash of the skin tools (`core/tools/make_skin.py` and the files it uses) and the plugin's parameter table | in every `.module.json`; the plugin compares it with `Store/screen.txt` |
+| **Screen stamp** | the *screen format* (`core/tools/screen_format.json`, a number the maintainers raise when the skin tools change in a way a pack built before cannot live with) and the plugin's parameter table | in every `.module.json`; the plugin compares it with `Store/screen.txt` |
 
 A pack that does not match is **left out**. The Modules page lists it as "Pack not loaded" with the reason, the plugin's log (`modularmpc.log`) has
-the detail, and where the catalog has a matching build the page offers to download it. So a change to those headers or tools means every pack is built
-again; that is what the project's CI does, and why the compiler is pinned (`modular/ZIG_VERSION`).
+the detail, and where the catalog has a matching build the page offers to download it. So a change to those headers, to the parameter table or to the screen format means every pack is built
+again (a compatible change to the skin tools does not: the build stops until the change is recorded as compatible with `stamps.py --accept`, or not with `--bump`); that is what the project's CI does, and why the compiler is pinned (`modular/ZIG_VERSION`).
 
 A pack can also not change the plugin's **parameter table** (`make_pack.py` stops if it would): a saved project holds parameters by number.
 

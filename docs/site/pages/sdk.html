@@ -30,9 +30,10 @@ ok   compiles against the core (-Wall -Wextra)
 conform: 2 modules, 68 checks passed, 0 warnings, 0 failures
 ok   ids and type names do not clash with the catalogue (46 modules)
 ok   every card matches its module: jacks, controls and lamps by name
-ok   card geometry: spacing, edges, Q-Link strip, sizes
+ok   card geometry: spacing, edges, Q-Link strip, sizes, even gaps between panels
 ok   Q-Link layouts: names exist, rows of four
 ok   print audit: no parts on parts, nothing off the edge
+ok   touch boxes: none covers a jack, none under 7 mm
 ok   modules.lock: nothing a saved patch holds has changed</pre>
 
 <h2>What keeps every contributor's modules consistent</h2>
@@ -44,7 +45,7 @@ ok   modules.lock: nothing a saved patch holds has changed</pre>
 <tr><td><b>Any sample rate</b></td><td>Coefficients come from the rate you are given. <i>Tested at 44.1, 96 and 192 kHz.</i></td></tr>
 <tr><td><b>A rack that still runs</b></td><td>No allocation or locks in the audio path; under 5 % of a core per module on the PC (a warning over 1 %); silence after a burst costs no more than ten times the burst, so denormals cannot creep in. <i>Measured per module.</i></td></tr>
 <tr><td><b>Polyphony</b></td><td>A cable carries up to 16 voices; a polyphonic module follows its input's voice count, a mono one reads voice 0. <i>Every voice is checked.</i></td></tr>
-<tr><td><b>Cards that look and work alike</b></td><td>Jacks 15 mm apart, with outputs told apart from inputs (most cards put outputs on a plate at the top and inputs along the bottom, which is a good default, not a rule); nothing but the header under the top edge (that strip gives the card its Q-Links); knobs and text big enough for a finger; every jack, control and lamp on the card by the engine's own name. <i>Checked, with the print audit.</i></td></tr>
+<tr><td><b>Cards that look and work alike</b></td><td>Jacks 15 mm apart, with outputs told apart from inputs (most cards put outputs on a plate at the top and inputs along the bottom, which is a good default, not a rule); panels the same distance apart and from the edge; touching a control hands the Q-Links its section (a card that keeps heading buttons keeps the strip under its header clear); knobs, keys and text big enough for a finger, and no control's touch box over a jack; a two-state control a tap-key; a selector that shows its value; every jack, control and lamp on the card by the engine's own name. <i>Checked, with the print audit and the touch boxes; <code>preview_cards.py --touch</code> draws them.</i></td></tr>
 <tr><td><b>Names that are ours to use</b></td><td>No trademarks or logos, no copied manufacturer art or text, licences the project can take and every piece of third-party code listed. <i>Licence and listing checked; names and art reviewed by a person.</i></td></tr>
 </table>
 <p>A hardware recreation that keeps the original panel's tight spacing says so in its manifest and gets warnings for spacing instead of failures. The SYS-100M pack, 21 modules of that kind, passes the whole check this way.</p>

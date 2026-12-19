@@ -138,6 +138,12 @@ int main(int argc, char **argv)
 				if (std::strstr(de->d_name, ".xpl")) files.push_back(de->d_name);
 			closedir(d);
 		}
+		std::string hostLog;     // presets that play from the host's transport are named in gen_presets' log: "<file>  (... needs the host transport)"
+		if (argc > 4) hostLog = xplkit::readAll(argv[4]);
+		auto needsHost = [&](const std::string &f) {
+			const size_t at = hostLog.find(f + " ");
+			return at != std::string::npos && hostLog.substr(at, hostLog.find('\n', at) - at).find("needs the host transport") != std::string::npos;
+		};
 		int quiet = 0, wild = 0, cables = 0;
 		for (const std::string &file : files) {
 			const std::vector<uint8_t> bank = xplkit::unbase64(xplkit::between(xplkit::readAll(folder + "/" + file), "<state64>", "</state64>"));
@@ -150,7 +156,7 @@ int main(int argc, char **argv)
 			midi(0x90, 48, 100);
 			const double rms = render(2.5, &peak);
 			midi(0x80, 48, 0);
-			if (rms < 0.001 && file.find("Empty") == std::string::npos && file.find("Cartesian Test") == std::string::npos) /* (that one plays from the host transport, which this test does not run) */ { std::printf("quiet: %s\n", file.c_str()); ++quiet; }
+			if (rms < 0.001 && file.find("Empty") == std::string::npos && !needsHost(file)) { std::printf("quiet: %s\n", file.c_str()); ++quiet; }
 			if (peak > 1.0) { std::printf("loud: %s %g\n", file.c_str(), peak); ++wild; }
 		}
 		check("factory presets of every pack", double(files.size()), 47, 99);

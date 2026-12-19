@@ -60,3 +60,15 @@ The other series copy hardware. SD88ME's own modules get the brand's look, so a 
 - **Licence:** the asset pack lets the marks, sigils and textures be used in SD88ME plugin skins; the fonts are OFL.
 - **How:** a `STYLE = "sd88me"` card style in the skin tools (as `studio` is BASICS'), used only by the SD88ME pack, so no other series
   changes. The 200 SERIES and the other packs keep their own looks and no mark.
+
+## SDK: what the CARTESIAN card taught (branch `sdk-card-learnings`, 2026-12-19)
+
+Eight changes, from six passes over one card. Not released yet; they change the skin tools compatibly (no redownload once the new stamp scheme is out).
+1. `core/tools/panel_layout.py`: a `Box` that docks panels with one gap; modcheck fails touching panels, unequal gaps, uneven plates and margins.
+2. `core/tools/touchcheck.py` (run by modcheck): touch boxes against jacks and each other, 7 mm minimum, two-position drag switches.
+3. `core/tools/cardparts.py` (lit knob, push key, gate cap, ring lamp from a palette) and `items.py` `KL` `KEY` `CAP` `RING`; make_skin falls back to a neutral look for a flagged item.
+4. modcheck warns for a selector of six or more positions that does not show its names.
+5. `J(..., normal="X")` prints the pill; modcheck fails a normal that is not an output.
+6. Q-Link numbers with no clear place are warned about (the section corner brackets are placed at run time and are not checked); `needsHost` on a factory preset.
+7. The screen stamp is a format number (`core/tools/screen_format.json`) and the parameter table, not a hash of the tools: the build stops when the tools change until `stamps.py --accept` (compatible) or `--bump`.
+8. `preview_cards.py --touch` draws touch boxes, Q-Link numbers and panels with their gaps.

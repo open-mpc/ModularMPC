@@ -240,11 +240,13 @@ def card(items, units, name, brand, description, colour, ink, W, H, PX, printed=
         elif k == "knob":
             r = i["d"] / 2
             marks = i.get("marks")
-            if marks and len(marks) == 3:           # a centred control: its ends and middle
+            if marks and len(marks) == 3 and not i.get("lit"):           # a centred control: its ends and middle (a lit knob carries its names)
                 for m, (dx, dy) in zip(marks, ((-0.86, 0.80), (0, -1.30), (0.86, 0.80))):
                     say(im, m, p(x + dx * r * 1.12), p(y + dy * r), p(2.1), MUTED)
             if label:
                 say(im, label, p(x), p(y - (r * 1.30 + 4.0 if marks else r + 3.4)), p(2.4))
+        elif k == "switch" and (i.get("btn") or i.get("within")):
+            pass                                    # a push key or a cap in a knob carries its own name
         elif k == "switch":
             n = len(i["values"])
             h = 4.6 * n + 2
