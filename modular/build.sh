@@ -41,14 +41,16 @@ for p in basics-extra 200-series sd88me; do
 done
 g++ -std=c++17 -O1 -DCM_ALL_SERIES -I "$SDK/framework" -I src -I $CORE/src -I $CORE/src/cm -I tools $CORE/tools/gen_presets.cpp build/librk.a -ffunction-sections -Wl,--gc-sections -o build/gen_presets -ldl
 SO=$(ls $S/build/native/*.so)
-rm -rf "$OUT/Presets" && ./build/gen_presets $SO "$OUT/Presets" "$OUT" build/packs/200-series/folder > build/gen_presets.log || { grep -v xpl build/gen_presets.log; exit 1; }
+rm -rf "$OUT/Presets" && ./build/gen_presets $SO "$OUT/Presets" "$OUT" build/packs/200-series/folder build/packs/basics-extra/folder build/packs/sd88me/folder > build/gen_presets.log || { grep -v xpl build/gen_presets.log; exit 1; }
 tail -1 build/gen_presets.log
 if [ "$1" = "test" ]; then
 	folder() { rm -rf $1 && mkdir -p $1 && cp -r "$OUT/Store" "$OUT/Packs" "$OUT/Plugin Skins" "$OUT/skin.set" $1/ && echo "file:///nowhere/" > $1/catalog.url; } # a copy of the plugin folder (its downloads: none, no network)
 	export MPC_PLUGIN_FOLDER="$PWD/build/ptest"; folder build/ptest
 	# with the 200 Series installed, as its factory presets need
 	cp -r build/packs/200-series/folder/. build/ptest/
-	{ cat "$OUT/skin.set"; ls build/packs/200-series/folder/Packs | sed -n 's/\.module\.json$//p'; } > build/ptest/rackset.txt
+	cp -r build/packs/basics-extra/folder/. build/ptest/
+	cp -r build/packs/sd88me/folder/. build/ptest/
+	{ cat "$OUT/skin.set"; ls build/packs/200-series/folder/Packs build/packs/basics-extra/folder/Packs build/packs/sd88me/folder/Packs | sed -n 's/\.module\.json$//p'; } > build/ptest/rackset.txt
 	./build/compose_set build/ptest > /dev/null
 	g++ -std=c++17 -O1 -I "$SDK/framework" -I src -I $CORE/src tests/plugin_test.cpp -o build/plugin_test -ldl
 	mkdir -p build/dumps

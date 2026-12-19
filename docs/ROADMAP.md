@@ -39,6 +39,7 @@ A new downloadable pack, `sd88me/` (series SD88ME, AGPL-3.0-only like the rest),
 - **Done for 1.2.0 (on a Live III, 2026-12-18):** BASICS gained QUANTIZER, CLOCK (host-synced), CV-NOTE and CV-CC. CV-NOTE and CV-CC send MIDI through
   an ALSA sequencer port "ModularMPC / MIDI Out" (the MPC discards a plugin's own MIDI output). Checked on the device: the port appears and CLOCK -> CV-NOTE
   recorded clean notes. Not yet checked there: CV-CC, a track fed from the port (echo guard), CLOCK's FREE mode.
+- **Done for 1.2.1 (on a Live III, 2026-12-19):** CARTESIAN redrawn on one grid (4 mm round the card, 2.5 mm between every two panels), 3 units wide: a knob and a lit ring a step, a tap on the knob's centre cap is the gate, push keys for DIR and LOCK, ROOT and SCALE print every choice and light the chosen one, SEQ CV top right of the grid and a SEQ CV tag under Q IN (normalled). Touching a control now gives the Q-Links its section on every card (`focusOn`), so a card can drop its heading strip. Factory preset *SD88ME - Cartesian Test* (CLOCK, CARTESIAN, a voice).
 - **Pads:** the expander has no equivalent here (modules cannot be linked beside each other), and the step buttons already are touch pads.
 
 ### The SD88ME design language (from the asset pack and site, `~/sd88me-assets`, `BRAND.md`)

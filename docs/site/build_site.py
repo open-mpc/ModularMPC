@@ -219,8 +219,8 @@ def home(mods):
     body = ('<script>document.documentElement.className="js"</script>'
             '<section class="hero"><h1>A community modular synth ecosystem, built from the ground up for MPC</h1>'
             '<p class="lead">Patch cables, move around the rack, play it from the Q-Links, save presets and manage your modules, and download more from inside the plugin.</p>'
-            '<div class="cta"><a class="btn primary" href="https://github.com/open-mpc/modularmpc/releases/tag/v1.2.0">Download</a><a class="btn" href="#screen">See it working</a><a class="btn" href="#community">Build a module</a></div>'
-            '<p class="muted" style="margin:16px 0 0;font-size:15px">Version 1.2.0 for MPC OS 3.10.1 or later. Tested on the MPC Live III.</p></section>'
+            '<div class="cta"><a class="btn primary" href="https://github.com/open-mpc/modularmpc/releases/tag/v1.2.1">Download</a><a class="btn" href="#screen">See it working</a><a class="btn" href="#community">Build a module</a></div>'
+            '<p class="muted" style="margin:16px 0 0;font-size:15px">Version 1.2.1 for MPC OS 3.10.1 or later. Tested on the MPC Live III.</p></section>'
             + wall
             + '<div class="stats">' + stat("#d31145", n, "modules so far") + stat("#f2c230", k, "series so far") + stat("#4a9be8", "64", "module types at once, for now")
             + stat("#4fc36b", "Open", "SDK for your own modules") + '</div>'

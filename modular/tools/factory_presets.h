@@ -16,6 +16,9 @@
 #define bank b200Bank
 #include "../../200-series/tools/factory_presets.h"
 #undef bank
+#define bank sd88Bank
+#include "../../sd88me/tools/factory_presets.h"
+#undef bank
 
 namespace {
 
@@ -40,6 +43,13 @@ std::vector<Preset> bank()
 	std::vector<Preset> t = b200Bank();
 	for (Preset &p : t) {
 		folders.push_back(std::string("200 Series ") + p.folder);
+		p.folder = folders.back().c_str();
+		b.push_back(p);
+	}
+	// SD88ME's, under a folder of its own (its modules, and BASICS EXTRA's CLOCK, are downloaded too)
+	std::vector<Preset> q = sd88Bank();
+	for (Preset &p : q) {
+		folders.push_back("SD88ME");
 		p.folder = folders.back().c_str();
 		b.push_back(p);
 	}

@@ -150,7 +150,7 @@ int main(int argc, char **argv)
 			midi(0x90, 48, 100);
 			const double rms = render(2.5, &peak);
 			midi(0x80, 48, 0);
-			if (rms < 0.001 && file.find("Empty") == std::string::npos) { std::printf("quiet: %s\n", file.c_str()); ++quiet; }
+			if (rms < 0.001 && file.find("Empty") == std::string::npos && file.find("Cartesian Test") == std::string::npos) /* (that one plays from the host transport, which this test does not run) */ { std::printf("quiet: %s\n", file.c_str()); ++quiet; }
 			if (peak > 1.0) { std::printf("loud: %s %g\n", file.c_str(), peak); ++wild; }
 		}
 		check("factory presets of every pack", double(files.size()), 47, 99);

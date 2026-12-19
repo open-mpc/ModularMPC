@@ -847,6 +847,20 @@ private:
 		const lay::Type &t = *card(focusSlot_);
 		return focusBank_ < t.numBanks ? &t.banks[focusBank_] : nullptr;
 	}
+	// A control touched on the screen: the Q-Links take the bank that holds it (the bank already focused, if it holds it too).
+	void focusOn(int s, int c)
+	{
+		const lay::Type *t = card(s);
+		if (!t || c < 0) return;
+		auto holds = [&](int b) {
+			for (int i = 0; i < t->banks[b].n; ++i)
+				if (t->banks[b].ctl[i] == c) return true;
+			return false;
+		};
+		if (s == focusSlot_ && focusBank_ < t->numBanks && holds(focusBank_)) return;
+		for (int b = 0; b < t->numBanks; ++b)
+			if (holds(b)) { setFocus(s, b); return; }
+	}
 	void setFocus(int s, int b)
 	{
 		focusSlot_ = s;
@@ -1581,7 +1595,10 @@ private:
 					else syncView(k);
 					closePicker();   // the picker closes once a module is chosen
 				}
-				else if (o <= NC && s >= 0) setControl(s, o - 1, get(i), i);
+				else if (o <= NC && s >= 0) {
+					setControl(s, o - 1, get(i), i);
+					focusOn(s, o - 1);   // touching a control brings its Q-Link bank
+				}
 			}
 		}
 		if (resync_.exchange(false)) { // after a load: the modules and their settings, then the cables, then the screen

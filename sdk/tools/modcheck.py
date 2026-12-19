@@ -158,6 +158,8 @@ RADIUS = dict(jack=6.0, led=2.5, button=4.5)  # mm each part takes (a jack's nut
 
 def footprint(i):
     k = i["kind"]
+    if "r" in i and k == "switch":              # a card may give a switch's own room (a push key is smaller than a slide switch)
+        return (i["x"], i["y"], i["r"])
     if k == "knob":
         return (i["x"], i["y"], i["d"] / 2 + 1.0)
     if k == "jack":
@@ -211,13 +213,16 @@ def check_cards(pack, mods, cardlib, faithful=False):
             ia, fa = parts[a]
             if fa[0] < 3.5 or fa[0] > w - 3.5 or fa[1] > H - 3.5:
                 tight("%s: %s is too near the card's edge (centre 3.5 mm or more in)" % (t, label(ia)))
-            if 11 < fa[1] < 20:
+            pills = [i for i in items if i["kind"] == "text" and i.get("pill")]
+            if 11 < fa[1] < 20 and not (pills and all(i.get("strip") is False for i in pills)):
                 tight("%s: %s sits in the Q-Link strip (11-20 mm from the top: that is the touch area of the header)" % (t, label(ia)))
             for b in range(a + 1, len(parts)):
                 ib, fb = parts[b]
                 d = math.hypot(fa[0] - fb[0], fa[1] - fb[1])
                 if ia["kind"] == "jack" and ib["kind"] == "jack" and d < 15 - 1e-6:
                     tight("%s: jacks %s and %s are %.1f mm apart (15 mm or more)" % (t, ia["name"], ib["name"], d))
+                elif ia.get("within") == ib["name"] or ib.get("within") == ia["name"]:
+                    pass                  # a part set into another on purpose (a switch in a knob's centre)
                 elif d < fa[2] + fb[2] - 1e-6 and not (ia["kind"] == "led" or ib["kind"] == "led"):
                     tight("%s: %s and %s overlap (%.1f mm apart, need %.1f)" % (t, label(ia), label(ib), d, fa[2] + fb[2]))
                 elif d < fa[2] + fb[2] - 1e-6:

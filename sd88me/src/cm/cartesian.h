@@ -17,7 +17,8 @@ class Cartesian : public Module {
 public:
 	// Jack and control numbers are what saved patches hold: never reorder or remove, only append (sdk/docs/CONTRACT.md 2).
 	enum { kXClk, kYClk, kXReset, kYReset, kRootCv, kScaleCv, kXDirIn, kXLockIn, kYDirIn, kYLockIn,
-	       kPitch, kGate, kTrig, kRow0, kRow1, kRow2, kRow3, kCol0, kCol1, kCol2, kCol3 };
+	       kPitch, kGate, kTrig, kRow0, kRow1, kRow2, kRow3, kCol0, kCol1, kCol2, kCol3,
+	       kSeqCv, kQIn };   // SEQ CV: the step's voltage before the scale; Q IN: what PITCH quantizes (the SEQ CV when nothing is plugged)
 	enum { cPitch0 = 0, cGate0 = 16, cRoot = 32, cScale, cRange, cOctave, cPath, cGateLen, cXDir, cYDir, cXLock, cYLock };
 	static constexpr int kScales = 16;
 	enum { kGrid, kRows, kRowsThenColumns, kSpiral, kPaths };
@@ -78,6 +79,8 @@ public:
 		addOut("TRIG");
 		for (const char *n : {"ROW 1", "ROW 2", "ROW 3", "ROW 4"}) addOut(n);
 		for (const char *n : {"COL 1", "COL 2", "COL 3", "COL 4"}) addOut(n);
+		addOut("SEQ CV");
+		addIn("Q IN");
 		static const char *const pitch[16] = {"PITCH 1", "PITCH 2", "PITCH 3", "PITCH 4", "PITCH 5", "PITCH 6", "PITCH 7", "PITCH 8",
 		                                      "PITCH 9", "PITCH 10", "PITCH 11", "PITCH 12", "PITCH 13", "PITCH 14", "PITCH 15", "PITCH 16"};
 		static const char *const gate[16] = {"GATE 1", "GATE 2", "GATE 3", "GATE 4", "GATE 5", "GATE 6", "GATE 7", "GATE 8",
@@ -162,10 +165,11 @@ public:
 		if (again) {
 			sig_ = sig;
 			if (scale != tabled_) table(scale);
-			for (int i = 0; i < 16; ++i) { knob_[i] = c(cPitch0 + i); notes_[i] = pitch(knob_[i], range, root, octave); }
+			for (int i = 0; i < 16; ++i) { knob_[i] = c(cPitch0 + i); notes_[i] = pitch(knob_[i], range, root, octave); raw_[i] = (std::clamp(knob_[i], 0.0, 1.0) * range * 12.0 + root + 12 * octave) / 12.0; }
 		}
 		auto note = [&](int step) { return notes_[step]; };
-		jacks[kPitch].setVoltage(0, note(cell));
+		jacks[kSeqCv].setVoltage(0, raw_[cell]);
+		jacks[kPitch].setVoltage(0, jacks[kQIn].plugged ? quantize(jacks[kQIn].readVoice(0, 0), root) : note(cell));
 		jacks[kGate].setVoltage(0, gateOpen_ ? 10.0 : 0.0);
 		jacks[kTrig].setVoltage(0, trigLeft_ > 0 ? 10.0 : 0.0);
 		if (trigLeft_ > 0) --trigLeft_;
@@ -238,12 +242,23 @@ private:
 		return (best + root + 12 * octave) / 12.0;
 	}
 
+	// a volt moved to the nearest note of the scale above the root (a tie goes down): the same rule as the steps' knobs
+	double quantize(double volt, int root) const
+	{
+		const double s = std::clamp(volt, -10.0, 10.0) * 12.0 - root;       // semitones above the root
+		const int n = (int)std::floor(s);
+		auto pc = [](int k) { return ((k % 12) + 12) % 12; };
+		const int lo = n - back_[pc(n)], hi = n + 1 + fwd_[pc(n + 1)];
+		const int best = (s - lo <= hi - s + 1e-9) ? lo : hi;
+		return (best + root) / 12.0;
+	}
+
 	double fs_ = 48000;
 	int trig_ = 240, x_ = 0, y_ = 0, walk_ = 0, lastPath_ = 0, since_ = 0, period_ = 0, trigLeft_ = 0;
 	bool gateOpen_ = false, high_[kCol3 + 1] = {};
 	unsigned lit_ = 1;
 	int sig_ = -1, tabled_ = -1, back_[12] = {}, fwd_[12] = {};
-	double knob_[16] = {}, notes_[16] = {};
+	double knob_[16] = {}, notes_[16] = {}, raw_[16] = {};
 };
 
 } // namespace cm

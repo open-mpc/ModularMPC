@@ -108,6 +108,10 @@ def audit(t, out=None):
                 ka, kb = items[a].get("kind"), items[b].get("kind")
                 if {ka, kb} == {"led", "switch"} and (items[a]["x"], items[a]["y"]) == (items[b]["x"], items[b]["y"]):
                     continue                                    # a lamp in the middle of its own pad (a lit pad)
+                if items[a].get("within") == items[b].get("name") or items[b].get("within") == items[a].get("name"):
+                    continue                                    # a part set into another on purpose (a switch in a knob's centre)
+                if items[a].get("art") == "ring" or items[b].get("art") == "ring":
+                    continue                                    # a lamp that draws a ring round its knob
                 n, where = count(foot[a], foot[b])
                 if n > 6:
                     found.append((n, "PARTS", label(items[a]), label(items[b]), where))

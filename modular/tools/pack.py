@@ -38,6 +38,10 @@ def moving_frames(t, i, px):
     f = getattr(_OF[t], "moving_frames", None) if t in _OF else None
     return f(t, i, px) if f else None
 
+def lamp_strip(t, i):
+    f = getattr(_OF[t], "lamp_strip", None) if t in _OF else None
+    return f(t, i) if f else None
+
 def slider_cap(t, w, h):
     f = getattr(_OF[t], "slider_cap", None) if t in _OF else None
     return f(t, w, h) if f else None

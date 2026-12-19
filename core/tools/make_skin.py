@@ -930,6 +930,8 @@ def footprint(i):
     if k == "jack": return ("circle", i["x"], i["y"], 4.2 if i["big"] else 3.4)
     if k == "knob": return ("circle", i["x"], i["y"], i["d"] / 2)
     if k == "slider": return ("rect", i["x"] - 4.45, i["y0"] + 0.3, i["x"] + 4.45, i["y1"] - 0.3)
+    if k == "switch" and i.get("r"):               # (a push key: its own room, a square r each way)
+        return ("rect", i["x"] - i["r"], i["y"] - i["r"], i["x"] + i["r"], i["y"] + i["r"])
     if k == "switch":
         w, h = (v / PX for v in switch_size(len(i["values"]), i["orient"]))
         return ("rect", i["x"] - w / 2, i["y"] - h / 2, i["x"] + w / 2, i["y"] + h / 2)
@@ -1480,7 +1482,14 @@ def main():
     dims = {}
     frags = {}                    # module type -> layer -> column -> (its place, its widgets)
     lamps = {}
-    def lamp(colour):
+    def lamp(colour, item=None, t=None):
+        own = getattr(PACK, "lamp_strip", None)        # a pack that draws its own lamps (SD88ME's ring round a knob): (key, strip of two frames)
+        got = own(t, item) if own and item is not None else None
+        if got:
+            key = ("own", got[0])
+            if key not in lamps:
+                lamps[key] = save(got[1], "lamp_%s.png" % got[0])
+            return lamps[key]
         key = tuple(colour)
         if key not in lamps:
             lamps[key] = save(lamp_strip(colour), "lamp_%02x%02x%02x.png" % key)
@@ -1531,7 +1540,7 @@ def main():
             for ln, name in enumerate(m["lamps"]):
                 i = leds[name]
                 if x0 + i["x"] * PX < PAGE_W:
-                    lamp_layer.append(image("lamp %d %s %d" % (k, t, ln), lamp(i["colour"]),
+                    lamp_layer.append(image("lamp %d %s %d" % (k, t, ln), lamp(i["colour"], i, t),
                                             B_(x0 + i["x"] * PX - CELL_PNG / 2, i["y"] * PX - CELL_PNG / 2, CELL_PNG, CELL_PNG),
                                             P["v%d_l%d" % (k, ln + 1)], 2, ind=ind))
             if t not in badges:
@@ -1549,11 +1558,17 @@ def main():
                     ctl_layer.append(entry("btn %d %s %d" % (k, t, cn), "Knob",
                                            {"version": 3, "knobType": "FilmStrip", "filmStrip": f, "numFrames": n, "invert": False,
                                             "dragOrientation": "AbsoluteRotaryKnob", "handleName": "ResetOnGestureEnd/" + h}, box, ind))
+                elif i.get("tap") and n == 2:      # a two-state control that a tap flips (the pack's two frames, as a toggle button)
+                    got = getattr(PACK, "moving_frames", None)(t, i, PX)
+                    off, on = (save(fr, "tap_%s_%d.png" % (got[0], q)) for q, fr in enumerate(got[1]))
+                    ctl_layer.append(button("tap %d %s %d" % (k, t, cn), on, off, h, box, 1, 1, ind=ind))
                 else:
                     o = "Horizontal" if i["kind"] == "switch" and i["orient"] != "v" else "Vertical"
                     ctl_layer.append(control(strip_def(f, w, fh, n, o), h, box, ind))
             bk = banks(t, [c[0] for c in m["controls"]])
-            for b, (title, bx0, bx1, ids) in enumerate(bk):          # tap a section's heading: the Q-Links take it
+            pills = [i for i in CARDS[t][1] if i["kind"] == "text" and i.get("pill")]
+            heads = not (pills and all(i.get("strip") is False for i in pills))     # a card can do without the heading buttons: touching a control brings its bank
+            for b, (title, bx0, bx1, ids) in enumerate(bk if heads else []):          # tap a section's heading: the Q-Links take it
                 xa, xb = x0 + bx0 * PX, x0 + bx1 * PX
                 left, right, top, bottom = heading_box(bx0 * PX, bx1 * PX, jl)
                 shared = [o for o in bk if o[1] == bx0]

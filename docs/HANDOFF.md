@@ -1,6 +1,28 @@
-# ModularMPC: plan and handoff (updated 2026-12-14, after 1.1.0)
+# ModularMPC: plan and handoff (updated 2026-12-19, after 1.2.1)
 
 Start here to resume ModularMPC work. SYS-100M's own state and history: [`sys-100m/docs/HANDOFF.md`](../sys-100m/docs/HANDOFF.md).
+
+## Release 1.2.1 (2026-12-19)
+
+CARTESIAN redrawn and the Q-Links following a touch ([RELEASE_NOTES_1.2.1.md](RELEASE_NOTES_1.2.1.md)). 1.2.0 (BASICS QUANTIZER, CLOCK, CV-NOTE, CV-CC and the SD88ME pack) is in
+[RELEASE_NOTES_1.2.0.md](RELEASE_NOTES_1.2.0.md). The screen stamp changed (`core/tools/make_skin.py`), so downloaded packs are rebuilt and users download them again.
+
+What is new in the code, and where:
+- **Touch-to-focus (`focusOn(s, c)`, `core/src/rack_plugin.h`):** touching a control gives the Q-Links the bank holding it. A card can then leave out the heading buttons over its sections:
+  its pills carry `strip=False` (SD88ME's `head()`), `make_skin.py` draws no heading button for it and `modcheck.py` skips the 11-20 mm strip rule for it. The older series keep theirs.
+- **Item flags a card may set** (`core/tools/make_skin.py`, SD88ME's `panel_look.py`): `within` (a switch set into a knob's centre), `tap` (a two-state control flipped by a tap: a button
+  in the skin, not a drag), `art="ring"` on a lamp (the lit ring round a knob; the pack draws it through `lamp_strip`, and `modular/tools/pack.py` forwards it), `btn` (a push key with its
+  name on the cap), `lit` on a knob (its choices are printed round it in the knob's own frames, the chosen one lit), `r` on a switch (its own room for the checks), `plate_box` on a jack (the
+  panel behind its group), and the `tag` item (a small pill) and `route` (a printed leader line; not used by CARTESIAN now).
+- **CARTESIAN layout rules** (`sd88me/tools/cards.py`, `cartesian()`): everything comes from a few constants: 4 mm margin, 2.5 mm between panels, jack bands 12 mm, the grid square
+  between them, a corner cell for each pair of keys, the SEQ CV jack and the PATH knob. Change a constant, not a coordinate. Panels behind jacks are charcoal (`CHAR`).
+- **Factory presets of a downloaded pack:** `sd88me/tools/factory_presets.h` (included by `modular/tools/factory_presets.h` under a folder of its own); `modular/build.sh` hands the
+  SD88ME and BASICS EXTRA pack folders to `gen_presets` and installs them for the test run. The preset follows the host transport, so `plugin_test.cpp` leaves it out of the silence check.
+- **Gate = a tap.** A remote-tool tap flips a tap-button; a drag on the cap flips nothing now. Knob rings still turn by drag.
+
+Device notes (Live III): the preset wheel on the track page loads each preset it passes; 64 clicks at once left the MPC unresponsive for minutes (audio "NOT RUNNING" in
+`modularmpc.log`) until `acvs` was restarted, so step it in batches of about 30 and wait. The plugin list on the track page changes the instrument of the selected track: check
+which track is selected first. Not tested on hardware: a real finger on the caps and keys, Q IN with a cable, CV-CC and CLOCK FREE.
 
 ## Release 1.1.0 (2026-12-14)
 

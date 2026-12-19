@@ -60,6 +60,8 @@ def grain(im):
     for yy in range(0, im.height, g.height):
         for xx in range(0, im.width, g.width): im.paste(g, (xx, yy), g)
 
+CHAR = (66, 63, 59)                                                    # the output plates: charcoal, not black
+
 def jack_socket(d, x, y, k, on_dark):
     if on_dark:
         disc(d, x, y, 3.9 * k, fill=(214, 207, 196)); disc(d, x, y, 3.2 * k, fill=(70, 58, 48)); disc(d, x, y, 1.8 * k, fill=(8, 6, 4))
@@ -76,7 +78,6 @@ def card(t, its, units):
     for sx in (4.6, wmm - 4.6):
         disc(d, sx * k, 4.6 * k, 1.5 * k, fill=(188, 182, 172), outline=INK, width=rule); d.line((sx * k - 1.0 * k, 4.6 * k + 0.35 * k, sx * k + 1.0 * k, 4.6 * k - 0.35 * k), fill=INK, width=rule)
     # the header: the name, its sigil, one phrase
-    d.line((4 * k, 20.6 * k, (wmm - 4) * k, 20.6 * k), fill=INK, width=rule)
     title = next((i for i in its if i["kind"] == "text" and not i.get("pill") and i["size"] >= 5), None)
     if title:
         cap = title["size"] * k; left = title["x"] * k - width(title["text"], "big", cap, 0.03) / 2; end = left + put(d, title["text"], left, title["y"] * k, cap, "big", INK, "l", 0.03)
@@ -85,37 +86,51 @@ def card(t, its, units):
     for p in pills:                           # the section plates, their headings
         x0, x1 = p["span"]; px0, px1 = max(x0, 0) + 4.0, min(x1, wmm) - 4.0
         py0, py1 = p.get("plate", (22.5, 99.5)); d.rounded_rectangle((px0 * k, py0 * k, px1 * k, py1 * k), radius=2.2 * k, fill=PAPER, outline=INK, width=rule)
-        put(d, p["text"], p["x"] * k, p["y"] * k, p["size"] * 0.9 * k, "mono", INK, "m", 0.28)
     # the plates under the jacks, a group each: the inputs on paper, the outputs on warm black
     groups = {}
     for i in its:
         if i["kind"] == "jack": groups.setdefault((bool(i.get("out")), i.get("plate")), []).append(i)
     for (dark, _), js in sorted(groups.items(), key=lambda g: g[0][0]):          # (paper first, so the dark ones sit on it)
-        box = next((i["plate_box"] for i in js if "plate_box" in i), None); hw = 7.0 if len(js) == 1 else 8.5
-        x0, x1 = min(i["x"] for i in js) - hw, max(i["x"] for i in js) + hw; y0, y1 = min(i["y"] for i in js) - (7.4 if dark else 8.4), max(i["y"] for i in js) + 5.0
+        box = next((i["plate_box"] for i in js if "plate_box" in i), None); hw = 6.0 if len(js) == 1 else 7.4
+        x0, x1 = min(i["x"] for i in js) - hw, max(i["x"] for i in js) + hw; y0, y1 = min(i["y"] for i in js) - (7.4 if dark else 7.8), max(i["y"] for i in js) + 4.3
         if box: x0, y0, x1, y1 = box
-        d.rounded_rectangle((x0 * k, y0 * k, x1 * k, y1 * k), radius=2.2 * k, fill=WARM if dark else PAPER, outline=None if dark else INK, width=rule)
+        d.rounded_rectangle((x0 * k, y0 * k, x1 * k, y1 * k), radius=2.2 * k, fill=CHAR if dark else PAPER, outline=None if dark else INK, width=rule)
     for i in its:
         kind = i["kind"]; x, y = i.get("x", 0) * k, i.get("y", 0) * k
         if kind == "jack":
             dark = bool(i.get("out")); jack_socket(d, x, y, k, dark)
             put(d, i["label"] or i["name"], x, y - 6.2 * k, 1.75 * k, "mono", CREAM if dark else INK)
+        elif kind == "tag":                                         # a small pill: the source a jack is normalled to (charcoal like the output plates)
+            cap = i["size"] * k; tw = width(i["text"], "mono", cap, 0.0); hh = 1.75 * k
+            d.rounded_rectangle((x - tw / 2 - 1.3 * k, y - hh, x + tw / 2 + 1.3 * k, y + hh), radius=hh, fill=CHAR)
+            put(d, i["text"], x, y, cap, "mono", CREAM)
+        elif kind == "route":                                       # a printed leader line (a normal): a dot where it starts, an arrow where it ends
+            pts = [(px * k, py * k) for px, py in i["pts"]]; col = CREAM if i.get("colour") == "cream" else INK; w = max(1, int(round(0.28 * k)))
+            d.line(pts, fill=col, width=w, joint="curve")
+            if i.get("head"):
+                (x0_, y0_), (x1_, y1_) = pts[-2], pts[-1]; ang = math.atan2(y1_ - y0_, x1_ - x0_); h = 1.5 * k
+                d.polygon([(x1_, y1_), (x1_ - h * math.cos(ang - 0.45), y1_ - h * math.sin(ang - 0.45)), (x1_ - h * math.cos(ang + 0.45), y1_ - h * math.sin(ang + 0.45))], fill=col)
+        elif kind == "led" and i.get("art") == "ring":             # round a knob: a thin ring, lit by the lamp
+            r = RING_R * k; d.ellipse((x - r, y - r, x + r, y + r), outline=(74, 66, 58), width=max(1, int(0.2 * k)))
         elif kind == "led":
             disc(d, x, y, 1.75 * k, fill=(96, 44, 26))
         elif kind == "knob":
             r = i["d"] / 2; n = i["steps"] or 0
-            marks = i["marks"]; ticks = n if 1 < n <= 16 else 0
+            marks = None if i.get("lit") else i["marks"]; ticks = 0 if i.get("lit") else (n if 1 < n <= 16 else 0)
             for q in range(ticks):
                 a = arc(-135 + 270 * q / (ticks - 1)); R = r + 1.7
                 disc(d, x + R * k * math.sin(a), y - R * k * math.cos(a), 0.34 * k, fill=INK)
             if marks:
                 m = len(marks)
                 for q, s in enumerate(marks):
-                    a = arc(-135 + 270 * q / (m - 1)); R = r + 4.2
+                    a = arc(-135 + 270 * q / (m - 1)); R = r + i.get("mro", 4.2) + (3.2 if m > 12 and q % 2 else 0.0)      # (crowded: every other label on an outer ring)
                     put(d, s, x + R * k * math.sin(a), y - R * k * math.cos(a), 1.5 * k, "mono", INK)
             if i["label"]: put(d, i["label"], x, y + (r + 5.0) * k, 1.9 * k, "mono", INK)
         elif kind == "switch" and i["label"]:
-            put(d, i["label"], x, y + 7.6 * k, 1.75 * k, "mono", INK)
+            if i.get("btn"):                                         # the recess the key sits in
+                hh = (BTN / 2 + 0.8) * k; d.rounded_rectangle((x - hh, y - hh, x + hh, y + hh), radius=2.3 * k, fill=(214, 208, 197), outline=INK, width=rule)
+            else:
+                put(d, i["label"], x, y + 7.6 * k, 1.75 * k, "mono", INK)
         elif kind == "text" and not i.get("pill") and i["size"] < 5:
             put(d, i["text"], x, y, i["size"] * k, "mono", INK)
     return im.resize((W, H), Image.LANCZOS)
@@ -130,8 +145,12 @@ def print_map(t):
     return _maps[t]
 
 # ---- the moving parts: a knob's 64 frames, a pad's two ------------------------------------------------------------------------------------
-def knob_frames(dmm):
-    S = 4; F = int(round((dmm + 3.0) * PX / 2)) * 2; frames = []
+def lit_radius(dmm, m, q=0):
+    """mm to the name of step q: one ring, or (many names) two, every other one outside."""
+    return dmm / 2 + (4.2 if m <= 12 else 5.6 + (3.0 if q % 2 else 0.0))
+
+def knob_frames(dmm, marks=None):
+    S = 4; ext = dmm + 3.0 if not marks else 2 * (lit_radius(dmm, len(marks), 1) + 2.0); F = int(round(ext * PX / 2)) * 2; frames = []
     for f in range(FRAMES):
         a = arc(-135 + 270 * f / (FRAMES - 1)); big = F * S; c = big / 2; r = dmm * PX * S / 2
         sh = Image.new("RGBA", (big, big), (0, 0, 0, 0)); ImageDraw.Draw(sh).ellipse((c - r, c - r + 0.35 * PX * S, c + r, c + r + 0.35 * PX * S), fill=(0, 0, 0, 90))
@@ -144,6 +163,14 @@ def knob_frames(dmm):
         x0, y0, x1, y1 = c + 0.30 * r * math.sin(a), c - 0.30 * r * math.cos(a), c + 0.88 * r * math.sin(a), c - 0.88 * r * math.cos(a)
         d.line((x0, y0, x1, y1), fill=ORANGE + (255,), width=max(2, int(0.62 * PX * S)))
         disc(d, x1, y1, 0.31 * PX * S, fill=ORANGE + (255,))
+        if marks:                                                          # the names round it, the chosen one lit
+            m = len(marks); on = int(round(f * (m - 1) / (FRAMES - 1)))
+            for q, name in enumerate(marks):
+                aq = arc(-135 + 270 * q / (m - 1)); R = lit_radius(dmm, m, q) * PX * S; xq, yq = c + R * math.sin(aq), c - R * math.cos(aq)
+                if q == on:
+                    hw = width(name, "mono", 1.55 * PX * S) / 2 + 0.9 * PX * S; hh = 1.7 * PX * S
+                    d.rounded_rectangle((xq - hw, yq - hh, xq + hw, yq + hh), radius=hh, fill=ORANGE + (255,))
+                put(d, name, xq, yq, 1.55 * PX * S, "mono", INK if q != on else (255, 255, 255))
         frames.append(im.resize((F, F), Image.LANCZOS))
     return frames
 
@@ -165,13 +192,74 @@ def pad_frames():
         out.append(im.resize((F, F), Image.LANCZOS))
     return out
 
+RING_R = 6.5                                                          # mm: the lit ring round a knob (a lamp cell is 64 px, 13.9 mm)
+
+def lamp_ring():
+    """The step lamp as a ring round its knob: two frames (nothing, lit), each 64 x 64 px."""
+    S, N = 4, 64; out = []
+    for on in (0, 1):
+        big = N * S; c = big / 2; r = RING_R * PX * S; im = Image.new("RGBA", (big, big), (0, 0, 0, 0))
+        if on:
+            glow = Image.new("RGBA", (big, big), (0, 0, 0, 0)); ImageDraw.Draw(glow).ellipse((c - r, c - r, c + r, c + r), outline=ORANGE + (150,), width=int(1.4 * PX * S))
+            im.alpha_composite(glow.filter(ImageFilter.GaussianBlur(0.5 * PX * S)))
+            d = ImageDraw.Draw(im)
+            d.ellipse((c - r, c - r, c + r, c + r), outline=ORANGE + (255,), width=max(3, int(0.75 * PX * S)))
+            d.ellipse((c - r, c - r, c + r, c + r), outline=GLOW + (230,), width=max(2, int(0.25 * PX * S)))
+        out.append(im.resize((N, N), Image.LANCZOS))
+    strip = Image.new("RGBA", (N, 2 * N), (0, 0, 0, 0))
+    for n, f in enumerate(out): strip.alpha_composite(f, (0, n * N))
+    return "sd88me_ring", strip
+
 _moving = {}
+def cap_frames():
+    """The gate switch set into a knob's centre: a small cap, dark when the step is off and lit when it is on."""
+    S = 4; F = int(round(7.4 * PX / 2)) * 2; out = []
+    for on in (0, 1):
+        big = F * S; c = big / 2; r = 2.5 * PX * S; im = Image.new("RGBA", (big, big), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+        if on:
+            glow = Image.new("RGBA", (big, big), (0, 0, 0, 0)); ImageDraw.Draw(glow).ellipse((c - r * 1.15, c - r * 1.15, c + r * 1.15, c + r * 1.15), fill=ORANGE + (120,))
+            im.alpha_composite(glow.filter(ImageFilter.GaussianBlur(0.5 * PX * S)))
+            d.ellipse((c - r, c - r, c + r, c + r), fill=ORANGE + (255,)); d.ellipse((c - r, c - r, c + r, c + r), outline=DEEP + (255,), width=max(2, int(0.2 * PX * S)))
+            d.ellipse((c - r * 0.5, c - r * 0.55, c - r * 0.05, c - r * 0.1), fill=GLOW + (230,))
+        else:
+            d.ellipse((c - r, c - r, c + r, c + r), fill=(52, 46, 40, 255), outline=(96, 88, 78, 255), width=max(2, int(0.22 * PX * S)))
+        out.append(im.resize((F, F), Image.LANCZOS))
+    return out
+
+BTN = 7.8                                                                # mm: a push key's cap
+
+def btn_frames(label=""):
+    """A push key, two frames (off: charcoal, raised; on: lit orange, pressed), its name on the cap."""
+    S = 4; F = int(round(9.0 * PX / 2)) * 2; out = []
+    for on in (0, 1):
+        big = F * S; c = big / 2; h = BTN * PX * S / 2; rad = 2.0 * PX * S
+        im = Image.new("RGBA", (big, big), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+        if on:
+            glow = Image.new("RGBA", (big, big), (0, 0, 0, 0)); ImageDraw.Draw(glow).rounded_rectangle((c - h, c - h, c + h, c + h), radius=rad, fill=ORANGE + (130,))
+            im.alpha_composite(glow.filter(ImageFilter.GaussianBlur(0.7 * PX * S)))
+            d.rounded_rectangle((c - h, c - h, c + h, c + h), radius=rad, fill=ORANGE + (255,), outline=DEEP + (255,), width=max(2, int(0.25 * PX * S)))
+            d.rounded_rectangle((c - h * 0.72, c - h * 0.78, c + h * 0.72, c - h * 0.15), radius=rad * 0.6, fill=GLOW + (120,))
+        else:
+            d.rounded_rectangle((c - h, c - h + 0.5 * PX * S, c + h, c + h + 0.5 * PX * S), radius=rad, fill=(20, 17, 13, 255))      # the key's side
+            d.rounded_rectangle((c - h, c - h, c + h, c + h - 0.5 * PX * S), radius=rad, fill=(74, 70, 65, 255), outline=(104, 98, 90, 255), width=max(2, int(0.22 * PX * S)))
+            d.rounded_rectangle((c - h * 0.8, c - h * 0.82, c + h * 0.8, c - h * 0.3), radius=rad * 0.6, fill=(98, 93, 86, 120))
+        if label: put(d, label, c, c + (0.1 if on else -0.2) * PX * S, 1.65 * PX * S, "mono", (40, 20, 8) if on else (232, 226, 214))
+        out.append(im.resize((F, F), Image.LANCZOS))
+    return out
+
 def moving(i, px):
     """(key, frames) of a control's moving part, centred on the item."""
     if i["kind"] == "knob":
-        key = "sd_knob_%d" % round(i["d"] * 10)
-        if key not in _moving: _moving[key] = knob_frames(i["d"])
+        key = "sd_knob_%d" % round(i["d"] * 10) + ("_lit%d" % len(i["marks"]) if i.get("lit") else "")
+        if key not in _moving: _moving[key] = knob_frames(i["d"], i["marks"] if i.get("lit") else None)
         return key, _moving[key]
+    if i["kind"] == "switch" and i.get("btn"):
+        key = "sd_btn_" + "".join(ch if ch.isalnum() else "_" for ch in i["label"])
+        if key not in _moving: _moving[key] = btn_frames(i["label"])
+        return key, _moving[key]
+    if i["kind"] == "switch" and i.get("within"):
+        if "sd_cap" not in _moving: _moving["sd_cap"] = cap_frames()
+        return "sd_cap", _moving["sd_cap"]
     if i["kind"] == "switch" and len(i["values"]) == 2:
         if "sd_pad" not in _moving: _moving["sd_pad"] = pad_frames()
         return "sd_pad", _moving["sd_pad"]

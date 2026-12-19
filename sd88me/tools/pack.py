@@ -34,6 +34,10 @@ def picker_style(t):
 def moving_frames(t, i, px):
     return _look().moving(i, px)
 
+def lamp_strip(t, i):
+    """A lamp that draws itself (art="ring"): (key, two frames), else None for the plugin's own."""
+    return _look().lamp_ring() if i.get("art") == "ring" else None
+
 def shown_name(t):
     return t
 
