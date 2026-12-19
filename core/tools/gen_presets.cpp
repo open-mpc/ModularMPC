@@ -36,6 +36,7 @@ struct Preset {
 	std::vector<Patch> cables;
 	int focusSlot = 1, focusBank = 0;
 	bool free = false; // sounds without a key (sequencers, drones)
+	bool needsHost = false; // plays from the host's transport (a CLOCK on HOST): silent in a test that does not run one
 	double level = 0.9;
 };
 
@@ -186,7 +187,7 @@ int main(int argc, char **argv)
 		FILE *f = std::fopen((out + "/" + file).c_str(), "w");
 		if (!f || std::fwrite(text.data(), 1, text.size(), f) != text.size()) { std::fprintf(stderr, "cannot write %s\n", file); ++bad; }
 		if (f) std::fclose(f);
-		std::printf("%s%s\n", file, pr.free ? "  (plays by itself)" : "");
+		std::printf("%s%s%s\n", file, pr.free ? "  (plays by itself)" : "", pr.needsHost ? "  (needs the host transport)" : "");
 		++number;
 	}
 	std::printf("%d presets%s\n", number, bad ? ", WITH ERRORS" : "");

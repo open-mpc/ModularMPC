@@ -234,8 +234,24 @@ def check_cards(pack, mods, cardlib, faithful=False):
                 fail("%s: text '%s' is %.1f mm high (1.7 mm or more)" % (t, i["text"], i["size"]))
         if not any(i["kind"] == "text" and i.get("pill") for i in items):
             warn("%s: no header (the pill title from head())" % t)
+        jk = {j: d for j, d in mods[t]["J"]} if t in mods else {}           # (engine jack -> 1 for an output)
+        for i in items:                      # a jack's normal: the pill names a real output of this module, on an input
+            if i["kind"] == "jack" and i.get("normal"):
+                if jk.get(i["name"]) == 1:
+                    fail("%s: jack %s is an output: only an input has a normal" % (t, i["name"]))
+                elif jk.get(i["normal"]) != 1:
+                    fail("%s: jack %s says it is normalled to '%s', which is not an output jack of the module" % (t, i["name"], i["normal"]))
+        steps = {n: st for n, st, _ in mods[t]["C"]} if t in mods else {}
+        for i in items:                      # a selector with many positions must say which one it is on: every name printed, or lit=True (KL in items.py)
+            n = steps.get(i["name"], 0) if i["kind"] == "knob" else 0
+            if n >= 6 and not i.get("lit") and len(i.get("marks") or []) < n:
+                warn("%s: knob %s has %d positions and shows %s: print every name round it, or make it a lit knob (KL: the chosen name lights)"
+                     % (t, i["name"], n, "%d names" % len(i["marks"]) if i.get("marks") else "no names"))
+        import panel_layout
+        for msg in panel_layout.check_panels((getattr(cards, "panels", None) or (lambda its, w: panel_layout.panels_of(its)))(items, w), w, H):
+            tight("%s: %s" % (t, msg))
     if fails == before:
-        ok("card geometry: spacing, edges, Q-Link strip, sizes")
+        ok("card geometry: spacing, edges, Q-Link strip, sizes, even gaps between panels")
     return cards, CARDS
 
 def check_print(pack, outdir, faithful=False):
@@ -259,6 +275,23 @@ def check_print(pack, outdir, faithful=False):
         (fail if m.group(2) == "PARTS" or (m.group(2) == "EDGE" and not faithful) else warn)("print: %s %s %s (picture: %s)" % (m.group(1), m.group(2), m.group(3).strip(), os.path.join(outdir, "audit_%s.png" % m.group(1))))
     if fails == before:
         ok("print audit: no parts on parts, nothing off the edge")
+
+def check_touch(pack, faithful=False):
+    """core/tools/touchcheck.py: the touch box of every control against the jacks and each other (needs Pillow)."""
+    try:
+        import PIL                                               # noqa: F401
+    except ImportError:
+        return
+    r = subprocess.run([sys.executable, os.path.join(CORE, "tools", "touchcheck.py")], capture_output=True, text=True, env=dict(os.environ, PACK=pack))
+    if r.returncode:
+        warn("the touch-box check did not run: " + (r.stderr.strip().splitlines() or ["?"])[-1])
+        return
+    before = fails
+    for line in r.stdout.splitlines():
+        level, _, msg = line.partition(" ")
+        (fail if level == "FAIL" and not faithful else warn)("touch: " + msg)
+    if fails == before:
+        ok("touch boxes: none covers a jack, none under 7 mm")
 
 # ---- 5. Q-Links ----------------------------------------------------------------------------------------------------------------------
 def check_qlinks(pack, mods, CARDS):
@@ -394,6 +427,7 @@ def main():
     if CARDS:
         check_qlinks(pack, mods, CARDS)
         check_print(pack, os.path.join(out, "audit"), m.get("geometry") == "faithful" or args.faithful)
+        check_touch(pack, m.get("geometry") == "faithful" or args.faithful)
     check_lock(pack, mods, args.update_lock, CARDS)
     print("\nmodcheck: %d failure(s), %d warning(s)" % (fails, warns))
     sys.exit(1 if fails else 0)

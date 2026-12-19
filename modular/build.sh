@@ -11,6 +11,8 @@ EXTRA="sys-100m basics sys-55" WRAPS="../basics/rack/*.cpp"
 g++ -std=c++17 -O1 -ffunction-sections -I src $CORE/tools/dump_modules.cpp build/librk.a -Wl,--gc-sections -o build/dump_modules
 ./build/dump_modules > build/modules.txt
 python3 $CORE/tools/stamps.py > /dev/null
+python3 $CORE/tests/panel_layout_test.py
+python3 $CORE/tests/stamps_test.py
 PYTHONPATH=$CORE/tools python3 tools/cards.py --check build/modules.txt
 mkdir -p build/skin/render
 for p in sys-100m basics sys-55; do # their cards and the moving parts; not their bottom rows or interface pages (ModularMPC has its own)
@@ -54,7 +56,7 @@ if [ "$1" = "test" ]; then
 	./build/compose_set build/ptest > /dev/null
 	g++ -std=c++17 -O1 -I "$SDK/framework" -I src -I $CORE/src tests/plugin_test.cpp -o build/plugin_test -ldl
 	mkdir -p build/dumps
-	./build/plugin_test $SO "$OUT/Presets" build/dumps
+	./build/plugin_test $SO "$OUT/Presets" build/dumps build/gen_presets.log
 	unset MPC_PLUGIN_FOLDER
 	# a smaller set: its skin put together from the store, then the plugin with it
 	I=build/itest; folder $I; rm $I/skin.set

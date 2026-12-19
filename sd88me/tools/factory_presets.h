@@ -19,6 +19,7 @@ std::vector<Preset> bank()
 	            {3, "LPF", 5, "IN"}, {4, "ENV", 5, "CV"}, {5, "OUT", R, "L"}};
 	p.focusSlot = 1;
 	p.free = true;
+	p.needsHost = true;                // (its CLOCK follows the host's transport)
 	b.push_back(p);
 	return b;
 }

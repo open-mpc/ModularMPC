@@ -109,6 +109,32 @@ The rules for placing things (spacing, the strip under the header, sizes) are se
 python3 sdk/tools/preview_cards.py my-pack          # outlines show the knobs, switches, faders and lamps at their real size
 ```
 
+### Drawing a card that looks right and works with a finger
+
+What the first real cards taught us (the SD88ME CARTESIAN took six passes). Each point has a helper or a check now.
+
+- **Lay it out on one grid, not by eye.** Hand-placed panels drift: one gap 2 mm, the next 3, one panel touching its neighbour. `core/tools/panel_layout.py` docks panels
+  for you (`f = Box(W, H, margin=4.0, gap=2.5)`, then `f.left(w)`, `f.top(h)` ...: each call takes a strip and leaves the gap). Say which boxes your cards draw by defining
+  `panels(items, width_mm)` in `tools/cards.py` (or give an item a `panel=(x0, y0, x1, y1)` key); `modcheck` then fails panels that touch or overlap, gaps that differ,
+  a plate set unevenly in its panel and margins that differ.
+- **A touch goes to the control on top.** Every control's picture is its touch box, and the controls lie above the jacks, so a big knob frame can swallow a jack. `modcheck`
+  fails a touch box that covers a jack or is under 7 mm a side, and warns when one reaches a socket's edge or two overlap.
+- **A two-state control is a key, not a drag.** A two-position switch dragged with a finger is easy to miss and the remote tool cannot drag it. Give it `tap=True`
+  (`KEY(...)` for a push key with its name on it, `CAP(...)` for a gate cap in a knob's centre): one tap flips it. `modcheck` warns about two-position drag switches.
+- **Say what a selector is set to.** A knob with many positions and no names tells nobody its value. `KL(name, x, y, d, marks)` prints every name round the knob in its
+  own frames and lights the chosen one; `modcheck` warns for six or more positions without every name shown.
+- **Show what an input is normalled to.** `J(..., normal="SEQ CV")` prints a small pill under the jack. `modcheck` fails a normal that is not an output of the module.
+- **Touching a control gives the Q-Links its section**, so a card needs no heading buttons: give the section pills `strip=False` and leave the strip under the header free.
+- **Budgets.** A module has 16 lamps, whatever draws them: a ring round every step knob uses them all, so plan the lamps before the layout. A Q-Link number sits beside its
+  control where nothing is printed; `modcheck` warns when there is no such place.
+- **See what the device will do before you install.** `python3 sdk/tools/preview_cards.py my-pack --touch` lays the touch boxes, the Q-Link numbers and the panels with the gap
+  between them (in mm) over the card.
+- **A factory preset that needs the MPC's transport** (a CLOCK on HOST) sets `needsHost = true` in `tools/factory_presets.h`; the silent-preset test then leaves it out.
+
+The look is yours: `core/tools/cardparts.py` draws the lit knob, push key, gate cap and ring lamp from a palette (`Parts(Palette(ink=..., accent=...), put=..., width=...)`), and
+`moving_frames(t, i, px)` / `lamp_strip(t, i)` in your `pack.py` can hand the work to it. A pack that defines neither gets the neutral version for any item that carries
+one of these flags.
+
 Q-Links: in `tools/pack.py`, `qlink_layout()` gives each module its rows of up to four controls, the ones a hand wants first at the front.
 
 ### Panels of your own
@@ -137,11 +163,11 @@ Every line is `ok`, `WARN` (read it, it may be fine), or `FAIL` (fix it). What i
 1. **manifest**: `pack.json` complete, licence one we can take, third-party code listed.
 2. **behaviour** (`conform`): your registry built against the real core, then every module put through: names and limits; one second unpatched, patched with ±5 V and with ±12 V; every control at its ends and every switch position; 44.1, 96 and 192 kHz; two identical modules give identical signals; `prepare()` resets; lamps; CPU; denormals.
 3. **catalogue**: ids and type names do not repeat any in the plugin.
-4. **cards**: every jack, control and lamp on the card, by the engine's name; spacing, edges, the touch strip; the print-clash audit.
+4. **cards**: every jack, control and lamp on the card, by the engine's name; spacing, edges, the touch strip; even gaps between panels; selectors that show their value; normals; the print-clash audit; touch boxes against jacks and Q-Link numbers against print.
 5. **Q-Links**: the names exist; rows of four.
 6. **lock**: nothing a saved patch holds has changed since `modules.lock`.
 
-Run `--update-lock` after you add modules or append jacks and controls; commit `modules.lock`. Run `python3 sdk/tests/selftest.py` if you change the tools (it plants 19 defects and requires each to be caught).
+Run `--update-lock` after you add modules or append jacks and controls; commit `modules.lock`. Run `python3 sdk/tests/selftest.py` if you change the tools (it plants 23 defects and requires each to be caught).
 
 If your card copies a hardware panel, add `"geometry": "faithful"` to `pack.json` and spacing findings become warnings.
 
