@@ -19,6 +19,7 @@
 #include "cm/midiout.h"
 #include "cm/rack.h"
 #include "cv_port.h"
+#include "host_budget.h"
 #include "layout.h"
 #include "params.h"
 #include "randomise.h"
@@ -39,6 +40,7 @@
 #include <cstdarg>
 #include <cstdio>
 #include <cstring>
+#include <deque>
 #include <map>
 #include <mutex>
 #include <string>
@@ -70,7 +72,7 @@ constexpr int kEdgeMs = 600;
 constexpr float kDragStart = 12.f;
 constexpr float kSwipeStart = 60.f, kSwipeStep = 150.f; // a drag along bare panel turns the rack: a module, then one more per step
 
-constexpr int kPaceHz = 2000, kPaceBurst = 32, kHeldMs = 66;
+constexpr int kPaceHz = 2000, kPaceBurst = 32, kHeldMs = 66; // (the cables' share of a pass; what the host takes: host_budget.h)
 
 thread_local int t_pushing = -1;
 long long nowMs()
@@ -203,6 +205,11 @@ public:
 		for (const std::string &line : cm::packs().log) logf("%s", line.c_str());
 		defaultPatch();
 		initPresets();
+		// a host reads every value of a new plugin: only what changes from here on is told (the status always is: see parameterChanged)
+		for (int i = 0; i < prm::kNum; ++i) pushed_[size_t(i)] = values_[size_t(i)]->load();
+		pushed_[size_t(prm::k_status)] = -1.f;
+		owed_.assign(size_t(prm::kNum), 0);
+		cm::HostBudget::get().created(nowMs());
 		worker_ = std::thread(&RackPlugin::workerMain, this);
 	}
 
@@ -225,6 +232,8 @@ public:
 				loadingSince_.store(nowMs()); // hold off until the whole state is in (loadExtraState, its last part)
 			return;
 		}
+		// (a control of a module can move by automation: that says nothing about the main thread. The interface's own parameters are touched)
+		if (!loadingSince_.load() && (index < prm::k_s00_module || index >= prm::k_v0_module) && index != prm::k_out_level && values_[size_t(index)]->load() > 0.f) tapped_.store(true);
 		if (index == prm::k_prev || index == prm::k_next) { // counted here: a tap can be over before the worker looks
 			if (getBool(index)) (index == prm::k_prev ? prevTaps_ : nextTaps_).fetch_add(1);
 			return;
@@ -384,7 +393,10 @@ public:
 		for (int i = prm::k_kb_open; i < prm::k_kb_k00 + cm::PresetUi::kKeys; ++i) dirty_[size_t(i)].store(0);
 		for (int i = 0; i < kTaps; ++i) taps_[i].store(0);
 		closeKeyboard_.store(true);
-		std::fill(pushed_.begin(), pushed_.end(), -1.f);
+		// The host has either the value it was told last or the one just loaded: where those are the same there is nothing to tell.
+		for (int i = 0; i < prm::kNum; ++i)
+			if (i == prm::k_status || std::fabs(values_[size_t(i)]->load() - pushed_[size_t(i)]) > 1e-6f) pushed_[size_t(i)] = -1.f;
+		cm::HostBudget::get().loaded(nowMs());
 		resync_.store(true);
 		anyDirty_.store(true);
 		loadingSince_.store(0);
@@ -544,17 +556,22 @@ private:
 		std::lock_guard<std::mutex> l(statusMu_);
 		if (s != status_) { status_ = s; statusDirty_ = true; }
 	}
-	// The worker thread's notifications to the host are spread out: a burst of a thousand (a preset loading) deadlocked MPC itself
-	// (device, 2026-12-07: its main thread waiting on a future, an audio thread on a mutex, nothing of ours in any stack).
-	void pace()
+	// What the worker tells the host is spread out (host_budget.h: a flood freezes MPC). Over the budget, a parameter waits in the outbox,
+	// in order and once: when its turn comes the host gets the value it has then. The value itself is set at once.
+	void tell(int i)
 	{
-		if (std::this_thread::get_id() != workerId_) return;
-		for (;;) {
-			const long long t = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
-			paceTokens_ = std::min(float(kPaceBurst), paceTokens_ + float(t - paceAt_) * float(kPaceHz) / 1e6f);
-			paceAt_ = t;
-			if (paceTokens_ >= 1.f) { paceTokens_ -= 1.f; return; }
-			std::this_thread::sleep_for(std::chrono::microseconds(200));
+		t_pushing = i;
+		notifyHostParameterChanged(i);
+		t_pushing = -1;
+		++pushes_;
+	}
+	void flushOutbox()
+	{
+		while (!outbox_.empty() && cm::HostBudget::get().take(nowMs())) {
+			const int i = outbox_.front();
+			outbox_.pop_front();
+			owed_[size_t(i)] = 0;
+			tell(i);
 		}
 	}
 	void pushValue(int i, float plain)
@@ -563,11 +580,11 @@ private:
 		if (pushed_[size_t(i)] == n) return;
 		pushed_[size_t(i)] = n;
 		values_[size_t(i)]->store(n, std::memory_order_relaxed);
-		pace();
-		t_pushing = i;
-		notifyHostParameterChanged(i);
-		t_pushing = -1;
-		++pushes_;
+		if (std::this_thread::get_id() != workerId_) { tell(i); return; }
+		if (owed_[size_t(i)]) return;
+		if (outbox_.empty() && cm::HostBudget::get().take(nowMs())) { tell(i); return; }
+		owed_[size_t(i)] = 1;
+		outbox_.push_back(i);
 	}
 	void setQuiet(int i, float plain) // before the host is attached (the constructor)
 	{
@@ -1410,6 +1427,7 @@ private:
 	{
 		budget_ = std::min(float(kPaceBurst), budget_ + float(now - lastPump_) * kPaceHz / 1000.f);
 		lastPump_ = now;
+		if (!outbox_.empty()) return; // (the cables wait until the host has the rest)
 		while (!tell_.empty() && budget_ >= 1.f) {
 			const int i = tell_.back();
 			tell_.pop_back();
@@ -2085,7 +2103,9 @@ private:
 				first = false;
 			}
 			const unsigned s = touchSeq_.load();
-			if (s != lastSeq_) { lastSeq_ = s; onTouch(); }
+			if (s != lastSeq_) { lastSeq_ = s; if (!loadingSince_.load()) cm::HostBudget::get().user(now); onTouch(); }
+			if (tapped_.exchange(false)) cm::HostBudget::get().user(now);
+			flushOutbox();
 			handleDirty();
 			sendCv();
 			sendMidi();
@@ -2186,8 +2206,9 @@ private:
 	static constexpr long long kClearArmMs = 4000;
 	long long clearArmedAt_ = 0;   // (worker thread) Clear modules was tapped once
 	std::thread::id workerId_;
-	float paceTokens_ = 0.f;
-	long long paceAt_ = 0;
+	std::deque<int> outbox_;             // (the worker's) parameters the host has yet to hear about, oldest first
+	std::vector<uint8_t> owed_;          // is it in the outbox?
+	std::atomic<bool> tapped_{false};    // one of the plugin's buttons was touched
 	bool bulk_ = false;   // a whole rack is being placed (a load): the screen is synced once, at the end
 	long long lastDisplayMs_ = 0, lastBeat_ = 0, beatBlocks_ = 0;
 	int stalled_ = 0;   // (worker thread) when the host was last asked to re-read the names; the log's heartbeat
