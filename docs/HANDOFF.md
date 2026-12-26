@@ -2,6 +2,18 @@
 
 Start here to resume ModularMPC work. SYS-100M's own state and history: [`sys-100m/docs/HANDOFF.md`](../sys-100m/docs/HANDOFF.md).
 
+## Release 1.2.2 (2026-12-26)
+
+One fix ([RELEASE_NOTES_1.2.2.md](RELEASE_NOTES_1.2.2.md)): MPC froze when a ModularMPC track or project loaded, or the preset wheel was turned fast. Made on branch `release-1.2.2` from the tag
+`v1.2.1`, not from `master` (whose skin tools have changed since): the stamps stay `29f0b1931bb8-28014704372b`, so nobody downloads a pack again.
+- **Cause:** MPC copies each `audioMasterAutomate` to 16 listeners on a queue of 10240 messages that its main thread empties. While that thread is busy (a track being added), more than 640 updates
+  fill it, and MPC's audio and main threads wait for each other for ever.
+- **Fix:** `core/src/host_budget.h`, one budget for all instances in the process; `rack_plugin.h` skips values the host has read already and keeps the rest in an outbox (`pushValue`, `flushOutbox`).
+  `modular/tests/flood_test.cpp` checks it (in `build.sh test`).
+- **Building in a clean checkout:** the Blender renders are not in git. Without `<series>/build/skin/render` and `<series>/skins` (sys-100m, sys-55, basics, modular) the build quietly uses flat panels:
+  look for `panels: rendered` in the output, and compare the zip's files with the last release.
+- **Open:** loaded in reverse order (files listed that way on tmpfs), presets 048-052 (200 SERIES) come out silent in `plugin_test`; 1.2.1's code does the same.
+
 ## Release 1.2.1 (2026-12-19)
 
 CARTESIAN redrawn and the Q-Links following a touch ([RELEASE_NOTES_1.2.1.md](RELEASE_NOTES_1.2.1.md)). 1.2.0 (BASICS QUANTIZER, CLOCK, CV-NOTE, CV-CC and the SD88ME pack) is in
