@@ -14,10 +14,11 @@
   "note": "Loads and works (32-bit build)."
  },
  {
+  "id": "modularmpc",
   "version": "1.2.2",
-  "device": "MPC Live III",
+  "device": "MPC Live III (Gen2)",
   "firmware": "MPC OS 3.11.0",
   "date": "2026-12-26",
-  "note": "The release zip's files copied over 1.2.0's with MPC running: added to a track without a freeze, the rack draws with its cables, user presets are listed, audio runs. Not checked by ear."
+  "note": "The release zip's files copied over 1.2.0's with MPC running: added to a track without a freeze, the rack draws with its cables, user presets are listed, audio runs. Q-Link moves on the filter cutoff work, also as automation from a clip."
  }
 ]
